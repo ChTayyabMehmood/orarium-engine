@@ -161,6 +161,7 @@ class Offering:
     shared_group: str = ""
     original_placements: list[dict] = field(default_factory=list)
     out_of_scope: bool = False
+    fixed_time: list = field(default_factory=list)   # optional [day, start_slot] from benchmark data
 
     # --- PHASE 06 · def to_dict: engine stage marker ---
 

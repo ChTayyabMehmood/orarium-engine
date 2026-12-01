@@ -72,6 +72,11 @@ def assign_patterns(problem: Problem, seed: int = 42, variant: int = 0,
 
     for s in problem.sections:
         target = max(1, min(5, s.target_days))
+        if target >= len(DAYS):
+            # No day needs to be freed; keeping all days also preserves
+            # benchmark events with fixed times on any day.
+            s.active_days = sorted(DAYS, key=DAYS.index)
+            continue
         days = sorted(current.get(s.section_id, set()), key=DAYS.index)
         if respect_current and days and len(days) <= target:
             active = days

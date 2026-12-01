@@ -209,7 +209,13 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 
 `import_synthetic_problem(path)` maps a simpler JSON schema onto the canonical model: time grid, rooms (with `unavailable_slots`), teachers (with `available_windows`, `unavailable_slots` and `preferences`), sections, courses and offerings. Lab features are derived from `lab_category`; a course with an empty `block_pattern` and `required_room_type = "none"` becomes `unscheduled`.
 
-### 5.3 Four-day pattern layer (`patterns.py:68`)
+### 5.3 HSTT XML benchmark adapter (`examples/hstt_xml_to_json.py`)
+
+A standalone converter maps the public ITC-style High School Timetabling XML format to canonical JSON: time IDs become `(day, slot)` pairs, `Class`/`Teacher`/`Room` resources become sections/teachers/rooms, events become offerings, `AvoidUnavailableTimesConstraint` becomes teacher/room `SlotWindow`s, fixed `<Time>` values become `Offering.fixed_time`, and splittable events become several 2-hour blocks. The adapter can read a local file or download a URL. It is intentionally outside `orarium_engine/` so the core remains JSON-only.
+
+Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 120 s, seed 42: initial hard 76, final hard 43, soft 7 258; the independent verifier reports 41 section overlaps and 2 split-day violations. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled.
+
+### 5.4 Four-day pattern layer (`patterns.py:68`)
 
 Before slot scheduling, each section receives an active-day mask:
 
@@ -467,7 +473,7 @@ For `variant ∈ [0, pattern_variants)` and `restart ∈ [0, restarts)`:
 
 **Regression run (`tests/factories.py`):** 11 blocks; initial cost 698 → Tabu 432 → LNS 432; hard violations 0; software-verified by `verify_summary`; runtime approximately 0.55 s.
 
-**Delta-evaluation throughput (measured here, 800 scored moves):** 11-block synthetic problem — 8.8k → 15.3k evals/s (1.7×); 22-block scaled problem — 4.5k → 11.1k evals/s (2.5×). The gap widens with instance size because full evaluation scales with block count while delta scoring scales with section-days. `tests/test_incremental.py` proves the fast score matches `evaluate()` exactly, including hard counts and every soft component.
+**Delta-evaluation throughput (measured here, 800 scored moves):** 11-block synthetic problem — 8.8k → 15.3k evals/s (1.7×); 22-block scaled problem — 4.5k → 11.1k evals/s (2.5×). After caching per-section-day gap/fragmentation statistics and replacing an O(sections²) fairness loop with a one-pass accumulator, the 777-block BGHS98 instance scores a move in 0.8 ms versus 23.8 ms for a full evaluation — **30×**. `tests/test_incremental.py` proves the fast score matches `evaluate()` exactly on every soft component.
 
 The engine is data-driven, so the same pipeline applies to larger canonical problems; runtime grows with the number of blocks and search iterations. The regression suite runs without any external dataset.
 
@@ -475,7 +481,7 @@ The engine is data-driven, so the same pipeline applies to larger canonical prob
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 14 dataset-free tests: 10 engine tests (feasibility, room types, four-day rule, windows, capacity, determinism, verifier sensitivity, JSON round-trips) plus 4 tests covering delta-score equivalence with the full objective, state restoration, `s4_course_spread` and SA's independent iteration budget. CI runs `ruff check` and `pytest -q` on every push.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 15 dataset-free tests: 10 engine tests (feasibility, room types, four-day rule, windows, capacity, determinism, verifier sensitivity, JSON round-trips), 4 delta-evaluation/search tests and 1 converter test. CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -539,10 +545,13 @@ orarium_engine/
   baseline.py      current manual timetable
   synthetic.py     synthetic JSON adapter
   cli.py           command-line interface
+examples/
+  hstt_xml_to_json.py   HSTT XML -> canonical JSON benchmark adapter
 tests/
   factories.py     deterministic in-memory problem
   test_engine.py   10 engine regression tests
   test_incremental.py  4 delta-evaluation / search tests
+  test_hstt.py     converter regression test
 ```
 
 ## Appendix B — JSON execution example

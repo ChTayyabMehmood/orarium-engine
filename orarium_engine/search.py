@@ -236,9 +236,18 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             break
         iterations += 1
 
-        # Choose a section-day or a small set of offerings to destroy.  Prefer
-        # section-days that are currently fragmented or have long gaps.
+        # Choose a section-day or a small set of offerings to destroy. Prefer
+        # section-days with gaps, and while hard conflicts remain also target
+        # the section-days involved in overlaps.
         hot_days = list(current_eval.hot_section_days)
+        if current_eval.hard and current_eval.clashing_keys:
+            clash_days: set[tuple[str, str]] = set()
+            for key in current_eval.clashing_keys:
+                place = current.get(key)
+                block = ctx.block_map.get(key)
+                if place is not None and block is not None:
+                    clash_days.update((sid, place.day) for sid in block.section_ids)
+            hot_days = list(set(hot_days) | clash_days)
         use_section_day = bool(hot_days and rng.random() < 0.75) or rng.random() < 0.6
         if use_section_day:
             if hot_days and rng.random() < 0.75:

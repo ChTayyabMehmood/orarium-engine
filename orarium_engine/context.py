@@ -244,6 +244,10 @@ class EngineContext:
                         room_id=room,
                         duration=block.duration,
                     ))
+        offering = self.offering_map.get(block.offering_id)
+        if offering is not None and offering.fixed_time:
+            fixed_day, fixed_start = str(offering.fixed_time[0]), int(offering.fixed_time[1])
+            out = [p for p in out if p.day == fixed_day and p.start_slot == fixed_start]
         return out
 
     # ------------------------------------------------------------------
@@ -341,6 +345,18 @@ class EngineContext:
 
         # --- PHASE 10 · def recurse: engine stage marker ---
 
+        def conflicts_of(block: Block, place: Placement) -> int:
+            hits = 0
+            for s in place.slots:
+                if (block.teacher_id, place.day, s) in occ["teacher"]:
+                    hits += 1
+                if place.room_id is not None and (place.room_id, place.day, s) in occ["room"]:
+                    hits += 1
+                for sid in block.section_ids:
+                    if (sid, place.day, s) in occ["section"]:
+                        hits += 1
+            return hits
+
         def recurse(i: int) -> bool:
             if i == len(blocks):
                 return True
@@ -349,11 +365,13 @@ class EngineContext:
             for place in self.domains[block.key]:
                 if block.pattern_len > 1 and place.day in used_days:
                     continue
-                candidates.append((self._score(block, place, occ, rng), place))
+                candidates.append((self._score(block, place, occ, rng), place,
+                                   conflicts_of(block, place)))
             if not candidates:
                 return False
             candidates.sort(key=lambda x: x[0])
-            for _, place in candidates[:top_k]:
+            clean = [c for c in candidates if c[2] == 0]
+            for _, place, _ in (clean or candidates)[:top_k]:
                 self._apply(block, place, occ)
                 chosen.append(place)
                 used_days.add(place.day) if block.pattern_len > 1 else None
@@ -453,6 +471,7 @@ class EngineContext:
         teacher_hours: dict[str, int] = defaultdict(int)
         section_hours: dict[str, int] = defaultdict(int)
         section_hard: dict[str, int] = defaultdict(int)
+        blocks_by_section_day: dict[tuple[str, str], list[tuple]] = defaultdict(list)
 
         for key, place in placements.items():
             block = self.block_map.get(key)
@@ -469,6 +488,7 @@ class EngineContext:
                 teacher_day_slots[(block.teacher_id, place.day)].add(s)
             for sid in block.section_ids:
                 section_hours[sid] += len(place.slots)
+                blocks_by_section_day[(sid, place.day)].append(key)
                 if place.room_id is not None and block.course_type == "theory":
                     section_day_rooms[(sid, place.day)].add(place.room_id)
             offering_days[block.offering_id].add(place.day)
@@ -593,10 +613,7 @@ class EngineContext:
             }
             if excess or frag:
                 hot_section_days.add(key)
-                for block_key, place in placements.items():
-                    block = self.block_map.get(block_key)
-                    if block is not None and sid in block.section_ids and place.day == day:
-                        soft_hot.add(block_key)
+                soft_hot.update(blocks_by_section_day.get(key, ()))
             if self.hard_gap_cap:
                 for r in runs:
                     if r > self.gap_target:
@@ -649,18 +666,18 @@ class EngineContext:
         s5 = sum(max(0, len(rooms) - 1) for rooms in section_day_rooms.values())
 
         s6 = 0
-        teacher_daily: dict[tuple[str, str], int] = defaultdict(int)
-        for (tid, day), slots in teacher_day_slots.items():
-            teacher_daily[(tid, day)] = len(slots)
-        for tid in teacher_hours:
-            values = [h for (t, d), h in teacher_daily.items() if t == tid]
+        teacher_daily: dict[str, list[int]] = defaultdict(list)
+        for (tid, _), slots in teacher_day_slots.items():
+            teacher_daily[tid].append(len(slots))
+        for values in teacher_daily.values():
             if len(values) > 1:
                 mean = sum(values) / len(values)
                 s6 += int(sum(abs(v - mean) for v in values))
         if not self.hard_teacher_daily:
-            for (tid, day), h in teacher_daily.items():
-                if h > self.max_daily:
-                    s6 += (h - self.max_daily) * 2
+            for values in teacher_daily.values():
+                for h in values:
+                    if h > self.max_daily:
+                        s6 += (h - self.max_daily) * 2
 
         s7 = sum(
             1 for key, place in placements.items()
@@ -674,23 +691,28 @@ class EngineContext:
                 if len(days) > target:
                     s8 += len(days) - target
 
-        # Section metrics (gaps, days, room switches) for fairness.
-        section_metrics: dict[str, dict] = {}
-        for sid in self.sections:
-            gaps = sum(
-                1 for (s_id, day), slots in section_day_slots.items()
-                if s_id == sid for s in range(min(slots) + 1, max(slots))
+        # Section metrics (gaps, days, room switches) for fairness. Built in
+        # one pass so fairness stays O(section-days), not O(sections²).
+        gaps_by_section: dict[str, int] = defaultdict(int)
+        for (sid, day), slots in section_day_slots.items():
+            if not slots:
+                continue
+            gaps_by_section[sid] += sum(
+                1 for s in range(min(slots) + 1, max(slots))
                 if s not in slots and (day, s) not in self.blocked
-            ) if any(s_id == sid for s_id, _ in section_day_slots) else 0
-            section_metrics[sid] = {
+            )
+        switches_by_section: dict[str, int] = defaultdict(int)
+        for (sid, _), rooms in section_day_rooms.items():
+            switches_by_section[sid] += max(0, len(rooms) - 1)
+        section_metrics: dict[str, dict] = {
+            sid: {
                 "hours": section_hours.get(sid, 0),
                 "days_used": len(used_days.get(sid, set())),
-                "gaps": gaps,
-                "room_switches": sum(
-                    max(0, len(rooms) - 1) for (s_id, _), rooms in section_day_rooms.items()
-                    if s_id == sid
-                ),
+                "gaps": gaps_by_section.get(sid, 0),
+                "room_switches": switches_by_section.get(sid, 0),
             }
+            for sid in self.sections
+        }
         groups: dict[tuple[str, int], list[str]] = defaultdict(list)
         for s in self.p.sections:
             groups[(s.program, s.semester)].append(s.section_id)
@@ -794,6 +816,19 @@ class EngineContext:
             "offering_days": defaultdict(set),
             "teacher_hours": defaultdict(int),
             "section_hours": defaultdict(int),
+            # Cached per-group statistics: a move only recomputes the few
+            # section-days and teacher-days it actually touches.
+            "sd_stats": {},                 # (sid, day) -> (gaps, excess, frag)
+            "td_penalty": {},               # (tid, day) -> consecutive-over-3
+            "sec_days": Counter(),          # sid -> number of active days
+            "sec_gaps": defaultdict(int),
+            "sec_switches": defaultdict(int),
+            "total_s1": 0,
+            "total_excess": 0,
+            "total_frag": 0,
+            "total_s2_sec": 0,
+            "total_s2_teacher": 0,
+            "total_s5": 0,
             "hard_overlap": 0,
             "s3": 0,
             "s7": 0,
@@ -838,6 +873,46 @@ class EngineContext:
             else:
                 counts[k] = c - 1
 
+    # --- PHASE 10 · def _update_sd_stats: engine stage marker ---
+    def _update_sd_stats(self, st: dict, sid: str, day: str) -> None:
+        """Recompute one section-day's cached gap/fragmentation statistics."""
+        group = (sid, day)
+        old = st["sd_stats"].pop(group, None)
+        if old:
+            st["total_s1"] -= old[0]
+            st["total_excess"] -= old[1]
+            st["total_frag"] -= old[2]
+            st["total_s2_sec"] -= old[3]
+            st["sec_gaps"][sid] -= old[0]
+        slots = st["section_day_slots"].get(group, set())
+        if slots:
+            runs = self._gap_runs(slots, day)
+            new = (
+                sum(runs),
+                sum(max(0, r - self.gap_target) for r in runs),
+                self._group_count(slots, day) - 1,
+                self._consecutive(slots),
+            )
+            st["sd_stats"][group] = new
+        else:
+            new = (0, 0, 0, 0)
+        st["total_s1"] += new[0]
+        st["total_excess"] += new[1]
+        st["total_frag"] += new[2]
+        st["total_s2_sec"] += new[3]
+        st["sec_gaps"][sid] += new[0]
+
+    # --- PHASE 10 · def _update_td_stats: engine stage marker ---
+    def _update_td_stats(self, st: dict, tid: str, day: str) -> None:
+        """Recompute one teacher-day's cached consecutive-hours penalty."""
+        group = (tid, day)
+        old = st["td_penalty"].pop(group, 0)
+        st["total_s2_teacher"] -= old
+        new = self._consecutive(st["teacher_day_slots"].get(group, set()))
+        if new:
+            st["td_penalty"][group] = new
+        st["total_s2_teacher"] += new
+
     # --- PHASE 10 · def _state_update: engine stage marker ---
     def _state_update(self, st: dict, key: tuple[str, int], place: Placement, sign: int) -> None:
         block = self.block_map[key]
@@ -851,15 +926,26 @@ class EngineContext:
             self._occ_update(st["section_occ"], (sid, day), slots, sign, st)
 
         for sid in block.section_ids:
+            group = (sid, day)
+            before = bool(st["section_day_slots"].get(group))
             self._count_slot(st["section_slot_count"], st["section_day_slots"],
-                             (sid, day), slots, sign)
+                             group, slots, sign)
+            if before != bool(st["section_day_slots"].get(group)):
+                st["sec_days"][sid] += 1 if sign > 0 else -1
             if rid is not None and block.course_type == "theory":
+                rooms_before = len(st["section_day_rooms"].get(group, ()))
                 self._count_slot(st["room_slot_count"], st["section_day_rooms"],
-                                 (sid, day), (rid,), sign)
+                                 group, (rid,), sign)
+                delta = (max(0, len(st["section_day_rooms"].get(group, ())) - 1)
+                         - max(0, rooms_before - 1))
+                st["total_s5"] += delta
+                st["sec_switches"][sid] += delta
+            self._update_sd_stats(st, sid, day)
             st["section_hours"][sid] += sign * len(slots)
 
         self._count_slot(st["teacher_slot_count"], st["teacher_day_slots"],
                          (tid, day), slots, sign)
+        self._update_td_stats(st, tid, day)
         st["teacher_hours"][tid] += sign * len(slots)
 
         offering_day = (block.offering_id, day)
@@ -963,38 +1049,21 @@ class EngineContext:
             if self.hard_teacher_daily and len(slots) > self.max_daily:
                 hard += len(slots) - self.max_daily
 
-        used_days: dict[str, set[str]] = defaultdict(set)
-        for (sid, day) in st["section_day_slots"]:
-            used_days[sid].add(day)
-        for sid, days in used_days.items():
+        for sid, days_used in st["sec_days"].items():
             sec = self.sections.get(sid)
-            if sec and self.hard_4day and len(days) > sec.target_days:
-                hard += len(days) - sec.target_days
+            if sec and self.hard_4day and days_used > sec.target_days:
+                hard += days_used - sec.target_days
 
         if self.hard_gap_cap:
-            for (sid, day), slots in st["section_day_slots"].items():
-                for run in self._gap_runs(slots, day):
-                    if run > self.gap_target:
-                        hard += run - self.gap_target
+            for (sid, day), stats in st["sd_stats"].items():
+                excess = stats[1]
+                if excess:
+                    hard += excess
 
-        s1 = 0
-        gap_excess = 0
-        fragmentation = 0
-        section_gaps: dict[tuple[str, str], int] = {}
-        for (sid, day), slots in st["section_day_slots"].items():
-            if not slots:
-                continue
-            runs = self._gap_runs(slots, day)
-            gaps = sum(runs)
-            excess = sum(max(0, r - self.gap_target) for r in runs)
-            frag = self._group_count(slots, day) - 1
-            s1 += gaps
-            gap_excess += excess
-            fragmentation += frag
-            section_gaps[(sid, day)] = gaps
-
-        s2 = sum(self._consecutive(v) for v in st["section_day_slots"].values())
-        s2 += sum(self._consecutive(v) for v in st["teacher_day_slots"].values())
+        s1 = st["total_s1"]
+        gap_excess = st["total_excess"]
+        fragmentation = st["total_frag"]
+        s2 = st["total_s2_sec"] + st["total_s2_teacher"]
         s3 = st["s3"]
 
         day_index = {d: i for i, d in enumerate(self.days)}
@@ -1008,41 +1077,41 @@ class EngineContext:
                 if day_index[b] - day_index[a] == 1:
                     s4 += 1
 
-        s5 = sum(max(0, len(rooms) - 1) for rooms in st["section_day_rooms"].values())
+        s5 = st["total_s5"]
 
-        teacher_daily = {k: len(v) for k, v in st["teacher_day_slots"].items()}
+        teacher_daily: dict[str, list[int]] = defaultdict(list)
+        for (tid, _), slots in st["teacher_day_slots"].items():
+            teacher_daily[tid].append(len(slots))
         s6 = 0
-        for tid in st["teacher_hours"]:
-            values = [h for (t, _), h in teacher_daily.items() if t == tid]
+        for values in teacher_daily.values():
             if len(values) > 1:
                 mean = sum(values) / len(values)
                 s6 += int(sum(abs(v - mean) for v in values))
         if not self.hard_teacher_daily:
-            for h in teacher_daily.values():
-                if h > self.max_daily:
-                    s6 += (h - self.max_daily) * 2
+            for values in teacher_daily.values():
+                for h in values:
+                    if h > self.max_daily:
+                        s6 += (h - self.max_daily) * 2
 
         s7 = st["s7"]
         s8 = 0
         if not self.hard_4day:
-            for sid, days in used_days.items():
+            for sid, days_used in st["sec_days"].items():
                 sec = self.sections.get(sid)
-                if sec and len(days) > sec.target_days:
-                    s8 += len(days) - sec.target_days
+                if sec and days_used > sec.target_days:
+                    s8 += days_used - sec.target_days
 
         groups: dict[tuple[str, int], list[str]] = defaultdict(list)
         for s in self.p.sections:
             groups[(s.program, s.semester)].append(s.section_id)
-        section_metrics = {}
-        for sid in self.sections:
-            section_metrics[sid] = {
-                "gaps": sum(g for (s_id, _), g in section_gaps.items() if s_id == sid),
-                "days_used": len(used_days.get(sid, set())),
-                "room_switches": sum(
-                    max(0, len(rooms) - 1)
-                    for (s_id, _), rooms in st["section_day_rooms"].items() if s_id == sid
-                ),
+        section_metrics = {
+            sid: {
+                "gaps": st["sec_gaps"].get(sid, 0),
+                "days_used": st["sec_days"].get(sid, 0),
+                "room_switches": st["sec_switches"].get(sid, 0),
             }
+            for sid in self.sections
+        }
         s9 = 0
         for members in groups.values():
             if len(members) < 2:
