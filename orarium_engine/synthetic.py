@@ -6,7 +6,7 @@
 # Convert the 105-course blueprint datasets into the canonical Problem.
 #
 # DESIGN NOTES
-# - Shows the engine is not tied to one workbook format.
+# - Shows the engine consumes data, not a specific file format.
 # - Used by the regression suite to prove generality across two different datasets.
 # ============================================================================
 

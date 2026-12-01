@@ -16,13 +16,13 @@ from .models import (
     Course, Offering, Placement, Problem, Room, Schedule, Section, SlotWindow,
     Teacher, TimeGrid, DEFAULT_RULES,
 )
-from .importer import ImportOptions, ImportReport, import_real_workbook
+from .synthetic import import_synthetic_problem
 from .search import SolveOptions, solve
 from .verifier import verify, verify_summary
 
 __all__ = [
     "Course", "Offering", "Placement", "Problem", "Room", "Schedule", "Section",
     "SlotWindow", "Teacher", "TimeGrid", "DEFAULT_RULES",
-    "ImportOptions", "ImportReport", "import_real_workbook",
+    "import_synthetic_problem",
     "SolveOptions", "solve", "verify", "verify_summary",
 ]

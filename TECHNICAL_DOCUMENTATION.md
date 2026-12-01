@@ -23,7 +23,7 @@ The problem is NP-hard (Section 2.3), so the engine does not attempt exact optim
 
 The defining architectural decision is **separation of powers**: the search module proposes a schedule, the verifier disposes. A defect in the optimiser can therefore never silently produce an illegal timetable that is reported as feasible.
 
-The engine is input-format agnostic. The Excel workbook is only one of three adapters; a canonical JSON document or a directly constructed Python `Problem` object works identically (Section 5, Appendix B).
+The engine is JSON-only: a canonical JSON document or a directly constructed Python `Problem` object works identically (Section 5, Appendix B).
 
 ---
 
@@ -129,8 +129,7 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 | 01–04 | `.gitignore`, `pyproject.toml`, `README.md`, `LICENSE` | repository hygiene, packaging, documentation, licensing |
 | 05 | `__init__.py` | frozen public API surface |
 | 06 | `models.py` | canonical domain model, JSON persistence, rule defaults |
-| 07 | `xlsx.py` | read-only standard-library XLSX reader |
-| 08 | `importer.py` | university-specific adapter and normalisation |
+| 07–08 | *removed* | Excel reader and university workbook adapter; the engine is JSON-only |
 | 09 | `patterns.py` | per-section active-day assignment |
 | 10 | `context.py` | domains, greedy construction, objective evaluation |
 | 11 | `search.py` | Tabu Search, LNS, Simulated Annealing, orchestration |
@@ -142,20 +141,19 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 | 17 | `synthetic.py` | synthetic-dataset adapter |
 | 18 | `cli.py` | command-line interface |
 | 19 | `__main__.py` | `python -m orarium_engine` entry point |
-| 20 | `tests/test_engine.py` | regression suite (16 tests) |
+| 20 | `tests/test_engine.py`, `tests/test_incremental.py` | 14 dataset-free regression tests |
 
 ### 3.2 Data flow
 
 ```
-    Excel workbook          Synthetic JSON          Hand-written JSON / Python
-          │                       │                            │
-          ▼                       ▼                            ▼
-     xlsx.py                synthetic.py                 Problem.load()
-          │                       │                            │
-          └─────── importer.py ───┴────────────────────────────┘
-                          │
-                          ▼
-                  canonical Problem
+  Dataset JSON                    Canonical JSON / Python object
+        │                                    │
+        ▼                                    ▼
+  synthetic.py                         Problem.load()
+        │                                    │
+        └──────────────┬─────────────────────┘
+                       ▼
+               canonical Problem
                           │
               patterns.py (active-day masks)
                           │
@@ -178,7 +176,7 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 2. **Separation of powers.** `search.py` and `verifier.py` share only the data model; the verifier derives rules afresh and never reads `EvalResult`.
 3. **Data-driven domains.** Adding a room, teacher or section changes the domains without touching solver code.
 4. **Determinism.** Every stochastic component is seeded; identical seeds and inputs yield identical schedules.
-5. **Zero runtime dependencies.** The XLSX reader uses `zipfile` + `ElementTree`; pytest is only a test extra.
+5. **Zero runtime dependencies.** Solver and adapters use only the standard library; pytest is only a test extra.
 
 ---
 
@@ -203,25 +201,13 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 
 ## 5. Input adapters
 
-### 5.1 Read-only workbook reader (`xlsx.py:49`)
+### 5.1 Canonical JSON (`models.py`)
 
-`read_workbook(path)` opens the XLSX as a ZIP archive, parses `sharedStrings.xml`, `workbook.xml`, `workbook.xml.rels` and each sheet XML with `ElementTree`, and returns `{sheet_name: {(column, row): value}}` with 1-based indices. Cell types handled: shared strings, inline strings and numeric/text values. The source file is never modified — it is treated as evidence.
+`Problem.load(path)` reads the canonical JSON written by `Problem.save(path)`. This is the primary input contract: time grid, rooms, teachers, sections, courses, offerings and rules. Callers may also construct `Problem` directly with dataclasses — the solver only sees the canonical model, never a file format. `Schedule.save/load` provides the matching output contract.
 
-### 5.2 University adapter (`importer.py:409`)
+### 5.2 Synthetic dataset adapter (`synthetic.py:39`)
 
-`build_problem(workbook, options)` normalises three messy undergraduate sheets (`BSCS`, `BSIT`, `BSAI`) plus graduate sheets (`MSAI`, `PHD CS`):
-
-- **Layout detection:** locate the `Course Code` column, the row containing `Mon … Fri`, and `Semester NX` section headers.
-- **Normalisation:** codes (`CEN122` → `CEN 122`), rooms (`FT-` → `FT`, `ONLINE`), teacher aliases and titles, role inference (`VFM` when the status contains VFM, otherwise `PFM`).
-- **Cell parsing:** a day cell may contain multiple newline/semicolon-separated entries; each is split into a time range and a parenthesised room. `parse_time` maps `1:30 → 13:30`.
-- **Type/pattern inference:** labs are detected by title or code prefix (`CSL`, `CEL`, `GSL`, …); patterns are `[3]` for labs, `[2,1]` for ≥3 credits, `[2]` for 2 credits, `[1]` for 1 credit. FYP/Project/Internship courses without rooms become `unscheduled`.
-- **Room inference:** `E-L` → electronics lab with `electronics` feature; `PL1/PL2/SL1/SL2/NW-L` → computing labs; all other rooms → standard lecture rooms.
-- **Teacher policy:** VFM teachers get availability windows on the days they teach and an 8-hour cap; PFM teachers default to 15 hours. MS/PhD teaching slots are added to `fixed_busy`.
-- **Offerings:** grouped by `(section, course, teacher)`; offerings with identical course, teacher and original placements are merged into shared (multi-section) classes.
-- **After-hours handling:** placements outside slots `0 … 8` cause the offering to be dropped (configurable via `drop_after_hours`).
-- **Baseline extraction:** `original_placements` is retained so the current manual timetable can be built and verified.
-
-`ImportReport` records counts, dropped offerings and warnings.
+`import_synthetic_problem(path)` maps a simpler JSON schema onto the canonical model: time grid, rooms (with `unavailable_slots`), teachers (with `available_windows`, `unavailable_slots` and `preferences`), sections, courses and offerings. Lab features are derived from `lab_category`; a course with an empty `block_pattern` and `required_room_type = "none"` becomes `unscheduled`.
 
 ### 5.3 Four-day pattern layer (`patterns.py:68`)
 
@@ -464,7 +450,7 @@ For `variant ∈ [0, pattern_variants)` and `restart ∈ [0, restarts)`:
 - **`baseline.py`** — reconstructs the current manual timetable from `original_placements` and sorts source blocks by descending duration to match canonical block indices.
 - **`scenarios.py`** — eight experiments: baseline, remove electronics lab, add second electronics lab, remove lecture room `T6`, add a section, teacher unavailable on Monday, shrink room `FT4`, and 2× scale duplication. Each reports empty domains or a short solve plus verification.
 - **`benchmark.py`** — runs greedy, SA, Tabu and hybrid Tabu+LNS under an identical per-method budget, reports hard/soft/four-day/runtime and recommends the best feasible method.
-- **`cli.py`** — subcommands `import-real`, `import-synthetic`, `solve`, `verify`, `baseline`, `export`, `benchmark`, `scenarios`, `run-real`. `export` writes per-section CSV timetables and a `section_grids.json` index.
+- **`cli.py`** — subcommands `import-synthetic`, `solve`, `verify`, `baseline`, `export`, `benchmark`, `scenarios`. `export` writes per-section CSV timetables and a `section_grids.json` index.
 
 ---
 
@@ -479,19 +465,17 @@ For `variant ∈ [0, pattern_variants)` and `restart ∈ [0, restarts)`:
 | LNS iteration | one destroy + one repair + one evaluation | capped at 20 000 iterations |
 | Construction | offering sort + `top_k` backtracking | up to 10 restarts |
 
-**Demonstration run (no spreadsheet, Appendix B):** 6 blocks, average domain 35.7, minimum 19; initial cost 188 → Tabu 100 → LNS 100; hard violations 0; soft penalty 100 (entirely room-fit waste); runtime 0.214 s.
+**Regression run (`tests/factories.py`):** 11 blocks; initial cost 698 → Tabu 432 → LNS 432; hard violations 0; software-verified by `verify_summary`; runtime approximately 0.55 s.
 
 **Delta-evaluation throughput (measured here, 800 scored moves):** 11-block synthetic problem — 8.8k → 15.3k evals/s (1.7×); 22-block scaled problem — 4.5k → 11.1k evals/s (2.5×). The gap widens with instance size because full evaluation scales with block count while delta scoring scales with section-days. `tests/test_incremental.py` proves the fast score matches `evaluate()` exactly, including hard counts and every soft component.
 
-**Real-dataset claims in the README and regression suite:** 22 sections, 180 offerings, 244 blocks, 16 rooms; the baseline manual timetable has 26 hard violations (1 room overlap, 7 theory-in-lab, 8 five-day sections, 9 blocked-window uses); the engine reaches 0 hard violations with all 22 sections on ≤4 days in roughly 60 seconds. These figures come from the project documentation and tests; the corresponding workbook is not present in this repository snapshot, so they were not re-measured here.
+The engine is data-driven, so the same pipeline applies to larger canonical problems; runtime grows with the number of blocks and search iterations. The regression suite runs without any external dataset.
 
 ---
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 20 tests: 16 workbook/synthetic tests plus 4 dataset-free tests covering delta-score equivalence with the full objective, state restoration, `s4_course_spread` and SA's independent iteration budget. CI runs `ruff check` and `pytest -q` on every push.
-
-Tests needing `Finalize Timetable Fall 2026.xlsx` or `dataset_1_constraints.json` skip automatically when those private datasets are absent, so CI stays green without leaking university data.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 14 dataset-free tests: 10 engine tests (feasibility, room types, four-day rule, windows, capacity, determinism, verifier sensitivity, JSON round-trips) plus 4 tests covering delta-score equivalence with the full objective, state restoration, `s4_course_spread` and SA's independent iteration budget. CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -545,8 +529,6 @@ orarium_engine/
   __init__.py      public API
   __main__.py      python -m entry point
   models.py        canonical domain model, DEFAULT_RULES
-  xlsx.py          read-only XLSX reader
-  importer.py      university workbook adapter
   patterns.py      four-day active-day assignment
   context.py       domains, construction, objective
   search.py        Tabu, LNS, SA, solve orchestration
@@ -558,28 +540,22 @@ orarium_engine/
   synthetic.py     synthetic JSON adapter
   cli.py           command-line interface
 tests/
-  test_engine.py   16 regression tests
+  factories.py     deterministic in-memory problem
+  test_engine.py   10 engine regression tests
+  test_incremental.py  4 delta-evaluation / search tests
 ```
 
-## Appendix B — Spreadsheet-free execution example
+## Appendix B — JSON execution example
 
-A complete input was written to `/tmp/opencode/demo_problem.json` containing only JSON: 3 rooms (2 lecture, 1 computing lab), 3 teachers (one with `avoid_slots: [8]`), 2 sections, 3 courses and 6 offerings. No Excel file was involved.
+A canonical problem is read from JSON, solved, and audited. No spreadsheet is involved. `tests/factories.py` builds an equivalent in-memory instance for the regression suite.
 
 ```bash
-python -m orarium_engine.cli import-synthetic \
-  --input /tmp/opencode/demo_problem.json \
-  --out /tmp/opencode/demo_canonical.json
-
-python -m orarium_engine.cli solve \
-  --problem /tmp/opencode/demo_canonical.json \
-  --out /tmp/opencode/demo_schedule.json --time 5
-
-python -m orarium_engine.cli verify \
-  --problem /tmp/opencode/demo_canonical.json \
-  --schedule /tmp/opencode/demo_schedule.json
+python -m orarium_engine.cli import-synthetic --input data.json --out problem.json
+python -m orarium_engine.cli solve --problem problem.json --out schedule.json --time 5
+python -m orarium_engine.cli verify --problem problem.json --schedule schedule.json
 ```
 
-Observed result: `hard=0`, `soft=100`, runtime `0.214 s`, verifier `{"hard_violations": 0, "by_type": {}, "violations": []}`. Labs were placed in the computing lab, blocked windows avoided, and the teacher's slot-8 preference honoured. The residual soft penalty was entirely `s11_room_fit` (30 students in 50-seat rooms).
+The verifier reports `{"hard_violations": 0, "by_type": {}, "violations": []}` on a successful solve.
 
 The equivalent programmatic interface is:
 
