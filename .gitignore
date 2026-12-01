@@ -1,0 +1,26 @@
+# ============================================================================
+# ORARIUM ENGINE  ·  PHASE 01 / 20  ·  Repository hygiene
+# ----------------------------------------------------------------------------
+# Keep generated artefacts, bytecode and local caches out of version control so
+# the engine history stays clean and every commit contains only source.
+# ============================================================================
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Solver output is reproducible from the CLI; do not commit generated artefacts.
+engine_output/
+*.log
+
+# Local environments
+.venv/
+venv/
+env/

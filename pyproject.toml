@@ -1,0 +1,39 @@
+# ============================================================================
+# ORARIUM ENGINE  ·  PHASE 02 / 20  ·  Packaging & metadata
+# ----------------------------------------------------------------------------
+# Turn the engine from loose scripts into an installable library with an
+# explicit public entry point. Zero runtime dependencies: pure stdlib solver.
+# ============================================================================
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orarium-engine"
+version = "0.1.0"
+description = "Near-optimal university timetabling engine: hybrid Tabu + LNS + SA with independent verification"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Tayyab Mehmood" }]
+keywords = ["timetabling", "scheduling", "optimization", "university", "tabu-search"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/ChTayyabMehmood/orarium-engine"
+Repository = "https://github.com/ChTayyabMehmood/orarium-engine"
+
+[project.scripts]
+orarium-engine = "orarium_engine.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["orarium_engine*"]
+exclude = ["tests*"]
