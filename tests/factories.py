@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from orarium_engine.models import (
-    Course, Offering, Problem, Room, Section, SlotWindow, Teacher, TimeGrid,
+    Course,
+    Offering,
+    Problem,
+    Room,
+    Section,
+    SlotWindow,
+    Teacher,
+    TimeGrid,
 )
 
 

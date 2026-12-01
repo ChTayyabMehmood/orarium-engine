@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import itertools
 import random
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -171,17 +172,13 @@ class EngineContext:
         if any(s in busy for s in slots):
             return False
         window = self.teacher_windows.get((teacher_id, day))
-        if window is not None and any(s not in window for s in slots):
-            return False
-        return True
+        return not (window is not None and any(s not in window for s in slots))
 
     # --- PHASE 10 · def _room_ok: engine stage marker ---
 
     def _room_ok(self, room_id: str, day: str, slots: list[int]) -> bool:
         busy = self.room_busy.get((room_id, day), set())
-        if any(s in busy for s in slots):
-            return False
-        return True
+        return not any(s in busy for s in slots)
 
     # --- PHASE 10 · def _room_candidates: engine stage marker ---
 
@@ -218,7 +215,7 @@ class EngineContext:
         if block.course_type == "lab" and block.duration == 3:
             starts = [w[0] for w in self.lab_windows]
         else:
-            starts = list(range(0, len(self.slot_ids) - block.duration + 1))
+            starts = list(range(len(self.slot_ids) - block.duration + 1))
 
         out: list[Placement] = []
         slot8_allowed = bool(self.rules.get("slot8_theory_allowed", True))
@@ -498,10 +495,10 @@ class EngineContext:
                 elif block.required_features and not all(f in room.features for f in block.required_features):
                     hard += 1
                     violations.append({"type": "ROOM_FEATURES", "offering": block.offering_id})
-            if block.course_type == "lab" and block.duration == 3:
-                if tuple(place.slots) not in self.lab_windows:
-                    hard += 1
-                    violations.append({"type": "LAB_WINDOW", "offering": block.offering_id})
+            if (block.course_type == "lab" and block.duration == 3
+                    and tuple(place.slots) not in self.lab_windows):
+                hard += 1
+                violations.append({"type": "LAB_WINDOW", "offering": block.offering_id})
 
         # Overlaps.
         clashing_keys: set[tuple] = set()
@@ -577,7 +574,7 @@ class EngineContext:
             gaps = sum(runs)
             excess = sum(max(0, r - self.gap_target) for r in runs)
             groups = 1
-            for a, b in zip(ordered, ordered[1:]):
+            for a, b in itertools.pairwise(ordered):
                 if b > a + 1 and any(
                     s not in slots and (day, s) not in self.blocked
                     for s in range(a + 1, b)
@@ -716,7 +713,7 @@ class EngineContext:
                 (d for d in offering_days.get(o.offering_id, set()) if d in day_index),
                 key=day_index.get,
             )
-            for a, b in zip(days, days[1:]):
+            for a, b in itertools.pairwise(days):
                 if day_index[b] - day_index[a] == 1:
                     s4 += 1
 
@@ -922,7 +919,7 @@ class EngineContext:
         if not ordered:
             return 0
         groups = 1
-        for a, b in zip(ordered, ordered[1:]):
+        for a, b in itertools.pairwise(ordered):
             if b > a + 1 and any(
                 s not in slots and (day, s) not in self.blocked for s in range(a + 1, b)
             ):
@@ -1007,7 +1004,7 @@ class EngineContext:
             if o is None or len(o.block_pattern) <= 1:
                 continue
             ordered = sorted((d for d in days if d in day_index), key=day_index.get)
-            for a, b in zip(ordered, ordered[1:]):
+            for a, b in itertools.pairwise(ordered):
                 if day_index[b] - day_index[a] == 1:
                     s4 += 1
 
@@ -1021,7 +1018,7 @@ class EngineContext:
                 mean = sum(values) / len(values)
                 s6 += int(sum(abs(v - mean) for v in values))
         if not self.hard_teacher_daily:
-            for (_, _), h in teacher_daily.items():
+            for h in teacher_daily.values():
                 if h > self.max_daily:
                     s6 += (h - self.max_daily) * 2
 

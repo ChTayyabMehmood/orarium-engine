@@ -19,10 +19,16 @@ import json
 from pathlib import Path
 
 from .models import (
-    DEFAULT_RULES, Course, Offering, Problem, Room, Section, SlotWindow,
-    Teacher, TimeGrid,
+    DEFAULT_RULES,
+    Course,
+    Offering,
+    Problem,
+    Room,
+    Section,
+    SlotWindow,
+    Teacher,
+    TimeGrid,
 )
-
 
 # --- PHASE 17 · def _features: engine stage marker ---
 

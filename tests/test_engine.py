@@ -8,7 +8,7 @@ from collections import defaultdict
 import pytest
 
 from orarium_engine.context import EngineContext
-from orarium_engine.models import Problem, Room, Schedule
+from orarium_engine.models import Problem, Schedule
 from orarium_engine.patterns import assign_patterns
 from orarium_engine.search import SolveOptions, solve
 from orarium_engine.verifier import verify_summary

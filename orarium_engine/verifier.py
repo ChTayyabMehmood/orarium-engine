@@ -23,7 +23,6 @@ from collections import defaultdict
 from .context import EngineContext
 from .models import Problem, Schedule
 
-
 # --- PHASE 12 · def verify: engine stage marker ---
 
 
@@ -98,10 +97,10 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
         elif block.mode != "online":
             violations.append({"type": "MISSING_ROOM", "offering": block.offering_id})
 
-        if block.course_type == "lab" and block.duration == 3:
-            if tuple(place.slots) not in ctx.lab_windows:
-                violations.append({"type": "LAB_WINDOW", "offering": block.offering_id,
-                                   "slots": place.slots})
+        if (block.course_type == "lab" and block.duration == 3
+                and tuple(place.slots) not in ctx.lab_windows):
+            violations.append({"type": "LAB_WINDOW", "offering": block.offering_id,
+                               "slots": place.slots})
 
         for s in place.slots:
             teacher_occ[(block.teacher_id, place.day, s)] += 1

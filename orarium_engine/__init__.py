@@ -13,16 +13,37 @@
 """Near-optimal weekly university timetable engine."""
 
 from .models import (
-    Course, Offering, Placement, Problem, Room, Schedule, Section, SlotWindow,
-    Teacher, TimeGrid, DEFAULT_RULES,
+    DEFAULT_RULES,
+    Course,
+    Offering,
+    Placement,
+    Problem,
+    Room,
+    Schedule,
+    Section,
+    SlotWindow,
+    Teacher,
+    TimeGrid,
 )
-from .synthetic import import_synthetic_problem
 from .search import SolveOptions, solve
+from .synthetic import import_synthetic_problem
 from .verifier import verify, verify_summary
 
 __all__ = [
-    "Course", "Offering", "Placement", "Problem", "Room", "Schedule", "Section",
-    "SlotWindow", "Teacher", "TimeGrid", "DEFAULT_RULES",
+    "DEFAULT_RULES",
+    "Course",
+    "Offering",
+    "Placement",
+    "Problem",
+    "Room",
+    "Schedule",
+    "Section",
+    "SlotWindow",
+    "SolveOptions",
+    "Teacher",
+    "TimeGrid",
     "import_synthetic_problem",
-    "SolveOptions", "solve", "verify", "verify_summary",
+    "solve",
+    "verify",
+    "verify_summary",
 ]

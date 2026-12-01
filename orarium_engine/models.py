@@ -20,10 +20,9 @@ hardcoded anywhere in this package.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
-
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 
@@ -220,7 +219,7 @@ class Problem:
 
     @classmethod
     # --- PHASE 06 · def from_dict: engine stage marker ---
-    def from_dict(cls, data: dict) -> "Problem":
+    def from_dict(cls, data: dict) -> Problem:
         return cls(
             problem_id=data["problem_id"],
             time_grid=TimeGrid(
@@ -256,7 +255,7 @@ class Problem:
 
     @classmethod
     # --- PHASE 06 · def load: engine stage marker ---
-    def load(cls, path: str | Path) -> "Problem":
+    def load(cls, path: str | Path) -> Problem:
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
@@ -297,7 +296,7 @@ class Schedule:
 
     @classmethod
     # --- PHASE 06 · def from_dict: engine stage marker ---
-    def from_dict(cls, data: dict) -> "Schedule":
+    def from_dict(cls, data: dict) -> Schedule:
         return cls(
             problem_id=data["problem_id"],
             placements=[Placement(**p) for p in data["placements"]],
@@ -312,7 +311,7 @@ class Schedule:
 
     @classmethod
     # --- PHASE 06 · def load: engine stage marker ---
-    def load(cls, path: str | Path) -> "Schedule":
+    def load(cls, path: str | Path) -> Schedule:
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
 

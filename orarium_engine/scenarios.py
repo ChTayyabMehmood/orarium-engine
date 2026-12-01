@@ -24,7 +24,6 @@ from .patterns import assign_patterns
 from .search import SolveOptions, solve
 from .verifier import verify_summary
 
-
 # --- PHASE 14 · def _short_solve: engine stage marker ---
 
 

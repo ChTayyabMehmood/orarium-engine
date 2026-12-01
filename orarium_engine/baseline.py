@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from .models import Placement, Problem, Schedule
 
-
 # --- PHASE 16 · def build_baseline_schedule: engine stage marker ---
 
 

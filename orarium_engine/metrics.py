@@ -20,7 +20,6 @@ from .context import EvalResult
 from .models import Schedule
 from .verifier import verify_summary
 
-
 # --- PHASE 13 · def section_report: engine stage marker ---
 
 

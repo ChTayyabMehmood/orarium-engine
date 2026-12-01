@@ -18,7 +18,6 @@ from pathlib import Path
 
 from .baseline import build_baseline_schedule
 from .benchmark import benchmark
-from .context import EngineContext
 from .metrics import build_report
 from .models import Problem, Schedule
 from .scenarios import run_scenarios

@@ -22,7 +22,6 @@ from .patterns import assign_patterns
 from .search import SolveOptions, lns, simulated_annealing, tabu_search
 from .verifier import verify_summary
 
-
 # --- PHASE 15 · def _four_day: engine stage marker ---
 
 

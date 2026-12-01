@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import time
 
 from orarium_engine.context import EngineContext
@@ -74,7 +75,7 @@ def test_s4_penalizes_consecutive_split_days():
         {p.day for p in ctx.domains[keys[0]]} & {p.day for p in ctx.domains[keys[1]]},
         key=ctx.days.index,
     )
-    pairs = list(zip(common, common[1:]))
+    pairs = list(itertools.pairwise(common))
     spaced_pair = next((a, b) for a, b in pairs if ctx.days.index(b) - ctx.days.index(a) > 1)
     consecutive_pair = next((a, b) for a, b in pairs if ctx.days.index(b) - ctx.days.index(a) == 1)
 
