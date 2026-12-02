@@ -661,6 +661,10 @@ export function importJSON(raw, kind = 'auto', mode = 'merge') {
   if (mode === 'replace' && detected !== 'full') {
     return { ok: false, errors: ['Replace mode is only available for a full dataset. Use Merge by ID for a single entity list.'], detected, incoming: {} };
   }
+  const importedIds = (incoming.assignments || []).map((a) => a.id).filter(Boolean);
+  if (new Set(importedIds).size !== importedIds.length) {
+    return { ok: false, errors: ['The import contains duplicate assignment IDs.'], detected, incoming: {} };
+  }
 
   const snapshot = clone(state.dataset);
   const scheduleSnapshot = state.schedule;
@@ -697,12 +701,13 @@ export function importJSON(raw, kind = 'auto', mode = 'merge') {
       return;
     }
     const offeringId = a.offeringId || a.id || `A-${simpleHash(`${course.id}|${teacher.id}|${sectionIds.join(',')}`).toUpperCase()}`;
+    const idx = state.dataset.assignments.findIndex((x) => x.id === offeringId);
+    const previous = idx >= 0 ? state.dataset.assignments[idx] : null;
     const normalized = {
       ...a, id: offeringId, offeringId, courseId: course.id, teacherId: teacher.id,
       sectionIds, shared: sectionIds.length > 1,
-      blockPattern: course.type === 'lab' ? [3] : (a.blockPattern || []),
+      blockPattern: course.type === 'lab' ? [3] : (a.blockPattern?.length ? a.blockPattern : (previous?.courseId === course.id ? previous.blockPattern || [] : [])),
     };
-    const idx = state.dataset.assignments.findIndex((x) => x.id === normalized.id);
     if (idx >= 0) state.dataset.assignments[idx] = normalized;
     else state.dataset.assignments.push(normalized);
   });
@@ -712,6 +717,11 @@ export function importJSON(raw, kind = 'auto', mode = 'merge') {
     const cleanMeta = Object.fromEntries(Object.entries(incoming.meta).filter(([k, v]) => v && k !== 'updatedAt'));
     state.dataset.meta = { ...state.dataset.meta, ...cleanMeta };
   }
+  const relationshipErrors = validateDataset(state.dataset).errors.filter((issue) =>
+    issue.message === 'Course is assigned twice to the same section' ||
+    issue.message === 'Assignment references a missing eligible room' ||
+    issue.message === 'Assignment block pattern does not match the course contact hours');
+  errors.push(...relationshipErrors.map((issue) => `${issue.message}: ${issue.detail}`));
   if (errors.length) {
     state.dataset = snapshot;
     state.schedule = scheduleSnapshot;

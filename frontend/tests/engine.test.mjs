@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { expandSessions, generateSchedule, repairSchedule, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
+import { parseAssignmentCSV } from '../js/csv.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
-  normalizeScheduleResponse, validateDataset, datasetSignature, DEFAULT_TIME_GRID,
+  normalizeScheduleResponse, validateDataset, datasetSignature, importJSON, state, DEFAULT_TIME_GRID,
 } from '../js/store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,6 +23,35 @@ ds.assignments.filter((a) => a.sectionIds.length > 1).forEach((a) => {
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
+
+test('assignment CSV handles quoted fields and reports invalid rows', () => {
+  const input = 'id,courseId,teacherId,sectionIds,studentCount,roomLock\r\nA1,"CS, 101",T1,S1|S2,35,R1|R2\r\n';
+  const [row] = parseAssignmentCSV(input);
+  assert.equal(row.courseId, 'CS, 101');
+  assert.deepEqual(row.sectionIds, ['S1', 'S2']);
+  assert.deepEqual(row.roomLock, ['R1', 'R2']);
+  assert.throws(() => parseAssignmentCSV(input + 'A1,C,T,S,3,R\n'), /duplicate assignment ID/);
+  assert.throws(() => parseAssignmentCSV('id,courseId,teacherId,sectionIds\nA1,"unfinished,T,S'), /Unclosed/);
+  assert.throws(() => parseAssignmentCSV('id,courseId,teacherId,sectionIds,studentCount\nA1,C,T,S,0'), /positive/);
+});
+
+test('assignment CSV merge rejects broken relationships without changing state', () => {
+  globalThis.localStorage ||= { setItem() {} };
+  const previous = state.dataset;
+  state.dataset = structuredClone(ds);
+  const assignment = state.dataset.assignments[0];
+  const course = state.dataset.courses.find((c) => c.id === assignment.courseId);
+  assignment.blockPattern = patternFor(course, assignment);
+  const line = `${assignment.id},${assignment.courseId},${assignment.teacherId},${assignment.sectionIds.join('|')},,\n`;
+  const rows = parseAssignmentCSV(`id,courseId,teacherId,sectionIds,studentCount,roomLock\n${line}`);
+  assert.equal(importJSON(rows, 'assignments', 'merge').ok, true);
+  assert.deepEqual(state.dataset.assignments.find((a) => a.id === assignment.id).blockPattern, assignment.blockPattern);
+  const before = JSON.stringify(state.dataset);
+  rows[0].teacherId = 'missing';
+  assert.equal(importJSON(rows, 'assignments', 'merge').ok, false);
+  assert.equal(JSON.stringify(state.dataset), before);
+  state.dataset = previous;
+});
 
 test('default teaching periods are one hour with no assumed blocked windows', () => {
   assert.deepEqual(DEFAULT_TIME_GRID.blocked, []);

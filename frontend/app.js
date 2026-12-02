@@ -11,6 +11,7 @@ import {
   isScheduleStale, datasetSignature, makeId, slotId, slotTime, labWindows, blockedWindows,
 } from './js/store.mjs';
 import { generateSchedule, repairSchedule, repairPreservesScope, expandSessions } from './js/scheduler.mjs';
+import { parseAssignmentCSV, ASSIGNMENT_TEMPLATE } from './js/csv.mjs';
 import {
   $, $$, esc, attr, icon, num, pct, initials, colorFor, relativeTime, toast,
   openDrawer, openModal, closeOverlay, confirmDialog, downloadFile, copyText,
@@ -1865,14 +1866,15 @@ function openQuickImport() {
   let kind = ui.import.kind || 'auto';
   let mode = ui.import.mode || 'merge';
   openModal({
-    title: 'Quick JSON import',
+    title: 'Quick data import',
     kicker: 'Bulk data',
     wide: true,
     body: `<div class="form">
-      <p class="modal-copy">Paste a complete dataset, or a single entity array. Full datasets can merge by ID or replace the studio.</p>
+      <p class="modal-copy">Paste JSON or choose a JSON dataset or assignment CSV. Use IDs from the existing courses, teachers and sections; separate multiple sections or rooms with |.</p>
       <div class="import-area">
         <textarea class="json-input" id="importText" placeholder='Paste JSON here — e.g. { "teachers": [ … ] } or a full dataset.'>${esc(rawText)}</textarea>
-        <div class="import-drop"><span>${icon('upload-simple')} Or choose a .json file</span><label for="importFile">Browse file<input id="importFile" type="file" accept=".json,application/json" hidden /></label></div>
+        <div class="import-drop"><span>${icon('upload-simple')} Or choose a .json or assignment .csv file</span><label for="importFile">Browse file<input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" hidden /></label></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="assignmentTemplate">Download assignment CSV template</button>
         <div class="field-grid three">
           <div class="field"><label for="importKind">Import as</label><select id="importKind">${['auto', 'full', 'teachers', 'rooms', 'courses', 'sections', 'assignments'].map((k) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${k === 'auto' ? 'Auto-detect' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></div>
           <div class="field"><label for="importMode">Mode</label><select id="importMode"><option value="merge" ${mode === 'merge' ? 'selected' : ''}>Merge by ID</option><option value="replace" ${mode === 'replace' ? 'selected' : ''}>Replace dataset</option></select></div>
@@ -1927,12 +1929,20 @@ function openQuickImport() {
       panel.querySelector('#importFile').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        const content = await file.text();
+        let content = await file.text();
+        if (file.name.toLowerCase().endsWith('.csv')) {
+          try {
+            content = JSON.stringify(parseAssignmentCSV(content), null, 2);
+            panel.querySelector('#importKind').value = 'assignments';
+            panel.querySelector('#importMode').value = 'merge';
+          } catch (err) { error(err.message); return; }
+        }
         text.value = content;
         ui.import.raw = content;
         const data = parse();
         if (data) renderPreview(data);
       });
+      panel.querySelector('#assignmentTemplate').addEventListener('click', () => downloadFile('orarium-assignment-template.csv', ASSIGNMENT_TEMPLATE, 'text/csv'));
       panel.querySelector('#validateImport').addEventListener('click', () => { const data = parse(); if (data) renderPreview(data); });
       panel.querySelector('#loadExample').addEventListener('click', () => {
         const sample = examplePayload('full');
