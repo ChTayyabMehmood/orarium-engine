@@ -223,5 +223,6 @@
         }
       }
     }
-  }
+  },
+  "algorithm_version": "d3c072c (random initial GA population)"
 }

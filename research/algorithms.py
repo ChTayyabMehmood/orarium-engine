@@ -55,7 +55,12 @@ def compare_run(problem, method, seed=42, evaluations=500, population_size=12, m
     if method == 'ga':
         population = [(dict(initial), initial_score)]
         while len(population) < min(population_size, evaluations):
-            candidate = random_candidate()
+            # Seed the population near a complete construction. Fully random
+            # chromosomes are usually dominated by clashes on real datasets,
+            # leaving crossover with only one viable parent.
+            candidate = dict(initial)
+            key = rng.choice(keys)
+            candidate[key] = rng.choice(ctx.domains[key])
             score = evaluate(candidate)
             population.append((candidate, score))
             update(candidate, score)
