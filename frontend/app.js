@@ -881,7 +881,7 @@ function renderTimetable() {
       title: 'Timetable',
       body: 'Read the same week from a section, teacher or room perspective. Lab blocks span their full three-hour window.',
       meta: `<span>${schedule ? `${schedule.sessions.length} blocks` : 'No run yet'}</span><span class="dot"></span><span>${schedule ? sourceLabel(schedule.source) : 'Generate to start'}</span><span class="dot"></span><span>${filtered.length} in this view</span>`,
-      actions: `<button class="btn btn-ghost" type="button" data-action="version-history">${icon('clock-counter-clockwise')} Versions</button><button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="selective-regenerate">${icon('arrows-clockwise')} Regenerate selection</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="version-history">${icon('clock-counter-clockwise')} Versions</button><button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="manual-edit">${icon('pencil-simple')} Edit session</button><button class="btn btn-ghost" type="button" data-action="selective-regenerate">${icon('arrows-clockwise')} Regenerate selection</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
     })}
     ${!schedule ? emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate the weekly pattern first, then inspect it by section, teacher or room.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>` }) : `
       ${isScheduleStale() ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning')}<div><b>This view is out of date.</b><span>The dataset changed after the last run. Re-generate before exporting.</span></div></div>` : ''}
@@ -1556,13 +1556,14 @@ async function openVersionHistory() {
       footer: '<button class="btn btn-ghost" data-close-overlay>Close</button><button class="btn btn-primary" data-save-version>Save current version</button>',
       onMount: (panel) => {
         panel.querySelector('[data-save-version]').addEventListener('click', async (event) => {
-          event.currentTarget.disabled = true;
+          const button = event.currentTarget;
+          button.disabled = true;
           try {
             const res = await fetch('/api/versions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: panel.querySelector('#versionName').value, snapshot: { dataset: ds(), schedule: state.schedule } }) });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Could not save version.');
             closeOverlay(); toast('Version saved', 'success');
-          } catch (error) { panel.querySelector('#formError').textContent = error.message; event.currentTarget.disabled = false; }
+          } catch (error) { showFormError(error.message); button.disabled = false; }
         });
         panel.querySelectorAll('[data-restore-version]').forEach((button) => button.addEventListener('click', async () => {
           if (!window.confirm('Restore this version? Save your current version first if you want to keep it.')) return;
@@ -1574,11 +1575,71 @@ async function openVersionHistory() {
             state.schedule = snapshot.schedule || null;
             if (state.schedule) state.schedule.violations = scheduleViolations();
             persist(); closeOverlay(); render(); toast('Version restored', 'success');
-          } catch (error) { panel.querySelector('#formError').textContent = error.message; }
+          } catch (error) { showFormError(error.message); }
         }));
       },
     });
   } catch (error) { toast('Version history unavailable', 'error', error.message); }
+}
+
+function openManualEdit() {
+  const original = state.schedule;
+  if (!original || isScheduleStale() || original.unassigned?.length || original.violations?.length) {
+    toast('A current, complete timetable is required', 'error'); return;
+  }
+  const unlocked = original.sessions.filter((s) => !(original.lockedSessions || []).includes(s.id));
+  if (!unlocked.length) { toast('No unlocked sessions available', 'error'); return; }
+  const signature = datasetSignature(ds());
+  openModal({ title: 'Edit a session', kicker: 'Timetable', wide: true,
+    body: `<p class="modal-copy">Choose a new placement. The whole timetable will be checked before you can save it.</p>
+      <div class="field"><label for="editSession">Session</label><select id="editSession">${unlocked.map((s, i) => `<option value="${i}">${esc(s.courseId)} · ${esc(s.day)} ${esc(slotTime(ds().timeGrid, s.startSlot).start)} · ${esc((s.sectionIds || []).join(', '))}</option>`).join('')}</select></div>
+      <div class="field-grid"><div class="field"><label for="editDay">Day</label><select id="editDay">${ds().timeGrid.days.map((d) => `<option value="${attr(d)}">${esc(d)}</option>`).join('')}</select></div>
+      <div class="field"><label for="editStart">Starting period</label><select id="editStart">${ds().timeGrid.slots.map((s) => `<option value="${slotId(s)}">${esc(s.start)}</option>`).join('')}</select></div></div>
+      <div class="field"><label for="editRoom">Room</label><select id="editRoom"><option value="">Online</option>${ds().rooms.map((r) => `<option value="${attr(r.id)}">${esc(r.name)}</option>`).join('')}</select></div><div class="form-error" id="formError"></div>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-check-edit>Check change</button>',
+    onMount: (panel) => {
+      const session = panel.querySelector('#editSession');
+      const day = panel.querySelector('#editDay');
+      const start = panel.querySelector('#editStart');
+      const room = panel.querySelector('#editRoom');
+      const fill = () => { const s = unlocked[Number(session.value)]; day.value = s.day; start.value = String(s.startSlot); room.value = s.roomId || ''; };
+      session.addEventListener('change', fill); fill();
+      panel.querySelector('[data-check-edit]').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          const target = unlocked[Number(session.value)];
+          const problem = compileEngineProblem(ds());
+          const placements = original.sessions.map((s) => {
+            const changed = s === target;
+            const startSlot = changed ? Number(start.value) : Number(s.startSlot);
+            return { offering_id: s.offeringId || s.assignmentId, block_index: Number(s.blockIndex),
+              day: changed ? day.value : s.day, start_slot: startSlot,
+              slots: changed ? Array.from({ length: s.duration }, (_, i) => startSlot + i) : s.slots.map(Number),
+              room_id: changed ? (room.value || null) : (s.roomId || null), duration: Number(s.duration) };
+          });
+          const schedule = { problem_id: problem.problem_id, placements };
+          const response = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ schema: 'orarium.verify.request.v1', problem, schedule }) });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Validation failed.');
+          if (data.verification.hard_violations) throw new Error(`Change rejected: ${data.verification.violations.map((v) => statusLabel(v.type)).join(', ')}`);
+          if (datasetSignature(ds()) !== signature || state.schedule !== original) throw new Error('The timetable or data changed; open the editor again.');
+          const updated = normalizeScheduleResponse({ schedule, report: { verification: data.verification } }, ds(), 'api');
+          if (updated.violations.length || updated.unassigned.length) throw new Error('The proposed timetable failed Studio validation.');
+          const originalIds = new Map(original.sessions.map((s) => [JSON.stringify([s.offeringId || s.assignmentId, Number(s.blockIndex)]), s.id]));
+          updated.sessions.forEach((s) => { s.id = originalIds.get(JSON.stringify([s.offeringId || s.assignmentId, Number(s.blockIndex)])); });
+          updated.lockedSessions = [...(original.lockedSessions || [])];
+          openModal({ title: 'Review session change', kicker: 'Timetable',
+            body: `<p class="modal-copy">${esc(target.courseId)}: ${esc(target.day)} ${esc(slotTime(ds().timeGrid, target.startSlot).start)} · ${esc(target.roomId || 'Online')} → ${esc(day.value)} ${esc(slotTime(ds().timeGrid, Number(start.value)).start)} · ${esc(room.value || 'Online')}</p><p>All mandatory constraints passed.</p>`,
+            footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-save-edit>Save timetable</button>',
+            onMount: (review) => review.querySelector('[data-save-edit]').addEventListener('click', () => {
+              if (datasetSignature(ds()) !== signature || state.schedule !== original) { toast('Timetable changed. Try again.', 'error'); closeOverlay(); return; }
+              setSchedule(updated); closeOverlay(); render(); toast('Session updated', 'success');
+            }) });
+        } catch (error) { showFormError(error.message); button.disabled = false; }
+      });
+    } });
 }
 
 function openSelectiveRegeneration() {
@@ -1619,10 +1680,11 @@ function openSelectiveRegeneration() {
       panel.querySelector('[data-run-selection]').addEventListener('click', async (event) => {
         const selected = [...panel.querySelectorAll('[data-select-session]:checked')].map((e) => sessions[Number(e.dataset.selectSession)]);
         const locked = [...panel.querySelectorAll('[data-lock-session]:checked')].map((e) => sessions[Number(e.dataset.lockSession)]);
-        if (!selected.length) { panel.querySelector('#formError').textContent = 'Select at least one session.'; return; }
+        if (!selected.length) { showFormError('Select at least one session.'); return; }
         const key = (s) => [s.offeringId || s.assignmentId, Number(s.blockIndex)];
         const signature = datasetSignature(ds());
-        event.currentTarget.disabled = true;
+        const button = event.currentTarget;
+        button.disabled = true;
         try {
           const problem = compileEngineProblem(ds());
           const schedule = { problem_id: problem.problem_id, placements: sessions.map((s) => ({
@@ -1649,6 +1711,7 @@ function openSelectiveRegeneration() {
               throw new Error('A protected session changed; the proposed timetable was rejected.');
             }
           }
+          for (const old of sessions) byKey.get(JSON.stringify(key(old))).id = old.id;
           updated.lockedSessions = locked.map((s) => s.id);
           const previous = new Map(sessions.map((s) => [s.id, s]));
           const changes = updated.sessions.filter((s) => {
@@ -1664,8 +1727,8 @@ function openSelectiveRegeneration() {
             }),
           });
         } catch (error) {
-          panel.querySelector('#formError').textContent = error.message;
-          event.currentTarget.disabled = false;
+          showFormError(error.message);
+          button.disabled = false;
         }
       });
     },
@@ -2037,6 +2100,7 @@ function handleAction(event) {
     case 'toggle-fallback': updateSettings({ fallbackMock: !state.settings.fallbackMock }); render(); break;
     case 'run-generate': runGenerate(); break;
     case 'selective-regenerate': openSelectiveRegeneration(); break;
+    case 'manual-edit': openManualEdit(); break;
     case 'version-history': openVersionHistory(); break;
     case 'sort-table': {
       const view = el.dataset.view;

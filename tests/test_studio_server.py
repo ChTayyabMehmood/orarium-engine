@@ -66,6 +66,18 @@ def test_selective_regeneration_endpoint(server):
     assert result['schedule']['placements'][1] == schedule.placements[1].to_dict()
 
 
+def test_verify_endpoint_checks_the_entire_manual_edit(server):
+    from .test_regeneration import example
+    problem, schedule = example()
+    schedule.placements[1].day = schedule.placements[0].day
+    status, result = post(server, {'schema': 'orarium.verify.request.v1',
+                                  'problem': problem.to_dict(), 'schedule': schedule.to_dict()},
+                          path='/api/verify')
+    assert status == 200
+    assert result['verification']['hard_violations'] > 0
+    assert 'TEACHER_OVERLAP' in result['verification']['by_type']
+
+
 def test_rejects_cross_origin_and_bad_input(server):
     assert post(server, {}, {"Origin": "https://example.com"})[0] == 403
     assert post(server, {})[0] == 400

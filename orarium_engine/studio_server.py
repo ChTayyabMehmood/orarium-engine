@@ -15,6 +15,7 @@ from .history import get_version, list_versions, save_version
 from .models import Problem, Schedule
 from .regeneration import regenerate
 from .search import SolveOptions, solve
+from .verifier import verify_summary
 
 _solve_lock = threading.Lock()
 MAX_BODY = 8 * 1024 * 1024
@@ -68,7 +69,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/solve", "/api/regenerate", "/api/versions"}:
+        if path not in {"/api/solve", "/api/regenerate", "/api/verify", "/api/versions"}:
             return self.send_error(HTTPStatus.NOT_FOUND)
         origin = self.headers.get("Origin")
         if not self._local_host():
@@ -87,6 +88,12 @@ class StudioHandler(SimpleHTTPRequestHandler):
             if path == "/api/versions":
                 version_id = save_version(request.get("name"), request.get("snapshot"))
                 return self._json(HTTPStatus.CREATED, {"id": version_id})
+            if path == "/api/verify":
+                if request.get("schema") != "orarium.verify.request.v1":
+                    raise ValueError("Unsupported request schema.")
+                problem = Problem.from_dict(request["problem"])
+                schedule = Schedule.from_dict(request["schedule"])
+                return self._json(HTTPStatus.OK, {"verification": verify_summary(problem, schedule)})
             expected_schema = ("orarium.regenerate.request.v1" if path == "/api/regenerate"
                                else "orarium.solve.request.v1")
             if request.get("schema") != expected_schema:
