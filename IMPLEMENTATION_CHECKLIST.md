@@ -70,7 +70,7 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md#possible-future-work).
 - [x] Exercise the complete advisor workflow in a browser, including version restore and strict regeneration.
 - [x] Run realistic department-scale generation and report measured results and constraints.
 - [x] Record unconfirmed university policies and actual-data acceptance requirements.
-- [ ] Commit and push verified milestones while preserving unrelated user changes.
+- [x] Commit and push verified milestones while preserving unrelated user changes.
 
 ## Developer handover
 
@@ -78,4 +78,5 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md#possible-future-work).
 - [x] Remove unused browser repair code, other unused functions and build-phase comment banners.
 - [x] Write architecture, setup, data, scheduling, API, user, testing and limitation documents.
 - [x] Fix the command-line converter (room closures crashed it; teacher daily and section limits differed from the Studio).
-- [ ] CI passes on the pushed handover, including the browser workflows.
+- [x] CI passes on the pushed handover, including the browser workflows (102 Python tests, 36 frontend checks).
+- [x] Fix dialogs ignoring input that arrived before their first frame (found by CI, reproduced and covered by a test).
