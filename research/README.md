@@ -1,0 +1,15 @@
+# Timetable algorithm experiments
+
+This directory is independent of the advisor interface. `algorithms.py` contains a seeded genetic algorithm and simulated annealing implementation using the production problem, placement domains and objective. Each run starts from the same seed-based constructive result (or a random complete domain assignment if construction fails), and independently verifies its best schedule. The objective is lexicographic: minimize hard violations before soft penalties. A result with verifier findings is not feasible.
+
+Run a comparison on a canonical problem file:
+
+```sh
+python -m research.compare path/to/problem.json --runs 10 --evaluations 500 --out results.json
+```
+
+The JSON contains each seed, runtime, independent verification, soft-score breakdown, best-solution convergence points and schedule, together with means and sample standard deviations. Both methods receive the same number of objective evaluations; constructing the initial timetable is timed but is outside that evaluation count. Runtime is measured, not fixed, and can differ between methods. Use `--population` and `--mutation` for sensitivity experiments. Run the command against separately prepared datasets of different sizes for scalability experiments. Do not infer statistical significance or production performance from a small evaluation budget; report parameters and infeasible runs with any comparison.
+
+## Synthetic smoke run (2026-12-02)
+
+On `orarium-synthetic-fall2026-26sections.json` converted by `examples/studio_dataset_to_problem.py`, with 26 sections, 52 allocations, 105 blocks, ten seeds 42–51, 20 objective evaluations per run, GA population 4 and mutation 0.08, all ten runs of each method passed independent verification. GA soft penalty mean 3341.7 (sample SD 150.88); SA mean 3340.1 (sample SD 150.97). Mean wall times were approximately 0.126 s and 0.125 s respectively, including construction. This intentionally tiny budget validates the workflow only; it does not establish which method is better. Scaling, sensitivity, error analysis, and substantive budgets remain outstanding.

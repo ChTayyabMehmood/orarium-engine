@@ -4,10 +4,12 @@ Last updated 2026-12-02. Keep existing uncommitted user changes intact. Mark an 
 
 ## Immediate next action
 
-Continue with department-scale selective regeneration tests, including changed and impossible placements, multiple sections and teachers, and locks. Verify allocation-specific room restrictions through a complete browser-to-Python solve, then address the remaining Studio migration and workflow requirements.
+Continue the Studio migration and advisor workflows: implement validated manual edits and strict failure-preserving browser tests, editable grid and lab windows, bulk import/export and persistence improvements. Continue research with substantive budgets, scaling, sensitivity and error analysis. Perform dependency analysis before isolating benchmark code.
 
 ## Latest checkpoint (2026-12-02)
 
+- Added separate seeded GA and simulated annealing research runners with a shared production objective, independent verification, convergence records, runtime, JSON export and mean/sample standard deviation. A 10-seed smoke experiment on the 26-section synthetic fixture produced ten verified feasible runs per method at 20 evaluations each; details and limits are in `research/README.md`. This is not a substantive comparison or completed scalability/sensitivity study.
+- Latest backend suite: 59 tests passed; latest frontend suite: 29 checks passed.
 - Added faculty lab-only mandatory unavailable days and preferred avoidance days in Studio, both schedulers, Python conversion, and independent verification; full and incremental scoring agree in regression tests. Browser verified saving and reopening both settings. Lab-specific time windows, theory-specific preferences and an end-to-end solve with these settings remain to verify or implement.
 - Latest full test run: 57 Python tests and 29 frontend checks passed. Synthetic import now rejects missing session patterns and preserves explicit enrollment and room restrictions; inactive rooms are independently reported as such.
 - The 26-section synthetic Studio fixture (52 allocations, 105 blocks) produced an independently verified schedule with zero hard violations in 8.03 seconds using seed 42 and an 8-second budget. A room restriction forced a single-block allocation to change; selective regeneration finished in 0.51 seconds with one changed placement, zero hard violations, all other placements including an explicit lock unchanged, and the original input unchanged. A separate test correctly rejected a scope that left an illegal block of the same allocation protected. This is synthetic data, not advisor acceptance.
