@@ -58,7 +58,7 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md#possible-future-work).
 ### Verification and handover
 - [x] Python, frontend and browser tests cover the new workflows.
 - [x] Documentation matches the new application.
-- [ ] CI passes on the pushed work.
+- [x] CI passes on the pushed work.
 
 The checklist sections below record earlier milestones; browser-preview and screen names in them describe the previous interface.
 
