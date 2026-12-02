@@ -22,6 +22,14 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from .context import EngineContext, EvalResult
+from .diagnostics import (
+    PROTECTED_ILLEGAL,
+    PROVEN_INFEASIBLE,
+    SEARCH_INCOMPLETE,
+    TIMEOUT,
+    SolveFailure,
+    proofs,
+)
 from .models import Placement, Problem, Schedule
 from .patterns import assign_patterns
 
@@ -42,6 +50,7 @@ class SolveOptions:
     sa_initial_temp: float = 80.0
     use_sa: bool = False
     verbose: bool = False
+    locked: dict = field(default_factory=dict)  # (offering_id, block_index) -> Placement to keep
 
 
 @dataclass
@@ -509,6 +518,23 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
     problem = copy.deepcopy(problem)
     start = time.perf_counter()
     deadline = start + options.time_limit_sec
+    # Reject impossible inputs before spending the search budget.
+    try:
+        ctx = EngineContext(problem, deadline=deadline)
+    except TimeoutError as exc:
+        raise SolveFailure(f"No complete starting schedule: {exc}.", TIMEOUT) from exc
+    illegal = ctx.pin(options.locked)
+    if illegal:
+        raise SolveFailure(
+            "Locked sessions are no longer legal: "
+            + ", ".join(f"{oid} block {index + 1}" for oid, index in illegal[:10])
+            + ". Unlock them or undo the data change.", PROTECTED_ILLEGAL,
+            [{"code": "LOCK_ILLEGAL", "offering": oid, "block": index} for oid, index in illegal])
+    issues = proofs(ctx)
+    if issues:
+        raise SolveFailure(
+            "No complete starting schedule is possible with this data. "
+            + " ".join(i["message"] for i in issues[:3]), PROVEN_INFEASIBLE, issues[:100])
     best: tuple[dict, EvalResult, Problem, dict] | None = None
     best_patterns: dict[str, list[str]] | None = None
     attempts: list[dict] = []
@@ -525,8 +551,14 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             attempt_no += 1
             # Reset/assign the 4-day patterns for this attempt.
             assign_patterns(problem, seed=options.seed + restart * 997, variant=variant)
+            if options.locked and problem.rules.get("hard_4day", False):
+                # A day pattern must not exclude a locked placement; the verifier
+                # still enforces the day limit.
+                for section in problem.sections:
+                    section.active_days = list(problem.time_grid.days)
             try:
                 ctx = EngineContext(problem, deadline=deadline)
+                ctx.pin(options.locked)
             except TimeoutError:
                 attempts.append({"attempt": attempt_no, "error": "domain_time_limit"})
                 break
@@ -616,7 +648,8 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
         empty = {key for attempt in attempts for key in attempt.get("precheck", {}).get("empty_domains", {})}
         detail = (" No eligible time or room for: " + ", ".join(f"{oid} block {index}" for oid, index in sorted(empty)[:10])
                   + ". Check room capacity and availability windows.") if empty else " Check availability, capacity, and the time limit."
-        raise RuntimeError("No complete starting schedule was found within the available search." + detail)
+        raise SolveFailure("No complete starting schedule was found within the available search." + detail,
+                           TIMEOUT if time.perf_counter() >= deadline else SEARCH_INCOMPLETE)
 
     # Restore the patterns belonging to the winning variant.
     if best_patterns is not None:

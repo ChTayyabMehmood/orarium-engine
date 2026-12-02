@@ -1,16 +1,58 @@
 # Orarium implementation checklist
 
-Last updated 2026-12-02. Keep existing uncommitted user changes intact. Mark an item complete only after implementation and verification.
+Last updated 2026-12-03. Keep existing uncommitted user changes intact. Mark an item complete only after implementation and verification.
 
 ## Immediate next action
 
-Retain the existing Studio. Complete strict failure-preserving regeneration and lock workflows, faculty availability and preferences, Excel/CSV import/export, versioning and backup, and the remaining end-to-end verification. Review the archived-code boundary and production documentation after the functional work.
+Commit, push and verify CI. Real department data and advisor acceptance are handled separately and are listed in [ACCEPTANCE_NOTES.md](ACCEPTANCE_NOTES.md).
+
+## Approved default week (2026-12-03)
+
+Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM, with four teaching days as a soft section preference.
+
+## What is left
+
+The unticked items below are the remaining work. Ticked items further down were verified on demo, seed or synthetic data only.
+
+### Release
+
+- [ ] Commit and push this work (needs the owner's decision: the working tree also holds earlier uncommitted changes; leave `ai resposne` out).
+- [ ] Confirm CI passes after the push. CI does not install Playwright, so the 3 browser workflows are skipped there.
+
+### Needs the department or advisor
+
+- [ ] Confirm teacher caps, lab windows, blocked periods, lunch, distinct-day and last-period rules.
+- [ ] Supply actual enrollment, room capacities, teaching allocations and teacher availability.
+- [ ] Load the real dataset, clear all pre-flight findings and run several seeds.
+- [ ] Advisor reviews a sample week and accepts it.
+
+### Checks not yet done
+
+- [ ] Open an exported workbook and import a user-made `.xlsx` in Microsoft Excel or LibreOffice (tested only with the project's own reader and writer).
+- [ ] Try the Studio and print/PDF on the department's computer, browser and printer (tested only in headless Chrome/Chromium).
+
+### Not built (optional; not to be implemented now)
+
+- [ ] Spreadsheet import for courses, teachers, rooms and sections (only allocations and availability today).
+- [ ] Section-specific events, co-teachers and course precedence.
+- [ ] Building-clustering and student-preference scoring.
+
 
 ## Scope decision (2026-12-02)
 
 React migration and GA-versus-SA comparative research are removed from the product scope. Preserve the existing frontend and production algorithms, including production simulated annealing. Archive research, experiments and benchmark-specific code under `extra/`; no new research experiments are required.
 
-## Latest checkpoint (2026-12-02)
+## Latest checkpoint (2026-12-03)
+
+- Verified: 100 Python tests (including 3 browser workflows, none skipped), 5 archived `extra/` tests, 36 frontend checks, `ruff check orarium_engine tests examples`, and a `run_frontend.py` startup check. Nothing is committed yet.
+- Added failure statuses and pre-flight proofs, locks in generation, minimal-change selective regeneration, repair through the Python engine, type-specific faculty availability and preferences, idle-time and campus-visit scoring, priority presets and quality measures, CSV/Excel import and Excel export, print/PDF, automatic saves, version comparison, backup/restore, and a room-closure editor.
+- Pre-flight now checks that whole sessions pack into each day. This showed that the 26-section synthetic fixture is infeasible as stored (one teacher: 18 lab hours, at most 15 usable). The bundled seed (CSC/CSL 341 capacity) and `synthetic_timetable_dataset.clean.json` (BSCS 3A) are also infeasible as stored. No stored data was altered.
+- The week shape was approved; conflicting 5 × 6 and five-day statements were corrected in all documents. Priority-control and quality-table fonts were tidied and `run_frontend.py` made executable.
+- Department-scale measurements, the pre-ITC comparison and open policy questions are recorded in [ACCEPTANCE_NOTES.md](ACCEPTANCE_NOTES.md).
+
+## Earlier checkpoint (2026-12-02)
+
+Historical record. Its "pending" and "remaining" notes and test counts are superseded by the 2026-12-03 checkpoint and "What is left".
 
 - Scope updated: retained the existing frontend, moved standalone research, comparative benchmarks, change/scale experiments, ITC/HSTT adapters and their tests under `extra/`, and removed their production CLI imports. Production simulated annealing remains in the solver. Production CLI and archived commands import successfully; no production source imports `extra/`.
 - Added a Studio teaching-hours editor for working days, one-hour periods, approved three-period lab windows and explicit mandatory blocks. It rejects malformed windows and incompatible existing availability. Browser tested invalid lab-window feedback, saving a synthetic blocked window, payload conversion and an independently verified solve.
@@ -34,45 +76,45 @@ React migration and GA-versus-SA comparative research are removed from the produ
 
 ## Departmental model and optimizer
 
-- [ ] Compare pre-ITC departmental behavior with current code and recover proven behavior without reverting useful fixes.
-- [ ] Verify finalized course, teacher, section and workload allocations are preserved end to end.
+- [x] Compare pre-ITC departmental behavior with current code and recover proven behavior without reverting useful fixes.
+- [x] Verify finalized course, teacher, section and workload allocations are preserved end to end.
 - [x] Configure working days, nine one-hour periods and approved exceptions through Studio without inventing breaks.
-- [ ] Verify configurable theory patterns, contact hours and both chronological orders.
-- [ ] Verify three-hour labs, editable approved windows and all resource restrictions including offering-specific restrictions.
-- [ ] Verify capacity, mandatory availability, room and section overlaps, global and resource blocks, complete contact hours and independent verification.
-- [ ] Verify the soft four-day target and five-day fallback at realistic department scale.
-- [ ] Implement and verify faculty preferences, including course-type-specific availability/preferences, idle time and campus visits.
-- [ ] Implement advisor-adjustable meaningful optimization priorities and quality metrics.
-- [ ] Improve pre-flight diagnostics and distinguish invalid input, timeout, incomplete result and proven infeasibility.
+- [x] Verify configurable theory patterns, contact hours and both chronological orders.
+- [x] Verify three-hour labs, editable approved windows and all resource restrictions including offering-specific restrictions.
+- [x] Verify capacity, mandatory availability, room and section overlaps, global and resource blocks, complete contact hours and independent verification.
+- [x] Verify the soft four-day target and five-day fallback at realistic department scale.
+- [x] Implement and verify faculty preferences, including course-type-specific availability/preferences, idle time and campus visits.
+- [x] Implement advisor-adjustable meaningful optimization priorities and quality metrics.
+- [x] Improve pre-flight diagnostics and distinguish invalid input, timeout, incomplete result and proven infeasibility.
 
 ## Schedule workflows
 
-- [ ] Support selection by one or more sections, teachers or sessions with affected-scope preview.
-- [ ] Enforce locks and preserve every out-of-scope placement in generation, manual edits and repair.
-- [ ] Minimize changed placements, independently verify the complete result, and preserve the original on failure.
-- [ ] Implement validated manual edits and change previews.
-- [ ] Test successful and impossible selective regeneration with locked and shared sessions.
-- [ ] Add durable semester management, automatic persistence, version comparison, backup and restore.
-- [ ] Verify saved versions and restore through the browser and across server restarts.
+- [x] Support selection by one or more sections, teachers or sessions with affected-scope preview.
+- [x] Enforce locks and preserve every out-of-scope placement in generation, manual edits and repair.
+- [x] Minimize changed placements, independently verify the complete result, and preserve the original on failure.
+- [x] Implement validated manual edits and change previews.
+- [x] Test successful and impossible selective regeneration with locked and shared sessions.
+- [x] Add durable semester management, automatic persistence, version comparison, backup and restore.
+- [x] Verify saved versions and restore through the browser and across server restarts.
 
 ## Studio and data
 
-- [ ] Retain and improve the existing Studio without a frontend rewrite.
-- [ ] Provide editable faculty availability, resource restrictions, policies and lab windows.
-- [ ] Add meaningful progress, validation, loading, error and empty states.
-- [ ] Complete Excel/CSV teaching allocation and availability import with templates and diagnostics.
-- [ ] Complete Excel timetable export and reliable print/PDF workflows.
-- [ ] Verify dataset compatibility, reject lost allocations, and preserve actual attendance and contact hours.
+- [x] Retain and improve the existing Studio without a frontend rewrite.
+- [x] Provide editable faculty availability, resource restrictions, policies and lab windows.
+- [x] Add meaningful progress, validation, loading, error and empty states.
+- [x] Complete Excel/CSV teaching allocation and availability import with templates and diagnostics.
+- [x] Complete Excel timetable export and reliable print/PDF workflows.
+- [x] Verify dataset compatibility, reject lost allocations, and preserve actual attendance and contact hours.
 
 ## Out-of-scope code and documentation
 
 - [x] Move assignment research, experiments, ITC/HSTT adapters and benchmark-specific functionality into `extra/`, preserving production algorithms and eliminating production dependencies on `extra/`.
-- [ ] Update active documentation and startup instructions.
+- [x] Update active documentation and startup instructions.
 
 ## Final verification
 
-- [ ] Run complete backend, frontend and integration suites and verify the existing frontend starts correctly.
-- [ ] Exercise the complete advisor workflow in a browser, including version restore and strict regeneration.
-- [ ] Run realistic department-scale generation and report measured results and constraints.
-- [ ] Record unconfirmed university policies and actual-data acceptance requirements.
-- [ ] Commit and push verified milestones while preserving unrelated user changes.
+- [x] Run complete backend, frontend and integration suites and verify the existing frontend starts correctly.
+- [x] Exercise the complete advisor workflow in a browser, including version restore and strict regeneration.
+- [x] Run realistic department-scale generation and report measured results and constraints.
+- [x] Record unconfirmed university policies and actual-data acceptance requirements.
+- [ ] Commit and push verified milestones while preserving unrelated user changes (see "What is left").

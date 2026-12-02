@@ -5,20 +5,53 @@ The service is intended for a trusted local computer, not public deployment.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import threading
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import unquote, urlsplit
 
-from .history import get_version, list_versions, save_version
-from .models import Problem, Schedule
+from .diagnostics import INVALID_INPUT, TIMEOUT, SolveFailure, preflight
+from .history import (
+    export_backup,
+    get_version,
+    import_backup,
+    list_versions,
+    save_version,
+)
+from .models import Placement, Problem, Schedule
 from .regeneration import regenerate
 from .search import SolveOptions, solve
 from .verifier import verify_summary
+from .xlsx import read_workbook, write_workbook
 
 _solve_lock = threading.Lock()
 MAX_BODY = 8 * 1024 * 1024
+MAX_BACKUP_BODY = 64 * 1024 * 1024
+DATA_ROUTES = {"/api/versions", "/api/backup", "/api/xlsx/read", "/api/xlsx/write"}
+POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight"}
+
+
+def _data_request(path, request):
+    """Version history, backup and spreadsheet requests (no solving involved)."""
+    if path == "/api/versions":
+        version_id = save_version(request.get("name"), request.get("snapshot"),
+                                  request.get("kind", "manual"))
+        return HTTPStatus.CREATED, {"id": version_id}
+    if path == "/api/backup":
+        return HTTPStatus.OK, import_backup(request)
+    if path == "/api/xlsx/read":
+        data = base64.b64decode(request["content"], validate=True)
+        return HTTPStatus.OK, {"sheets": read_workbook(data)}
+    content = write_workbook(request["sheets"])
+    return HTTPStatus.OK, {"content": base64.b64encode(content).decode("ascii")}
+
+
+def _placements(items):
+    placements = [Placement(**item) for item in items]
+    return {(p.offering_id, p.block_index): p for p in placements}
 
 
 class StudioHandler(SimpleHTTPRequestHandler):
@@ -55,6 +88,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self._json(HTTPStatus.OK, {"status": "ok"})
         if path == "/api/versions":
             return self._json(HTTPStatus.OK, {"versions": list_versions()})
+        if path == "/api/backup":
+            return self._json(HTTPStatus.OK, export_backup())
         if path.startswith("/api/versions/") and path.removeprefix("/api/versions/").isdigit():
             version = get_version(int(path.removeprefix("/api/versions/")))
             return self._json(HTTPStatus.OK, version) if version else self.send_error(HTTPStatus.NOT_FOUND)
@@ -69,7 +104,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/solve", "/api/regenerate", "/api/verify", "/api/versions"}:
+        if path not in POST_ROUTES:
             return self.send_error(HTTPStatus.NOT_FOUND)
         origin = self.headers.get("Origin")
         if not self._local_host():
@@ -80,14 +115,16 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "Expected JSON."})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= MAX_BODY:
-                raise ValueError("Request size must be between 1 byte and 8 MB.")
+            limit = MAX_BACKUP_BODY if path == "/api/backup" else MAX_BODY
+            if not 0 < length <= limit:
+                raise ValueError(f"Request size must be between 1 byte and {limit // 1024 // 1024} MB.")
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise TypeError("Request must be a JSON object.")
-            if path == "/api/versions":
-                version_id = save_version(request.get("name"), request.get("snapshot"))
-                return self._json(HTTPStatus.CREATED, {"id": version_id})
+            if path in DATA_ROUTES:
+                return self._json(*_data_request(path, request))
+            if path == "/api/preflight":
+                return self._json(HTTPStatus.OK, preflight(Problem.from_dict(request["problem"])))
             if path == "/api/verify":
                 if request.get("schema") != "orarium.verify.request.v1":
                     raise ValueError("Unsupported request schema.")
@@ -111,8 +148,11 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 locked = {(str(item[0]), int(item[1])) for item in request.get("locked", [])}
             solver_options = SolveOptions(seed=int(options.get("seed", 42)), time_limit_sec=seconds,
                                           restarts=1, pattern_variants=1, use_sa=True)
-        except (KeyError, IndexError, ValueError, TypeError, json.JSONDecodeError) as exc:
-            return self._json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid solve request: {exc}"})
+            if path == "/api/solve":
+                solver_options.locked = _placements(request.get("locked", []))
+        except (KeyError, IndexError, ValueError, TypeError, binascii.Error) as exc:
+            return self._json(HTTPStatus.BAD_REQUEST,
+                              {"error": f"Invalid request: {exc}", "status": INVALID_INPUT})
         if not _solve_lock.acquire(blocking=False):
             return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "A solve is already running."})
         try:
@@ -122,11 +162,19 @@ class StudioHandler(SimpleHTTPRequestHandler):
             result = solve(problem, solver_options)
             if result.report["verification"]["hard_violations"]:
                 return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {
-                    "error": "No verified feasible timetable was found within the search budget.",
+                    "error": "No verified feasible timetable was found within the search budget. "
+                             "This does not prove that none exists.",
+                    "status": "search_incomplete",
                     "verification": result.report["verification"],
                 })
             return self._json(HTTPStatus.OK, {"schedule": result.schedule.to_dict(), "report": result.report})
-        except (ValueError, RuntimeError, TimeoutError) as exc:
-            return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+        except SolveFailure as exc:
+            return self._json(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              {"error": str(exc), "status": exc.status, "issues": exc.issues})
+        except TimeoutError as exc:
+            return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc), "status": TIMEOUT})
+        except (ValueError, RuntimeError) as exc:
+            return self._json(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              {"error": str(exc), "status": INVALID_INPUT})
         finally:
             _solve_lock.release()

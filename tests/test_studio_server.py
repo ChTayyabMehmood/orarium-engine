@@ -1,31 +1,14 @@
 """End-to-end tests for the local Studio-to-engine HTTP bridge."""
 
-import functools
 import http.client
 import json
 import shutil
 import subprocess
-import threading
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
-from orarium_engine.studio_server import StudioHandler
-
 from .test_parity import make_problem
-
-
-@pytest.fixture
-def server():
-    handler = functools.partial(StudioHandler, directory=str(Path(__file__).resolve().parents[1]))
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    yield httpd
-    httpd.shutdown()
-    thread.join()
-    httpd.server_close()
 
 
 def post(server, body, headers=None, path="/api/solve"):

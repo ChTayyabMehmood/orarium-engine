@@ -12,12 +12,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "orarium-engine"
 version = "0.1.0"
-description = "Near-optimal university timetabling engine: hybrid Tabu + LNS + SA with independent verification"
+description = "Single-department university timetable generator with independent verification"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Tayyab Mehmood" }]
-keywords = ["timetabling", "scheduling", "optimization", "university", "tabu-search"]
+keywords = ["timetabling", "scheduling", "university", "department", "tabu-search", "verification"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",

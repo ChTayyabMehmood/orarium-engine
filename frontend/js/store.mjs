@@ -2,6 +2,7 @@
  * solve-request/engine-problem compilers. */
 
 import { patternFor, scheduleStats, validateSessions } from './scheduler.mjs';
+import { priorityWeights } from './priorities.mjs';
 
 export const STORAGE_KEY = 'orarium.studio.v1';
 export const SCHEMA = 'orarium.dataset.v1';
@@ -35,6 +36,7 @@ export const DEFAULT_CONSTRAINTS = {
   solver: { mode: 'mock', endpoint: '/api/solve', timeLimitSec: 30, seed: 42 },
 };
 
+export const ds = () => state.dataset;
 export const state = {
   dataset: null,
   schedule: null,
@@ -123,12 +125,30 @@ export function isScheduleStale() {
 /* ------------------------------------------------------------------ */
 /* Loading / persistence                                               */
 /* ------------------------------------------------------------------ */
-export async function loadState() {
+/* The newest server-side snapshot, used when this browser has no saved work. */
+async function latestSavedVersion() {
+  try {
+    const listing = await fetch('/api/versions', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+    const newest = listing?.versions?.[0];
+    if (!newest) return null;
+    const snapshot = await fetch(`/api/versions/${newest.id}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+    return snapshot?.dataset ? { ...snapshot, savedAt: newest.created } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadState({ recover = true } = {}) {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
   } catch {
     saved = null;
+  }
+  let recovered = false;
+  if (!saved?.dataset && recover) {
+    saved = await latestSavedVersion();
+    recovered = Boolean(saved);
   }
   if (saved?.dataset) {
     // Saved state may come from an older build where lab sessions were split
@@ -138,11 +158,12 @@ export async function loadState() {
     state.schedule = saved.schedule || null;
     if (state.schedule) state.schedule.violations = validateSessions(state.dataset, state.schedule.sessions || [], state.dataset.constraints).violations;
     state.settings = { ...state.settings, ...(saved.settings || {}) };
-    state.source = 'local';
+    state.source = recovered ? 'recovered' : 'local';
     state.loadedAt = saved.savedAt || null;
     if (state.schedule && !state.schedule.datasetSignature) {
       state.schedule.datasetSignature = datasetSignature();
     }
+    if (recovered) persist();
     return state;
   }
   const [dataset, schedule] = await Promise.all([
@@ -162,8 +183,12 @@ export async function loadState() {
 }
 
 let persistTimer = null;
+const persistListeners = new Set();
+export const onPersist = (listener) => persistListeners.add(listener);
+
 export function persist() {
   if (!state.dataset) return;
+  persistListeners.forEach((listener) => listener());
   clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
     try {
@@ -185,7 +210,7 @@ export function resetState() {
   state.schedule = null;
   state.settings = { mode: 'api', endpoint: '/api/solve', token: '', timeLimitSec: 30, seed: 42, fallbackMock: false };
   state.source = 'seed';
-  return loadState();
+  return loadState({ recover: false });
 }
 
 export function clearDataset() {
@@ -280,16 +305,30 @@ function normalizeWindow(w) {
   return { day: String(w.day), slots: slots.length ? slots : [0, 1, 2, 3, 4, 5, 6, 7, 8], reason: str(w.reason || w.label || w.note || '') };
 }
 
+const TYPE_SCOPES = ['lab', 'theory'];
+function normalizeTypeWindows(value) {
+  const out = Object.fromEntries(TYPE_SCOPES
+    .map((scope) => [scope, arr(value?.[scope]).map(normalizeWindow).filter(Boolean)])
+    .filter(([, windows]) => windows.length));
+  return Object.keys(out).length ? out : null;
+}
+
 export function normalizeTeacher(t = {}) {
   const name = str(pick(t, 'name', 'fullName', 'full_name', 'teacherName', 'teacher_name'));
   const id = str(pick(t, 'id', 'teacherId', 'teacher_id', 'code')) || slug(name, 'T');
   const roleRaw = str(pick(t, 'role', 'type', 'employment')).toLowerCase();
   const role = /visit|vfm|adjunct|part/.test(roleRaw) ? 'visiting' : 'regular';
   const softRaw = t.soft || t.preferences || {};
+  const typeUnavailable = normalizeTypeWindows(t.typeUnavailable || t.type_unavailable);
+  const typeAvoid = normalizeTypeWindows(softRaw.typeAvoid || softRaw.type_avoid);
+  const theoryOff = arr(t.theoryUnavailableDays || t.theory_unavailable_days).map(String);
+  const theoryAvoid = arr(softRaw.avoidTheoryDays || softRaw.avoid_theory_days).map(String);
   return {
     id,
     name: name || id,
     role,
+    ...(typeUnavailable ? { typeUnavailable } : {}),
+    ...(theoryOff.length ? { theoryUnavailableDays: theoryOff } : {}),
     maxWeeklyHours: num(pick(t, 'maxWeeklyHours', 'max_weekly_hours', 'weeklyHours', 'cap'), role === 'visiting' ? 8 : 15),
     maxDailyHours: num(pick(t, 'maxDailyHours', 'max_daily_hours', 'dailyHours'), 5),
     availableWindows: arr(pick(t, 'availableWindows', 'available_windows')).map(normalizeWindow).filter(Boolean),
@@ -302,6 +341,9 @@ export function normalizeTeacher(t = {}) {
       avoidEarly: Boolean(softRaw.avoidEarly ?? softRaw.avoid_early),
       avoidLate: Boolean(softRaw.avoidLate ?? softRaw.avoid_late),
       ...(arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).length ? { avoidLabDays: arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).map(String) } : {}),
+      ...(typeAvoid ? { typeAvoid } : {}),
+      ...(theoryAvoid.length ? { avoidTheoryDays: theoryAvoid } : {}),
+      ...(softRaw.minimizeVisits ? { minimizeVisits: true } : {}),
     },
     qualifiedCourses: arr(t.qualifiedCourses || t.qualified_courses).map(String),
   };
@@ -560,6 +602,10 @@ export function validateDataset(ds = state.dataset) {
       if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher preference uses an unknown day or slot', t.name);
     }
     if ([...(t.labUnavailableDays || []), ...(t.soft?.avoidLabDays || [])].some((day) => !ds.timeGrid.days.includes(day))) err('Teacher lab preference uses an unknown day', t.name);
+    if ([...(t.theoryUnavailableDays || []), ...(t.soft?.avoidTheoryDays || [])].some((day) => !ds.timeGrid.days.includes(day))) err('Teacher theory preference uses an unknown day', t.name);
+    for (const window of [t.typeUnavailable, t.soft?.typeAvoid].flatMap((by) => Object.values(by || {}).flat())) {
+      if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher availability uses an unknown day or slot', t.name);
+    }
   });
   ds.sections.forEach((s) => {
     const load = sectionLoads.get(s.id) || 0;
@@ -830,6 +876,11 @@ export function compileEngineProblem(ds = state.dataset) {
         avoid_late: Boolean(t.soft?.avoidLate),
         lab_unavailable_days: t.labUnavailableDays || [],
         avoid_lab_days: t.soft?.avoidLabDays || [],
+        ...(t.theoryUnavailableDays?.length ? { theory_unavailable_days: t.theoryUnavailableDays } : {}),
+        ...(t.soft?.avoidTheoryDays?.length ? { avoid_theory_days: t.soft.avoidTheoryDays } : {}),
+        ...(t.typeUnavailable ? { type_unavailable: t.typeUnavailable } : {}),
+        ...(t.soft?.typeAvoid ? { type_avoid: t.soft.typeAvoid } : {}),
+        ...(t.soft?.minimizeVisits ? { minimize_visits: true } : {}),
       }, qualified_courses: t.qualifiedCourses || [],
     })),
     sections: ds.sections.map((s) => ({
@@ -853,6 +904,7 @@ export function compileEngineProblem(ds = state.dataset) {
       shared_group: a.shared ? a.id : '', original_placements: [], out_of_scope: false,
     })),
     rules: {
+      ...(priorityWeights(ds.constraints.priorities) ? { weights: priorityWeights(ds.constraints.priorities) } : {}),
       max_days_per_section: Number(ds.constraints.maxDaysPerSection) || 4,
       min_days_per_section: Number(ds.constraints.minDaysPerSection) || 1,
       hard_4day: false,

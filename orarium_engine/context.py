@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import random
 import time
 from collections import Counter, defaultdict
@@ -173,6 +174,7 @@ class EngineContext:
                 self.block_map[block.key] = block
                 self.offering_blocks[o.offering_id].append(block)
 
+        self.pinned: set[tuple[str, int]] = set()
         self.domains: dict[tuple[str, int], list[Placement]] = {}
         self.domain_signatures: dict[tuple[str, int], set[tuple]] = {}
         for block in self.blocks:
@@ -181,20 +183,76 @@ class EngineContext:
                 (p.day, p.start_slot, p.room_id) for p in self.domains[block.key]
             }
 
+    def pin(self, fixed: dict[tuple[str, int], Placement]) -> list[tuple[str, int]]:
+        """Restrict blocks to exact placements; return the keys that are no longer legal."""
+        illegal = []
+        for key, place in fixed.items():
+            if place not in self.domains.get(key, []):
+                illegal.append(key)
+                continue
+            self.domains[key] = [place]
+            self.domain_signatures[key] = {(place.day, place.start_slot, place.room_id)}
+            self.pinned.add(key)
+        return sorted(illegal)
+
     # ------------------------------------------------------------------
     # Hard eligibility
     # ------------------------------------------------------------------
     # --- PHASE 10 · def _teacher_ok: engine stage marker ---
     def _teacher_ok(self, teacher_id: str, day: str, slots: list[int], course_type: str = "") -> bool:
         teacher = self.teachers.get(teacher_id)
-        if (course_type == "lab" and teacher and
-                day in (teacher.preferences.get("lab_unavailable_days") or [])):
-            return False
+        if teacher and course_type:
+            prefs = teacher.preferences or {}
+            if day in (prefs.get(f"{course_type}_unavailable_days") or []):
+                return False
+            for window in (prefs.get("type_unavailable") or {}).get(course_type, []):
+                if window["day"] == day and any(s in window["slots"] for s in slots):
+                    return False
         busy = self.teacher_busy.get((teacher_id, day), set())
         if any(s in busy for s in slots):
             return False
         window = self.teacher_windows.get((teacher_id, day))
         return not (window is not None and any(s not in window for s in slots))
+
+    def _preference_units(self, teacher_id: str, day: str, slots: list[int], course_type: str) -> int:
+        """Soft preference misses of one placement; shared by full and incremental scoring."""
+        teacher = self.teachers.get(teacher_id)
+        if teacher is None:
+            return 0
+        prefs = teacher.preferences or {}
+        units = 0
+        for item in prefs.get("avoid_slots", []) or []:
+            if isinstance(item, dict):
+                if item.get("day") == day and any(s in item.get("slots", []) for s in slots):
+                    units += int(item.get("weight", 1))
+            elif isinstance(item, int) and item in slots:
+                units += 1
+        for window in (prefs.get("type_avoid") or {}).get(course_type, []):
+            if window["day"] == day and any(s in window["slots"] for s in slots):
+                units += 1
+        if prefs.get("avoid_day") and day == prefs.get("avoid_day"):
+            units += 1
+        if day in (prefs.get("avoid_days") or []):
+            units += 1
+        preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
+        if preferred_days and day not in preferred_days:
+            units += 1
+        if day in (prefs.get(f"avoid_{course_type}_days") or []):
+            units += 1
+        return units
+
+    def _visit_units(self, teacher_daily: dict[str, list[int]]) -> int:
+        """Campus days beyond the fewest that could hold each teacher's hours."""
+        units = 0
+        for tid, values in teacher_daily.items():
+            teacher = self.teachers.get(tid)
+            if teacher is None or not values:
+                continue
+            per_day = max(1, min(self.max_daily, teacher.max_daily_hours))
+            extra = max(0, len(values) - math.ceil(sum(values) / per_day))
+            visiting = teacher.role == "VFM" or (teacher.preferences or {}).get("minimize_visits")
+            units += extra * (2 if visiting else 1)
+        return units
 
     # --- PHASE 10 · def _room_ok: engine stage marker ---
 
@@ -295,13 +353,14 @@ class EngineContext:
         def difficulty(o: Offering) -> tuple:
             blocks = self.offering_blocks.get(o.offering_id, [])
             if not blocks:
-                return (999, 0, 0, o.offering_id)
+                return (999, 0, 0, 0, o.offering_id)
             course = self.courses[o.course_id]
             is_lab = course.course_type == "lab"
             min_domain = min(len(self.domains[b.key]) for b in blocks)
             locked = 1 if course.required_room_ids or len(self._room_candidates(blocks[0])) <= 2 else 0
             multi = 1 if len(o.section_ids) > 1 else 0
             return (
+                0 if any(b.key in self.pinned for b in blocks) else 1,
                 0 if is_lab else 1,
                 0 if multi else 1,
                 0 if locked else 1,
@@ -733,25 +792,7 @@ class EngineContext:
         s3 = 0
         for key, place in placements.items():
             block = self.block_map[key]
-            teacher = self.teachers.get(block.teacher_id)
-            if not teacher:
-                continue
-            prefs = teacher.preferences or {}
-            for item in prefs.get("avoid_slots", []) or []:
-                if isinstance(item, dict):
-                    if item.get("day") == place.day and any(s in item.get("slots", []) for s in place.slots):
-                        s3 += int(item.get("weight", 1))
-                elif isinstance(item, int) and item in place.slots:
-                    s3 += 1
-            if prefs.get("avoid_day") and place.day == prefs.get("avoid_day"):
-                s3 += 1
-            if place.day in (prefs.get("avoid_days") or []):
-                s3 += 1
-            preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
-            if preferred_days and place.day not in preferred_days:
-                s3 += 1
-            if block.course_type == "lab" and place.day in (prefs.get("avoid_lab_days") or []):
-                s3 += 1
+            s3 += self._preference_units(block.teacher_id, place.day, place.slots, block.course_type)
 
         s5 = sum(max(0, len(rooms) - 1) for rooms in section_day_rooms.values())
 
@@ -843,6 +884,8 @@ class EngineContext:
         s14 = sum(max(0, len(rooms) - 1) for rooms in offering_rooms.values())
         min_days = int(self.rules.get("min_days_per_section", 0))
         s15 = sum(max(0, min_days - len(days)) for days in used_days.values())
+        s17 = sum(sum(self._gap_runs(slots, day)) for (_, day), slots in teacher_day_slots.items())
+        s18 = self._visit_units(teacher_daily)
         lunch_slot = self.rules.get("lunch_preference_slot")
         s16 = sum(lunch_slot in place.slots for place in placements.values()) if lunch_slot is not None else 0
 
@@ -862,6 +905,8 @@ class EngineContext:
             "s14_room_stability": s14 * w.get("s14_room_stability", 8),
             "s15_min_days": s15 * w.get("s15_min_days", 20),
             "s16_lunch": s16 * w.get("s16_lunch", 40),
+            "s17_teacher_idle": s17 * w.get("s17_teacher_idle", 6),
+            "s18_teacher_visits": s18 * w.get("s18_teacher_visits", 10),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
@@ -931,6 +976,8 @@ class EngineContext:
             "total_frag": 0,
             "total_s2_sec": 0,
             "total_s2_teacher": 0,
+            "td_idle": {},                  # (tid, day) -> idle periods
+            "total_idle": 0,
             "total_s5": 0,
             "offering_room_count": Counter(),
             "offering_rooms": defaultdict(set),
@@ -1016,7 +1063,12 @@ class EngineContext:
         group = (tid, day)
         old = st["td_penalty"].pop(group, 0)
         st["total_s2_teacher"] -= old
-        new = self._consecutive(st["teacher_day_slots"].get(group, set()))
+        slots = st["teacher_day_slots"].get(group, set())
+        idle = sum(self._gap_runs(slots, day)) if slots else 0
+        st["total_idle"] += idle - st["td_idle"].pop(group, 0)
+        if idle:
+            st["td_idle"][group] = idle
+        new = self._consecutive(slots)
         if new:
             st["td_penalty"][group] = new
         st["total_s2_teacher"] += new
@@ -1091,24 +1143,7 @@ class EngineContext:
             else:
                 st["offering_day_count"][offering_day] = count - 1
 
-        teacher = self.teachers.get(tid)
-        if teacher:
-            prefs = teacher.preferences or {}
-            for item in prefs.get("avoid_slots", []) or []:
-                if isinstance(item, dict):
-                    if item.get("day") == day and any(s in item.get("slots", []) for s in slots):
-                        st["s3"] += sign * int(item.get("weight", 1))
-                elif isinstance(item, int) and item in slots:
-                    st["s3"] += sign
-            if prefs.get("avoid_day") and day == prefs.get("avoid_day"):
-                st["s3"] += sign
-            if day in (prefs.get("avoid_days") or []):
-                st["s3"] += sign
-            preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
-            if preferred_days and day not in preferred_days:
-                st["s3"] += sign
-            if block.course_type == "lab" and day in (prefs.get("avoid_lab_days") or []):
-                st["s3"] += sign
+        st["s3"] += sign * self._preference_units(tid, day, slots, block.course_type)
         if block.course_type == "theory" and self.last_slot_id in slots:
             st["s7"] += sign
         if self.rules.get("lunch_preference_slot") is not None and self.rules["lunch_preference_slot"] in slots:
@@ -1285,6 +1320,8 @@ class EngineContext:
             "s14_room_stability": st["total_s14"] * w.get("s14_room_stability", 8),
             "s15_min_days": s15 * w.get("s15_min_days", 20),
             "s16_lunch": st["s16"] * w.get("s16_lunch", 40),
+            "s17_teacher_idle": st["total_idle"] * w.get("s17_teacher_idle", 6),
+            "s18_teacher_visits": self._visit_units(teacher_daily) * w.get("s18_teacher_visits", 10),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft

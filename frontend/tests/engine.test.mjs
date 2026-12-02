@@ -5,8 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { expandSessions, generateSchedule, repairSchedule, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
-import { parseAssignmentCSV } from '../js/csv.mjs';
+import { expandSessions, generateSchedule, repairSchedule, repairBlockedLocks, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
+import { parseAssignmentCSV, parseCSVRows, applyAvailabilityRows, AVAILABILITY_HEADERS } from '../js/csv.mjs';
+import { priorityWeights, activePreset, PRIORITY_PRESETS } from '../js/priorities.mjs';
+import { qualityMetrics, compareSnapshots } from '../js/quality.mjs';
+import { workbookSheets, timetableGrids } from '../js/exports.mjs';
+import { acceptCandidate, changedSessions, keyText } from '../js/schedule-ops.mjs';
 import { parseTeachingGrid } from '../js/grid.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
@@ -70,6 +74,7 @@ test('teaching grid parses approved windows and rejects invalid periods', () => 
   assert.deepEqual(grid.labWindows, [[0, 1, 2]]);
   assert.deepEqual(grid.blocked, [{day:'Fri', slots:[1,2], reason:'Prayer'}]);
   assert.throws(() => parseTeachingGrid({...input, periodsText:'08:30-09:00'}), /one hour/);
+  assert.throws(() => parseTeachingGrid({...input, periodsText:'08:30-09:30\n10:00-11:00'}), /preceding period/);
   assert.throws(() => parseTeachingGrid({...input, labsText:'1|3|2'}), /consecutive/);
   assert.throws(() => parseTeachingGrid({...input, blockedText:'Wed,1,Meeting'}), /Blocked window/);
 });
@@ -251,9 +256,13 @@ test('room-closure repair moves affected sessions out of the room', () => {
   assert.equal(repaired.violations.length, 0);
   assert.equal(repaired.sessions.filter((s) => s.roomId === 'F2' && s.day === 'Tue').length, 0);
   assert.ok(repairPreservesScope(generated.sessions, repaired.sessions, disruption));
+  const affected = generated.sessions.find((s) => s.roomId === 'F2' && s.day === 'Tue');
+  const protectedSession = generated.sessions.find((s) => s.id !== affected.id && !(s.roomId === 'F2' && s.day === 'Tue'));
+  assert.equal(repairBlockedLocks({ ...generated, lockedSessions: [affected.id, protectedSession.id] }, disruption).length, 1);
+  assert.equal(repairBlockedLocks({ ...generated, lockedSessions: [protectedSession.id] }, disruption).length, 0);
   const altered = structuredClone(repaired.sessions);
-  const protectedSession = altered.find((s) => !(s.roomId === 'F2' && s.day === 'Tue') && !repaired.moved.some((m) => m.id === s.id));
-  protectedSession.day = protectedSession.day === 'Mon' ? 'Wed' : 'Mon';
+  const protectedCopy = altered.find((s) => s.id === protectedSession.id);
+  protectedCopy.day = protectedCopy.day === 'Mon' ? 'Wed' : 'Mon';
   assert.equal(repairPreservesScope(generated.sessions, altered, disruption), false);
 });
 
@@ -398,6 +407,63 @@ test('CSV export neutralizes spreadsheet formulas in names', () => {
   const first = generated.sessions[0];
   copy.teachers.find((t) => t.id === first.teacherId).name = '=1+1';
   assert.ok(exportCSV(copy, { sessions: [first] }).includes("'=1+1"));
+});
+
+test('availability rows apply type-specific windows and report every bad row', () => {
+  const teacher = ds.teachers[0].id;
+  const rows = [AVAILABILITY_HEADERS, [teacher, 'unavailable', 'lab', 'mon', '1|2', 'x'], [teacher, 'avoid', 'theory', 'Tue', 'all', '']];
+  const before = JSON.stringify(ds);
+  const [updated] = applyAvailabilityRows(ds, rows);
+  const first = Number(ds.timeGrid.slots[0].slot_id ?? ds.timeGrid.slots[0].id);
+  assert.deepEqual(updated.typeUnavailable.lab[0].slots, [first, first + 1]);
+  assert.equal(updated.soft.typeAvoid.theory[0].slots.length, ds.timeGrid.slots.length);
+  assert.equal(JSON.stringify(ds), before);
+  assert.throws(() => applyAvailabilityRows(ds, [AVAILABILITY_HEADERS, ['nobody', 'unavailable', 'all', 'Mon', '1', ''],
+    [teacher, 'maybe', 'all', 'Mon', '99', '']]), (e) => /Row 2/.test(e.message) && /Row 3/.test(e.message));
+  assert.deepEqual(parseCSVRows('a,b\n"1,5",2\n')[1], ['1,5', '2']);
+});
+
+test('priorities become engine weights and teacher availability fields reach the engine', () => {
+  assert.equal(priorityWeights({}), null);
+  assert.equal(activePreset(PRIORITY_PRESETS.students.values), 'students');
+  assert.equal(priorityWeights({ gaps: 0 }).s1_gap, 0);
+  const copy = structuredClone(ds);
+  copy.constraints.priorities = { idle: 3 };
+  Object.assign(copy.teachers[0], { theoryUnavailableDays: ['Mon'], typeUnavailable: { lab: [{ day: 'Tue', slots: [1] }] } });
+  copy.teachers[0].soft = { ...copy.teachers[0].soft, minimizeVisits: true, avoidTheoryDays: ['Wed'] };
+  const problem = compileEngineProblem(normalizeDataset(copy));
+  const prefs = problem.teachers.find((t) => t.teacher_id === copy.teachers[0].id).preferences;
+  assert.deepEqual(prefs.theory_unavailable_days, ['Mon']);
+  assert.deepEqual(prefs.avoid_theory_days, ['Wed']);
+  assert.equal(prefs.type_unavailable.lab[0].day, 'Tue');
+  assert.equal(prefs.minimize_visits, true);
+  assert.equal(problem.rules.weights.s17_teacher_idle, 18);
+});
+
+test('quality metrics, comparison and workbook sheets describe the same timetable', () => {
+  const schedule = { sessions: generated.sessions };
+  const moved = structuredClone(schedule);
+  moved.sessions[0].roomId = 'elsewhere';
+  const diff = compareSnapshots({ dataset: ds, schedule }, { dataset: ds, schedule: moved });
+  assert.equal(diff.moved.length, 1);
+  assert.equal(diff.added.length + diff.removed.length, 0);
+  assert.ok(qualityMetrics(ds, schedule.sessions).teacherDays > 0);
+  const sheets = workbookSheets(ds, schedule);
+  assert.deepEqual(sheets.map((x) => x.name), ['Sessions', 'By section', 'By teacher', 'By room', 'Summary']);
+  const rows = generated.sessions.reduce((n, x) => n + x.sectionIds.length, 0);
+  assert.equal(sheets[0].rows.length, rows + 1);
+  assert.equal(timetableGrids(ds, schedule.sessions, 'teacher')[0].rows.length, ds.timeGrid.slots.length);
+});
+
+test('a candidate that moves a protected session or loses completeness is refused', () => {
+  const original = { sessions: generated.sessions, lockedSessions: [generated.sessions[0].id] };
+  const candidate = () => ({ sessions: structuredClone(generated.sessions), violations: [], unassigned: [] });
+  assert.equal(changedSessions(original, acceptCandidate(original, candidate(), original.sessions)).length, 0);
+  const moved = candidate();
+  moved.sessions[0].roomId = 'elsewhere';
+  assert.throws(() => acceptCandidate(original, moved, [original.sessions[0]]), /original timetable was kept/);
+  assert.throws(() => acceptCandidate(original, { ...candidate(), unassigned: [{}] }, []), /original timetable was kept/);
+  assert.ok(keyText(original.sessions[0]));
 });
 
 let failed = 0;

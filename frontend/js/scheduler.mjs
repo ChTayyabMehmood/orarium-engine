@@ -171,6 +171,13 @@ function hardTeacherSlots(dataset) {
   return map;
 }
 
+/* Restrictions that apply only to a teacher's labs or only to theory. */
+function typeBlocked(teacher, kind, day, slots) {
+  const scope = kind === 'lab' ? 'lab' : 'theory';
+  if (((scope === 'lab' ? teacher?.labUnavailableDays : teacher?.theoryUnavailableDays) || []).includes(day)) return true;
+  return (teacher?.typeUnavailable?.[scope] || []).some((w) => w.day === day && w.slots.some((s) => slots.includes(s)));
+}
+
 function hardRoomSlots(dataset) {
   const map = new Map();
   dataset.rooms.forEach((r) => {
@@ -250,7 +257,10 @@ function softPenalty(teacher, day, startSlot, duration, kind) {
   const soft = teacher?.soft || {};
   if ((soft.avoidDays || []).includes(day)) p += 10;
   if ((soft.preferDays || []).includes(day)) p -= 4;
-  if (kind === 'lab' && (soft.avoidLabDays || []).includes(day)) p += 10;
+  if (((kind === 'lab' ? soft.avoidLabDays : soft.avoidTheoryDays) || []).includes(day)) p += 10;
+  (soft.typeAvoid?.[kind === 'lab' ? 'lab' : 'theory'] || []).forEach((w) => {
+    if (w.day === day && w.slots.some((s) => s >= startSlot && s < startSlot + duration)) p += 3;
+  });
   if (soft.avoidEarly && startSlot === 0) p += 4;
   if (soft.avoidLate && startSlot + duration - 1 === 8) p += 4;
   (soft.avoidSlots || []).forEach((w) => {
@@ -308,7 +318,7 @@ function canPlace(ctx, session, candidate) {
   const slots = Array.from({ length: session.duration }, (_, i) => startSlot + i);
   if (session.blockIndex === 0 && session.pinned && (day !== session.pinned.day || startSlot !== Number(session.pinned.slot))) return false;
   const teacher = teachersById.get(session.teacherId);
-  if (session.kind === 'lab' && (teacher?.labUnavailableDays || []).includes(day)) return false;
+  if (typeBlocked(teacher, session.kind, day, slots)) return false;
   const maxDaily = Number(options.maxDailyHours) || 7;
   const maxTeacherDaily = Number(options.maxTeacherDailyHours) || 5;
   const validSlots = new Set(ctx.dataset.timeGrid.slots.map(slotNumber));
@@ -483,6 +493,14 @@ export function generateSchedule(dataset, options = {}) {
   return best;
 }
 
+export function repairBlockedLocks(schedule, disruption) {
+  const locked = new Set(schedule.lockedSessions || []);
+  const slots = new Set(disruption.slots || []);
+  return (schedule.sessions || []).filter((s) => locked.has(s.id) && s.day === disruption.day &&
+    s.slots.some((slot) => slots.has(slot)) &&
+    (disruption.type === 'teacher' ? s.teacherId === disruption.id : s.roomId === disruption.id));
+}
+
 export function repairPreservesScope(original, proposed, disruption) {
   const slots = new Set(disruption.slots || []);
   const affected = (s) => s.day === disruption.day && s.slots.some((slot) => slots.has(slot)) &&
@@ -606,8 +624,8 @@ export function validateSessions(dataset, sessions, options = {}) {
     if (s.slots.some((slot, i) => slot !== Number(s.startSlot) + i)) {
       violations.push({ type: 'NON_CONTIGUOUS', session: s.id, day: s.day, slots: s.slots });
     }
+    if (typeBlocked(teacher, course.type, s.day, s.slots)) violations.push({ type: course.type === 'lab' ? 'TEACHER_LAB_UNAVAILABLE' : 'TEACHER_THEORY_UNAVAILABLE', session: s.id, teacher: s.teacherId, day: s.day });
     if (course.type === 'lab') {
-      if ((teachers.get(s.teacherId)?.labUnavailableDays || []).includes(s.day)) violations.push({ type: 'TEACHER_LAB_UNAVAILABLE', session: s.id, teacher: s.teacherId, day: s.day });
       if (s.duration !== 3 || s.slots.length !== 3) {
         violations.push({ type: 'LAB_DURATION', session: s.id, duration: s.duration });
       }

@@ -82,6 +82,14 @@ def convert(data: dict) -> Problem:
             "lab_unavailable_days": list(t.get("labUnavailableDays", []) or []),
             "avoid_lab_days": list(soft.get("avoidLabDays", []) or []),
         }
+        optional = {
+            "theory_unavailable_days": t.get("theoryUnavailableDays"),
+            "avoid_theory_days": soft.get("avoidTheoryDays"),
+            "type_unavailable": t.get("typeUnavailable"),
+            "type_avoid": soft.get("typeAvoid"),
+            "minimize_visits": soft.get("minimizeVisits"),
+        }
+        prefs.update({key: value for key, value in optional.items() if value})
         item = {
             "teacher_id": t["id"], "name": t.get("name", t["id"]),
             "role": "VFM" if t.get("role") == "VFM" else "PFM",
@@ -152,6 +160,10 @@ def convert(data: dict) -> Problem:
         course = next(c for c in courses if c.course_id == o.course_id)
         if o.teacher_id in teacher_map:
             teacher_map[o.teacher_id].qualified_courses.append(course.course_id)
+
+    if constraints.get("priorities"):
+        # Priority multipliers are translated to engine weights by the Studio only.
+        diagnostics.append({"unsupported": "priorities", "value": constraints["priorities"]})
 
     rules = dict(DEFAULT_RULES)
     # Four days is a departmental preference, including for older imports

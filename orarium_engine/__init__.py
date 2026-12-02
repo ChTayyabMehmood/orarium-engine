@@ -10,7 +10,7 @@
 # - Exposing solve()/verify() here is what makes v0.1.0 a real API freeze.
 # ============================================================================
 
-"""Near-optimal weekly university timetable engine."""
+"""Single-department weekly timetable engine with independent verification."""
 
 from .models import (
     DEFAULT_RULES,

@@ -4,7 +4,14 @@ import copy
 
 import pytest
 
-from orarium_engine.models import Offering, Placement, Schedule, Section, SlotWindow, Teacher
+from orarium_engine.models import (
+    Offering,
+    Placement,
+    Schedule,
+    Section,
+    SlotWindow,
+    Teacher,
+)
 from orarium_engine.regeneration import regenerate
 from orarium_engine.search import SolveOptions
 

@@ -10,7 +10,7 @@ export function parseTeachingGrid({ daysText, periodsText, labsText, blockedText
     const match = line.match(/^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/);
     if (!match || [match[1], match[2]].some((s) => Number(s.slice(0, 2)) > 23 || Number(s.slice(3)) > 59)) throw new Error(`Period ${i + 1}: use HH:MM-HH:MM.`);
     const start = minutes(match[1]), end = minutes(match[2]);
-    if (end - start !== 60 || start < previous) throw new Error(`Period ${i + 1} must be one hour and cannot overlap an earlier period.`);
+    if (end - start !== 60 || (previous >= 0 && start !== previous)) throw new Error(`Period ${i + 1} must be one hour and start when the preceding period ends. Use blocked windows for breaks.`);
     previous = end;
     return { slot_id: i, start: match[1], end: match[2] };
   });

@@ -1,0 +1,58 @@
+/* Calls to the local Python service, with machine-readable failure reasons. */
+export const STATUS_LABELS = {
+  invalid_input: 'Invalid input',
+  proven_infeasible: 'Proven infeasible',
+  protected_illegal: 'A locked or protected session is no longer legal',
+  timeout: 'Time limit reached',
+  search_incomplete: 'Search incomplete (not proven infeasible)',
+  incomplete_result: 'Incomplete or invalid result',
+  unreachable: 'Solver service unavailable',
+  no_obstacle_found: 'No obstacle found',
+};
+
+export class ApiError extends Error {
+  constructor(message, status, issues = []) {
+    super(message);
+    this.status = status;
+    this.issues = issues;
+  }
+}
+
+export async function api(path, body, { timeoutMs = 60000, token = '', method } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let res;
+    try {
+      res = await fetch(path, {
+        method: method || (body === undefined ? 'GET' : 'POST'),
+        headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+    } catch (error) {
+      if (controller.signal.aborted) throw new ApiError('The solver did not answer within the time limit.', 'timeout');
+      throw new ApiError(`Could not reach the local solver service (${error.message}). Start it with python3 run_frontend.py.`, 'unreachable');
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new ApiError(data?.error || `HTTP ${res.status} ${res.statusText}`, data?.status || 'unreachable', data?.issues || []);
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
+
+export const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+export const readSheets = async (file) => (await api('/api/xlsx/read', { content: toBase64(await file.arrayBuffer()) })).sheets;
+export const buildWorkbook = async (sheets) => fromBase64((await api('/api/xlsx/write', { sheets })).content);
+
+export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

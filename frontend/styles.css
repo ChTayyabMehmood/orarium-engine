@@ -1154,3 +1154,29 @@ code, pre { font-family: var(--mono); }
   .session { break-inside: avoid; }
   @page { size: landscape; margin: 9mm; }
 }
+
+/* Diagnostics, priorities, comparison and printing */
+.alert ul { margin: 6px 0; padding-left: 18px; }
+.alert span { display: block; }
+.solve-progress { margin-bottom: 10px; }
+.priority-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+.compare-table { margin-top: 10px; width: 100%; }
+.type-windows summary, .priorities summary { cursor: pointer; margin: 6px 0; font-size: 11px; font-weight: 600; }
+.priority-row, .priority-row select { font-size: 11px; }
+.priority-row select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.priorities p { margin: 8px 0; font-size: 10px; line-height: 1.5; }
+.compare-table, .compare-table th, .compare-table td { font-size: 11px; }
+.compare-table.data-table { min-width: 0; }
+.version-semester { margin: 14px 0 6px; font-size: 13px; }
+#printRoot { display: none; }
+@media print {
+  body:has(#printRoot) > :not(#printRoot) { display: none !important; }
+  #printRoot { display: block; color: #000; background: #fff; }
+  .print-page { break-after: page; }
+  .print-page:last-child { break-after: auto; }
+  .print-page h2 { margin: 0 0 2px; font-size: 15px; }
+  .print-page p { margin: 0 0 6px; font-size: 10px; }
+  .print-page table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5px; }
+  .print-page th, .print-page td { border: 1px solid #555; padding: 2px 3px; vertical-align: top; overflow-wrap: anywhere; }
+  .print-page tr { break-inside: avoid; }
+}

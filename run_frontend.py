@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch ORARIUM Timetable Studio with a local web server.
+"""Launch ORARIUM Timetable Studio for the department timetable.
 
 The studio uses ES modules and fetches seed JSON, so it must be served over
 HTTP. Double-clicking frontend/index.html (file://) will not work.

@@ -47,15 +47,29 @@ def validate_problem(problem: Problem) -> list[str]:
     for teacher in problem.teachers:
         if not positive_number(teacher.max_daily_hours) or not positive_number(teacher.max_weekly_hours):
             errors.append(f"teacher {teacher.teacher_id} must have positive load limits")
-        for field in ("lab_unavailable_days", "avoid_lab_days"):
+        for field in ("lab_unavailable_days", "avoid_lab_days",
+                      "theory_unavailable_days", "avoid_theory_days"):
             if any(day not in days for day in teacher.preferences.get(field, [])):
                 errors.append(f"teacher {teacher.teacher_id} has an invalid {field} day")
+        for field in ("type_unavailable", "type_avoid"):
+            by_type = teacher.preferences.get(field) or {}
+            if not isinstance(by_type, dict) or any(
+                kind not in ("lab", "theory") or any(
+                    not isinstance(w, dict) or w.get("day") not in days
+                    or any(slot not in slots for slot in w.get("slots", [None]))
+                    for w in windows)
+                for kind, windows in by_type.items()
+            ):
+                errors.append(f"teacher {teacher.teacher_id} has an invalid {field} window")
         for window in teacher.available_windows + teacher.unavailable + teacher.fixed_busy:
             if window.day not in days or any(slot not in slots for slot in window.slots):
                 errors.append(f"teacher {teacher.teacher_id} has an invalid availability window")
     for section in problem.sections:
         if not positive_number(section.student_count) or not positive_number(section.target_days):
             errors.append(f"section {section.section_id} must have positive size and target days")
+    weights = problem.rules.get("weights") or {}
+    if any(not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 for v in weights.values()):
+        errors.append("optimisation weights must be non-negative numbers")
     for course in problem.courses:
         for window in course.unavailable_slots:
             if window.day not in days or any(slot not in slots for slot in window.slots):
