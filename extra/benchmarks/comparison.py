@@ -17,10 +17,10 @@ from __future__ import annotations
 import time
 from collections import defaultdict
 
-from .context import EngineContext
-from .patterns import assign_patterns
-from .search import SolveOptions, lns, simulated_annealing, tabu_search
-from .verifier import verify_summary
+from orarium_engine.context import EngineContext
+from orarium_engine.patterns import assign_patterns
+from orarium_engine.search import SolveOptions, lns, simulated_annealing, tabu_search
+from orarium_engine.verifier import verify_summary
 
 # --- PHASE 15 · def _four_day: engine stage marker ---
 
@@ -113,7 +113,7 @@ def benchmark(problem, seconds_per_method: float = 12.0, seed: int = 42) -> dict
 
 
 def _schedule(problem, placements):
-    from .models import Schedule
+    from orarium_engine.models import Schedule
     return Schedule(
         problem_id=problem.problem_id,
         placements=sorted(placements.values(), key=lambda p: (p.offering_id, p.block_index)),

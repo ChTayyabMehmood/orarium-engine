@@ -556,6 +556,9 @@ export function validateDataset(ds = state.dataset) {
     for (const window of [...(t.availableWindows || []), ...(t.hardUnavailable || [])]) {
       if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher availability uses an unknown day or slot', t.name);
     }
+    for (const window of t.soft?.avoidSlots || []) {
+      if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher preference uses an unknown day or slot', t.name);
+    }
     if ([...(t.labUnavailableDays || []), ...(t.soft?.avoidLabDays || [])].some((day) => !ds.timeGrid.days.includes(day))) err('Teacher lab preference uses an unknown day', t.name);
   });
   ds.sections.forEach((s) => {
@@ -566,6 +569,9 @@ export function validateDataset(ds = state.dataset) {
   ds.rooms.forEach((r) => {
     if (Number(r.capacity) <= 0) err('Room capacity must be greater than zero', r.name);
     if (r.type === 'lab' && !r.features.length) warn('Lab has no features; lab courses may not find a match', r.name);
+    for (const window of r.unavailable || []) {
+      if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Room availability uses an unknown day or slot', r.name);
+    }
   });
   ds.courses.forEach((c) => {
     if (c.type === 'lab') {

@@ -4,16 +4,21 @@ Last updated 2026-12-02. Keep existing uncommitted user changes intact. Mark an 
 
 ## Immediate next action
 
-Continue the Studio migration and advisor workflows: implement validated manual edits and strict failure-preserving browser tests, editable grid and lab windows, bulk import/export and persistence improvements. Continue research with substantive budgets, scaling, sensitivity and error analysis. Perform dependency analysis before isolating benchmark code.
+Retain the existing Studio. Complete strict failure-preserving regeneration and lock workflows, faculty availability and preferences, Excel/CSV import/export, versioning and backup, and the remaining end-to-end verification. Review the archived-code boundary and production documentation after the functional work.
+
+## Scope decision (2026-12-02)
+
+React migration and GA-versus-SA comparative research are removed from the product scope. Preserve the existing frontend and production algorithms, including production simulated annealing. Archive research, experiments and benchmark-specific code under `extra/`; no new research experiments are required.
 
 ## Latest checkpoint (2026-12-02)
 
+- Scope updated: retained the existing frontend, moved standalone research, comparative benchmarks, change/scale experiments, ITC/HSTT adapters and their tests under `extra/`, and removed their production CLI imports. Production simulated annealing remains in the solver. Production CLI and archived commands import successfully; no production source imports `extra/`.
+- Added a Studio teaching-hours editor for working days, one-hour periods, approved three-period lab windows and explicit mandatory blocks. It rejects malformed windows and incompatible existing availability. Browser tested invalid lab-window feedback, saving a synthetic blocked window, payload conversion and an independently verified solve.
+- Latest verification: 61 Python tests and 32 frontend checks passed.
 - Added assignment CSV template and import with quoted-field parsing, required fields, duplicate IDs, attendance checks and relationship validation. Existing patterns are retained when updating an allocation without a new pattern. Browser verified a synthetic CSV upload and merge; Excel and faculty-availability import are still pending.
 - Removed repair's unsafe full-re-solve fallback. A scope guard compares protected placement identities and values, and the complete candidate must pass Python verification before data or timetable changes are saved. Browser tested a room closure: one affected session moved, the other stayed fixed, and the result showed engine verification. Repair still refuses any timetable with explicit locks; failed-repair browser coverage remains pending.
 - Added manual session editing with a whole-department Python verification endpoint, lock exclusion, a change preview and guarded save. Browser testing on the isolated example rejected and displayed a conflicting edit, then retried, previewed and saved a valid move while the other placement stayed unchanged. Fixed previously hidden modal errors and retry buttons. Multi-section, lab and locked-session manual-edit browser cases remain pending.
-- Added separate seeded GA and simulated annealing research runners with a shared production objective, independent verification, convergence records, runtime, JSON export and mean/sample standard deviation. A 10-seed smoke experiment on the 26-section synthetic fixture produced ten verified feasible runs per method at 20 evaluations each; details and limits are in `research/README.md`. This is not a substantive comparison or completed scalability/sensitivity study.
-- A further 10-seed 500-evaluation comparison and 100-evaluation sweeps at 6, 13 and 26 sections and mutation rates 0, 0.08 and 0.3 are documented with actual results in `research/`. Results show no mutation-rate effect at this budget and no improvement in best scores on the 26-section fixture; broader datasets and investigation of search quality remain pending.
-- A follow-up GA population seeded near the constructive solution changed the 500-evaluation best score on only one of ten seeds; the measured result and baseline version are recorded in `research/README.md`. More diverse data and budgets remain necessary.
+- Previous sessions implemented GA/SA research and recorded synthetic experiments. These are historical work to preserve under `extra/`, not product requirements.
 - Latest backend suite: 61 tests passed; latest frontend suite: 31 checks passed.
 - Added faculty lab-only mandatory unavailable days and preferred avoidance days in Studio, both schedulers, Python conversion, and independent verification; full and incremental scoring agree in regression tests. Browser verified saving and reopening both settings. Lab-specific time windows, theory-specific preferences and an end-to-end solve with these settings remain to verify or implement.
 - Latest full test run: 57 Python tests and 29 frontend checks passed. Synthetic import now rejects missing session patterns and preserves explicit enrollment and room restrictions; inactive rooms are independently reported as such.
@@ -31,7 +36,7 @@ Continue the Studio migration and advisor workflows: implement validated manual 
 
 - [ ] Compare pre-ITC departmental behavior with current code and recover proven behavior without reverting useful fixes.
 - [ ] Verify finalized course, teacher, section and workload allocations are preserved end to end.
-- [ ] Configure working days, nine one-hour periods and approved exceptions through Studio without inventing breaks.
+- [x] Configure working days, nine one-hour periods and approved exceptions through Studio without inventing breaks.
 - [ ] Verify configurable theory patterns, contact hours and both chronological orders.
 - [ ] Verify three-hour labs, editable approved windows and all resource restrictions including offering-specific restrictions.
 - [ ] Verify capacity, mandatory availability, room and section overlaps, global and resource blocks, complete contact hours and independent verification.
@@ -52,23 +57,21 @@ Continue the Studio migration and advisor workflows: implement validated manual 
 
 ## Studio and data
 
-- [ ] Migrate Studio to React while retaining existing visual identity, forms, utilities and behavior.
+- [ ] Retain and improve the existing Studio without a frontend rewrite.
 - [ ] Provide editable faculty availability, resource restrictions, policies and lab windows.
 - [ ] Add meaningful progress, validation, loading, error and empty states.
 - [ ] Complete Excel/CSV teaching allocation and availability import with templates and diagnostics.
 - [ ] Complete Excel timetable export and reliable print/PDF workflows.
 - [ ] Verify dataset compatibility, reject lost allocations, and preserve actual attendance and contact hours.
 
-## Research and cleanup
+## Out-of-scope code and documentation
 
-- [ ] Analyze dependencies and move meaningful ITC, HSTT and other out-of-scope functionality into `extra/` without production dependencies.
-- [ ] Implement separate custom GA and retain standalone SA with shared model, constraints and feasibility handling.
-- [ ] Add reproducible convergence, runtime, hard/soft metrics, comparisons, scaling, sensitivity, ten-seed statistics and export.
+- [x] Move assignment research, experiments, ITC/HSTT adapters and benchmark-specific functionality into `extra/`, preserving production algorithms and eliminating production dependencies on `extra/`.
 - [ ] Update active documentation and startup instructions.
 
 ## Final verification
 
-- [ ] Run complete backend, frontend and integration suites and frontend build.
+- [ ] Run complete backend, frontend and integration suites and verify the existing frontend starts correctly.
 - [ ] Exercise the complete advisor workflow in a browser, including version restore and strict regeneration.
 - [ ] Run realistic department-scale generation and report measured results and constraints.
 - [ ] Record unconfirmed university policies and actual-data acceptance requirements.

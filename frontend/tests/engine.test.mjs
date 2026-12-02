@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { expandSessions, generateSchedule, repairSchedule, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
 import { parseAssignmentCSV } from '../js/csv.mjs';
+import { parseTeachingGrid } from '../js/grid.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
   normalizeScheduleResponse, validateDataset, datasetSignature, importJSON, state, DEFAULT_TIME_GRID,
@@ -61,6 +62,16 @@ test('default teaching periods are one hour with no assumed blocked windows', ()
     const minutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
     assert.equal(minutes(slot.end) - minutes(slot.start), 60);
   }
+});
+
+test('teaching grid parses approved windows and rejects invalid periods', () => {
+  const input = { daysText: 'Mon,Tue,Fri', periodsText: '08:30-09:30\n09:30-10:30\n10:30-11:30', labsText: '1|2|3', blockedText: 'Fri,2|3,Prayer' };
+  const grid = parseTeachingGrid(input);
+  assert.deepEqual(grid.labWindows, [[0, 1, 2]]);
+  assert.deepEqual(grid.blocked, [{day:'Fri', slots:[1,2], reason:'Prayer'}]);
+  assert.throws(() => parseTeachingGrid({...input, periodsText:'08:30-09:00'}), /one hour/);
+  assert.throws(() => parseTeachingGrid({...input, labsText:'1|3|2'}), /consecutive/);
+  assert.throws(() => parseTeachingGrid({...input, blockedText:'Wed,1,Meeting'}), /Blocked window/);
 });
 
 test('normalizer keeps SEN 320 theory and lab identities separate', () => {

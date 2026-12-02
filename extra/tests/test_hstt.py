@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from examples.hstt_xml_to_json import import_hstt_xml
+from extra.benchmarks.hstt_xml_to_json import import_hstt_xml
 
 XML = """<HighSchoolTimetableArchive><Instances><Instance Id="T">
   <MetaData><Name>TEST-HSTT</Name></MetaData>

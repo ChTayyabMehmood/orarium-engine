@@ -1,9 +1,9 @@
 """Research methods share constraints and reproduce results for fixed seeds."""
 
-from research.algorithms import compare_run
-from research.compare import experiment
-from research.sweep import sweep
-from .test_parity import make_problem
+from extra.research.algorithms import compare_run
+from extra.research.compare import experiment
+from extra.research.sweep import sweep
+from tests.test_parity import make_problem
 
 
 def test_methods_are_seeded_and_independently_verified():

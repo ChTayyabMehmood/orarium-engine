@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from examples.ctt_to_json import import_ctt
+from extra.benchmarks.ctt_to_json import import_ctt
 
 CTT = """Name: TestInstance
 Courses: 2

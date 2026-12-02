@@ -1,6 +1,6 @@
 """Run repeatable GA/SA experiments on a canonical departmental problem.
 
-Example: python -m research.compare problem.json --runs 10 --evaluations 500 --out results.json
+Example: python -m extra.research.compare problem.json --runs 10 --evaluations 500 --out results.json
 """
 from __future__ import annotations
 

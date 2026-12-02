@@ -12,6 +12,7 @@ import {
 } from './js/store.mjs';
 import { generateSchedule, repairSchedule, repairPreservesScope, expandSessions } from './js/scheduler.mjs';
 import { parseAssignmentCSV, ASSIGNMENT_TEMPLATE } from './js/csv.mjs';
+import { parseTeachingGrid } from './js/grid.mjs';
 import {
   $, $$, esc, attr, icon, num, pct, initials, colorFor, relativeTime, toast,
   openDrawer, openModal, closeOverlay, confirmDialog, downloadFile, copyText,
@@ -725,7 +726,7 @@ function renderGenerate() {
       kicker: 'Solver',
       title: 'Generate',
       body: 'Create a browser preview or connect a solver API to generate a timetable.',
-      actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Import data</button><button class="btn btn-ghost" type="button" data-action="open-settings">${icon('gear')} Settings</button>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Import data</button><button class="btn btn-ghost" type="button" data-action="edit-grid">${icon('clock')} Teaching hours</button><button class="btn btn-ghost" type="button" data-action="open-settings">${icon('gear')} Settings</button>`,
     })}
     <div class="generate-hero">
       <div>
@@ -1976,6 +1977,37 @@ function openQuickImport() {
 /* ------------------------------------------------------------------ */
 /* Settings / term menu                                                */
 /* ------------------------------------------------------------------ */
+function openTeachingGrid() {
+  const grid = ds().timeGrid;
+  if (grid.slots.some((slot, index) => slotId(slot) !== index)) {
+    toast('Teaching hours use nonstandard period IDs', 'error', 'Import a grid with consecutive IDs before editing it here.'); return;
+  }
+  const windows = labWindows(grid).map((w) => w.map((n) => n + 1).join('|')).join('\n');
+  const blocked = blockedWindows(grid).map((w) => `${w.day},${w.slots.map((n) => n + 1).join('|')},${w.reason}`).join('\n');
+  openModal({ title: 'Teaching hours and blocks', kicker: 'University policy', wide: true,
+    body: `<form id="gridForm" class="form">
+      <p class="modal-copy">Periods are numbered from 1 and must be one hour. Changing the grid makes the current timetable out of date; review existing availability after changing times.</p>
+      <div class="field"><label for="gridDays">Working days, comma separated</label><input id="gridDays" name="days" value="${attr(grid.days.join(', '))}" /></div>
+      <div class="field"><label for="gridPeriods">Teaching periods, one HH:MM-HH:MM range per line</label><textarea id="gridPeriods" name="periods" rows="9">${esc(grid.slots.map((s) => `${s.start}-${s.end}`).join('\n'))}</textarea></div>
+      <div class="field"><label for="gridLabs">Approved lab windows, one per line</label><textarea id="gridLabs" name="labs" rows="3">${esc(windows)}</textarea><small>Use three consecutive period numbers, for example 1|2|3.</small></div>
+      <div class="field"><label for="gridBlocked">Mandatory blocked windows</label><textarea id="gridBlocked" name="blocked" rows="3">${esc(blocked)}</textarea><small>One per line: day,period numbers,reason. Example: Fri,5|6,Prayer. Leave blank if none are confirmed.</small></div>
+      <div id="formError" class="form-error"></div></form>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" type="submit" form="gridForm">Save teaching hours</button>',
+    onMount: (panel) => panel.querySelector('#gridForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      try {
+        const form = new FormData(event.currentTarget);
+        const next = parseTeachingGrid({ daysText: String(form.get('days')), periodsText: String(form.get('periods')),
+          labsText: String(form.get('labs')), blockedText: String(form.get('blocked')) });
+        const candidate = { ...ds(), timeGrid: next };
+        const errors = validateDataset(candidate).errors.filter((e) => /unknown day or slot|unknown day|invalid pinned time/.test(e.message));
+        if (errors.length) throw new Error(`${errors[0].message}: ${errors[0].detail}. Update that record first.`);
+        if (Number(ds().constraints.minDaysPerSection) > next.days.length || Number(ds().constraints.maxDaysPerSection) > next.days.length) throw new Error('Adjust the preferred section-day settings to fit the working week first.');
+        ds().timeGrid = next; persist(); closeOverlay(); render(); toast('Teaching hours saved', 'success');
+      } catch (error) { showFormError(error.message); }
+    }) });
+}
+
 function openSettings() {
   const c = ds().constraints;
   openModal({
@@ -2075,6 +2107,7 @@ function handleAction(event) {
     case 'open-timetable': go('timetable'); break;
     case 'open-quick-import': openQuickImport(); break;
     case 'open-settings': openSettings(); break;
+    case 'edit-grid': openTeachingGrid(); break;
     case 'add-teacher': openTeacherDrawer(); break;
     case 'edit-teacher': openTeacherDrawer(id); break;
     case 'delete-teacher': confirmDelete('teacher', id, 'teachers'); break;

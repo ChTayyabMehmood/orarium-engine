@@ -17,12 +17,12 @@ from __future__ import annotations
 import copy
 from collections import defaultdict
 
-from .baseline import build_baseline_schedule
-from .context import EngineContext
-from .models import Offering, Room, Section, Teacher
-from .patterns import assign_patterns
-from .search import SolveOptions, solve
-from .verifier import verify_summary
+from orarium_engine.baseline import build_baseline_schedule
+from orarium_engine.context import EngineContext
+from orarium_engine.models import Offering, Room, Section, Teacher
+from orarium_engine.patterns import assign_patterns
+from orarium_engine.search import SolveOptions, solve
+from orarium_engine.verifier import verify_summary
 
 # --- PHASE 14 · def _short_solve: engine stage marker ---
 
