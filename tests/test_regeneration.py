@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from orarium_engine.models import Offering, Placement, Schedule, SlotWindow
+from orarium_engine.models import Offering, Placement, Schedule, Section, SlotWindow, Teacher
 from orarium_engine.regeneration import regenerate
 from orarium_engine.search import SolveOptions
 
@@ -55,3 +55,23 @@ def test_regeneration_prefers_fewer_changes():
                                 SolveOptions(time_limit_sec=1, tabu_iterations=1000))
     assert result.placements[1] == schedule.placements[1]
     assert report['changed'] == 1
+
+
+def test_shared_scope_preserves_locked_and_unrelated_assignments():
+    problem, schedule = example()
+    problem.sections.append(Section('S2', 'BSCS', 5, 'B', 15, 4))
+    problem.teachers.append(Teacher('T2', 'T2'))
+    problem.offerings[0].section_ids.append('S2')
+    problem.offerings.append(Offering('O3', 'C1', ['S2'], 'T2', [1]))
+    schedule.placements.append(Placement('O3', 0, 'Thu', 1, [1], 'R1', 1))
+    original = copy.deepcopy(schedule.to_dict())
+    problem.teachers[0].unavailable = [SlotWindow('Tue', [0])]
+    selected = {('O1', 0), ('O2', 0)}
+    result, report = regenerate(problem, schedule, selected, {('O2', 0)},
+                                SolveOptions(time_limit_sec=1))
+    result_map = {(p.offering_id, p.block_index): p for p in result.placements}
+    assert result_map[('O1', 0)] != schedule.placements[0]
+    assert result_map[('O2', 0)] == schedule.placements[1]
+    assert result_map[('O3', 0)] == schedule.placements[2]
+    assert report['verification']['hard_violations'] == 0
+    assert schedule.to_dict() == original
