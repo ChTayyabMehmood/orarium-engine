@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 13 / 20  ·  Reporting & fairness
-# File: metrics.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Turn a verified schedule into section, teacher, room and fairness reports.
-#
-# DESIGN NOTES
-# - Reports are consumed by the future product UI, so their JSON shape is part of the contract.
-# - Parallel sections are compared on gaps, days used and room switches.
-# ============================================================================
-
 """Quality metrics and report assembly."""
 
 from __future__ import annotations
@@ -19,8 +7,6 @@ from collections import defaultdict
 from .context import EvalResult
 from .models import Schedule
 from .verifier import verify_summary
-
-# --- PHASE 13 · def section_report: engine stage marker ---
 
 
 def section_report(problem, schedule: Schedule, evaluation: EvalResult) -> dict:
@@ -42,9 +28,6 @@ def section_report(problem, schedule: Schedule, evaluation: EvalResult) -> dict:
     return sections
 
 
-# --- PHASE 13 · def teacher_report: engine stage marker ---
-
-
 def teacher_report(problem, evaluation: EvalResult) -> dict:
     out = {}
     for t in problem.teachers:
@@ -62,9 +45,6 @@ def teacher_report(problem, evaluation: EvalResult) -> dict:
     return out
 
 
-# --- PHASE 13 · def room_report: engine stage marker ---
-
-
 def room_report(problem, evaluation: EvalResult) -> dict:
     out = {}
     open_slots = len(problem.time_grid.days) * len(problem.time_grid.slots)
@@ -79,9 +59,6 @@ def room_report(problem, evaluation: EvalResult) -> dict:
             "utilization_pct": round(100 * hours / max(open_slots, 1), 2),
         }
     return out
-
-
-# --- PHASE 13 · def fairness_report: engine stage marker ---
 
 
 def fairness_report(sections: dict) -> list[dict]:
@@ -102,9 +79,6 @@ def fairness_report(sections: dict) -> list[dict]:
             - min(sections[m]["days_used"] for m in members),
         })
     return out
-
-
-# --- PHASE 13 · def build_report: engine stage marker ---
 
 
 def build_report(problem, schedule: Schedule, evaluation: EvalResult,

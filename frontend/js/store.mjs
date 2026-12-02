@@ -463,11 +463,6 @@ export function upsertAssignment(assignment) {
   markDirty();
 }
 
-export function deleteAssignment(id) {
-  state.dataset.assignments = state.dataset.assignments.filter((a) => a.id !== id);
-  markDirty();
-}
-
 export function setSchedule(schedule) {
   state.schedule = { ...schedule, datasetSignature: datasetSignature(), schema: 'orarium.schedule.v1' };
   persist();

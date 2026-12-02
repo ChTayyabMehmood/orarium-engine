@@ -1,10 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 02 / 20  ·  Packaging & metadata
-# ----------------------------------------------------------------------------
-# Turn the engine from loose scripts into an installable library with an
-# explicit public entry point. Zero runtime dependencies: pure stdlib solver.
-# ============================================================================
-
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
@@ -26,6 +19,7 @@ classifiers = [
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+browser = ["playwright>=1.40"]
 
 [project.urls]
 Homepage = "https://github.com/ChTayyabMehmood/orarium-engine"
@@ -36,4 +30,4 @@ orarium-engine = "orarium_engine.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["orarium_engine*"]
-exclude = ["tests*"]
+exclude = ["tests*", "extra*"]

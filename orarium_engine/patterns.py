@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 09 / 20  ·  Four-day pattern layer
-# File: patterns.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Assign each section at most four active days before any slot is chosen.
-#
-# DESIGN NOTES
-# - Solving days first shrinks the search space dramatically.
-# - Visiting-faculty windows and split-course requirements are respected here.
-# ============================================================================
-
 """4-day pattern assignment per section.
 
 The university targets four teaching days per batch.  We choose an active-day
@@ -25,8 +13,6 @@ from collections import defaultdict
 
 from .models import Problem
 
-# --- PHASE 09 · def teacher_day_lock: engine stage marker ---
-
 
 def teacher_day_lock(problem: Problem, teacher_id: str) -> set[str]:
     """Days a teacher can use; empty means all days are open."""
@@ -38,9 +24,6 @@ def teacher_day_lock(problem: Problem, teacher_id: str) -> set[str]:
     return set()
 
 
-# --- PHASE 09 · def day_shortfall: engine stage marker ---
-
-
 def day_shortfall(problem: Problem, offering, active_days: set[str]) -> int:
     """How many distinct teaching days are missing for this offering."""
     teacher_days = teacher_day_lock(problem, offering.teacher_id)
@@ -50,9 +33,6 @@ def day_shortfall(problem: Problem, offering, active_days: set[str]) -> int:
     return max(0, need - len(available & active_days)) + int(missing_fixed)
 
 
-# --- PHASE 09 · def _current_days: engine stage marker ---
-
-
 def _current_days(problem: Problem) -> dict[str, set[str]]:
     used: dict[str, set[str]] = defaultdict(set)
     for o in problem.offerings:
@@ -60,9 +40,6 @@ def _current_days(problem: Problem) -> dict[str, set[str]]:
             for sid in o.section_ids:
                 used[sid].add(p["day"])
     return used
-
-
-# --- PHASE 09 · def assign_patterns: engine stage marker ---
 
 
 def assign_patterns(problem: Problem, seed: int = 42, variant: int = 0,

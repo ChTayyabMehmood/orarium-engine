@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 10 / 20  ·  Domains, construction & objective
-# File: context.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Derive every legal placement from current data and score candidate schedules.
-#
-# DESIGN NOTES
-# - The domain builder is where data-driven elasticity happens: add a room, get new domains.
-# - The objective encodes compactness: one-hour gaps tolerated, fragmentation penalised.
-# ============================================================================
-
 """Engine context: block domains, greedy construction, and objective evaluation."""
 
 from __future__ import annotations
@@ -25,7 +13,6 @@ from .models import Offering, Placement, Problem
 
 
 @dataclass(frozen=True)
-# --- PHASE 10 · class Block: engine stage marker ---
 class Block:
     offering_id: str
     block_index: int
@@ -43,13 +30,11 @@ class Block:
     pattern_len: int
 
     @property
-    # --- PHASE 10 · def key: engine stage marker ---
     def key(self) -> tuple[str, int]:
         return (self.offering_id, self.block_index)
 
 
 @dataclass
-# --- PHASE 10 · class EvalResult: engine stage marker ---
 class EvalResult:
     total: int
     hard: int
@@ -64,8 +49,6 @@ class EvalResult:
     hot_section_days: set[tuple[str, str]] = field(default_factory=set)
     compactness: dict = field(default_factory=dict)
 
-    # --- PHASE 10 · def to_dict: engine stage marker ---
-
     def to_dict(self) -> dict:
         return {
             "total": self.total,
@@ -76,11 +59,7 @@ class EvalResult:
         }
 
 
-# --- PHASE 10 · class EngineContext: engine stage marker ---
-
-
 class EngineContext:
-    # --- PHASE 10 · def __init__: engine stage marker ---
     def __init__(self, problem: Problem, deadline: float | None = None):
         self.p = problem
         self.deadline = deadline
@@ -198,7 +177,6 @@ class EngineContext:
     # ------------------------------------------------------------------
     # Hard eligibility
     # ------------------------------------------------------------------
-    # --- PHASE 10 · def _teacher_ok: engine stage marker ---
     def _teacher_ok(self, teacher_id: str, day: str, slots: list[int], course_type: str = "") -> bool:
         teacher = self.teachers.get(teacher_id)
         if teacher and course_type:
@@ -254,13 +232,9 @@ class EngineContext:
             units += extra * (2 if visiting else 1)
         return units
 
-    # --- PHASE 10 · def _room_ok: engine stage marker ---
-
     def _room_ok(self, room_id: str, day: str, slots: list[int]) -> bool:
         busy = self.room_busy.get((room_id, day), set())
         return not any(s in busy for s in slots)
-
-    # --- PHASE 10 · def _room_candidates: engine stage marker ---
 
     def _room_candidates(self, block: Block) -> list[str | None]:
         if block.mode == "online" or block.required_room_type == "none":
@@ -283,8 +257,6 @@ class EngineContext:
                 continue
             out.append(room.room_id)
         return out
-
-    # --- PHASE 10 · def _build_domain: engine stage marker ---
 
     def _build_domain(self, block: Block) -> list[Placement]:
         rooms = self._room_candidates(block)
@@ -344,12 +316,10 @@ class EngineContext:
     # ------------------------------------------------------------------
     # Construction
     # ------------------------------------------------------------------
-    # --- PHASE 10 · def _offering_order: engine stage marker ---
     def _offering_order(self, rng: random.Random,
                         fail_count: dict[str, int] | None = None) -> list[Offering]:
         fail_count = fail_count or {}
 
-        # --- PHASE 10 · def difficulty: engine stage marker ---
         def difficulty(o: Offering) -> tuple:
             blocks = self.offering_blocks.get(o.offering_id, [])
             if not blocks:
@@ -374,8 +344,6 @@ class EngineContext:
         rng.shuffle(order)
         order.sort(key=difficulty)
         return order
-
-    # --- PHASE 10 · def _score: engine stage marker ---
 
     def _score(self, block: Block, place: Placement, occ: dict, rng: random.Random) -> float:
         conflicts = 0
@@ -425,8 +393,6 @@ class EngineContext:
             + rng.random() * 1.5
         )
 
-    # --- PHASE 10 · def _place_offering: engine stage marker ---
-
     def _place_offering(self, offering: Offering, occ: dict, rng: random.Random,
                         top_k: int = 8) -> list[Placement] | None:
         blocks = sorted(
@@ -438,8 +404,6 @@ class EngineContext:
 
         chosen: list[Placement] = []
         used_days: set[str] = set()
-
-        # --- PHASE 10 · def recurse: engine stage marker ---
 
         def conflicts_of(block: Block, place: Placement) -> int:
             hits = 0
@@ -505,7 +469,6 @@ class EngineContext:
         return None
 
     @staticmethod
-    # --- PHASE 10 · def _new_occ: engine stage marker ---
     def _new_occ() -> dict:
         return {
             "teacher": Counter(),
@@ -516,8 +479,6 @@ class EngineContext:
             "teacher_day": defaultdict(int),
             "day": defaultdict(int),
         }
-
-    # --- PHASE 10 · def _apply: engine stage marker ---
 
     def _apply(self, block: Block, place: Placement, occ: dict) -> None:
         for s in place.slots:
@@ -531,8 +492,6 @@ class EngineContext:
             occ["section_day"][(sid, place.day)] += len(place.slots)
         occ["teacher_day"][(block.teacher_id, place.day)] += len(place.slots)
         occ["day"][place.day] += len(place.slots)
-
-    # --- PHASE 10 · def _undo: engine stage marker ---
 
     def _undo(self, block: Block, place: Placement, occ: dict) -> None:
         def remove(counter, key):
@@ -552,8 +511,6 @@ class EngineContext:
             occ["section_day"][(sid, place.day)] -= len(place.slots)
         occ["teacher_day"][(block.teacher_id, place.day)] -= len(place.slots)
         occ["day"][place.day] -= len(place.slots)
-
-    # --- PHASE 10 · def construct: engine stage marker ---
 
     def construct(self, seed: int = 42, max_restarts: int = 30,
                   deadline: float | None = None) -> dict[tuple[str, int], Placement] | None:
@@ -587,7 +544,6 @@ class EngineContext:
     # ------------------------------------------------------------------
     # Evaluation
     # ------------------------------------------------------------------
-    # --- PHASE 10 · def evaluate: engine stage marker ---
     def evaluate(self, placements: dict[tuple[str, int], Placement]) -> EvalResult:
         w = self.weights
         hard = 0
@@ -768,8 +724,6 @@ class EngineContext:
                             "day": day, "gap": r, "target": self.gap_target,
                         })
 
-        # --- PHASE 10 · def consecutive_over_3: engine stage marker ---
-
         def consecutive_over_3(slots: set[int]) -> int:
             if len(slots) <= 3:
                 return 0
@@ -946,7 +900,6 @@ class EngineContext:
     # A candidate move touches one teacher, one or two rooms and one or two
     # sections.  Keeping occupancy in a state object lets us score a move
     # without rebuilding every dictionary from all placements.
-    # --- PHASE 10 · def build_state: engine stage marker ---
     def build_state(self, placements: dict[tuple[str, int], Placement]) -> dict:
         st: dict = {
             # Reference counts: two placements may occupy the same slot, so a
@@ -994,7 +947,6 @@ class EngineContext:
         return st
 
     @staticmethod
-    # --- PHASE 10 · def _occ_update: engine stage marker ---
     def _occ_update(occ: Counter, prefix: tuple, slots: list[int], sign: int, st: dict) -> None:
         for s in slots:
             k = prefix + (s,)
@@ -1011,7 +963,6 @@ class EngineContext:
                     st["hard_overlap"] -= 1
 
     @staticmethod
-    # --- PHASE 10 · def _count_slot: engine stage marker ---
     def _count_slot(counts: Counter, sets: dict, group: tuple, items, sign: int) -> None:
         """Keep a set of slots/rooms with reference counts so overlaps are safe."""
         target = sets[group]
@@ -1028,7 +979,6 @@ class EngineContext:
             else:
                 counts[k] = c - 1
 
-    # --- PHASE 10 · def _update_sd_stats: engine stage marker ---
     def _update_sd_stats(self, st: dict, sid: str, day: str) -> None:
         """Recompute one section-day's cached gap/fragmentation statistics."""
         group = (sid, day)
@@ -1057,7 +1007,6 @@ class EngineContext:
         st["total_s2_sec"] += new[3]
         st["sec_gaps"][sid] += new[0]
 
-    # --- PHASE 10 · def _update_td_stats: engine stage marker ---
     def _update_td_stats(self, st: dict, tid: str, day: str) -> None:
         """Recompute one teacher-day's cached consecutive-hours penalty."""
         group = (tid, day)
@@ -1073,7 +1022,6 @@ class EngineContext:
             st["td_penalty"][group] = new
         st["total_s2_teacher"] += new
 
-    # --- PHASE 10 · def _state_update: engine stage marker ---
     def _state_update(self, st: dict, key: tuple[str, int], place: Placement, sign: int) -> None:
         block = self.block_map[key]
         tid, day, slots = block.teacher_id, place.day, place.slots
@@ -1153,7 +1101,6 @@ class EngineContext:
             if room is not None:
                 st["s11"] += sign * max(0, room.capacity - block.student_count)
 
-    # --- PHASE 10 · def _gap_runs: engine stage marker ---
     def _gap_runs(self, slots: set[int], day: str) -> list[int]:
         ordered = sorted(slots)
         if not ordered:
@@ -1171,7 +1118,6 @@ class EngineContext:
             runs.append(run)
         return runs
 
-    # --- PHASE 10 · def _group_count: engine stage marker ---
     def _group_count(self, slots: set[int], day: str) -> int:
         ordered = sorted(slots)
         if not ordered:
@@ -1185,7 +1131,6 @@ class EngineContext:
         return groups
 
     @staticmethod
-    # --- PHASE 10 · def _consecutive: engine stage marker ---
     def _consecutive(slots: set[int]) -> int:
         if len(slots) <= 3:
             return 0
@@ -1199,7 +1144,6 @@ class EngineContext:
                 run = 1
         return penalty + max(0, run - 3)
 
-    # --- PHASE 10 · def _score_state: engine stage marker ---
     def _score_state(self, st: dict, block_count: int) -> EvalResult:
         w = self.weights
         hard = st["hard_overlap"] + st["course_unavailable"]
@@ -1327,7 +1271,6 @@ class EngineContext:
         total = hard * w.get("hard", 100_000) + soft
         return EvalResult(total=total, hard=hard, soft=soft, components=components)
 
-    # --- PHASE 10 · def evaluate_moves: engine stage marker ---
     def evaluate_moves(self, placements: dict[tuple[str, int], Placement], state: dict,
                        changes: list[tuple[tuple[str, int], Placement, Placement]]) -> EvalResult:
         """Score several simultaneous block moves without copying the schedule.
@@ -1344,14 +1287,12 @@ class EngineContext:
             self._state_update(state, key, old, +1)
         return result
 
-    # --- PHASE 10 · def evaluate_move: engine stage marker ---
     def evaluate_move(self, placements: dict[tuple[str, int], Placement], state: dict,
                       key: tuple[str, int], old: Placement, new: Placement) -> EvalResult:
         """Score a one-block move."""
         return self.evaluate_moves(placements, state, [(key, old, new)])
 
     # ------------------------------------------------------------------
-    # --- PHASE 10 · def precheck: engine stage marker ---
     def precheck(self) -> dict:
         empty = {k: len(v) for k, v in self.domains.items() if not v}
         block_count = len(self.blocks)

@@ -55,6 +55,7 @@ def convert(data: dict) -> Problem:
         item["name"] = r.get("name", r["id"])
         item["category"] = r.get("type", "standard")
         item["building"] = r.get("building", "")
+        item["unavailable"] = _windows(r.get("unavailable", []))
         rooms.append(Room(**item))
 
     teachers = []
@@ -170,6 +171,13 @@ def convert(data: dict) -> Problem:
     # that stored enforceFourDay as a hard policy.
     rules["hard_4day"] = False
     rules["max_days_per_section"] = int(constraints.get("maxDaysPerSection", 4))
+    rules["min_days_per_section"] = int(constraints.get("minDaysPerSection", 1))
+    # The same mandatory rules as the Studio compiler (frontend/js/store.mjs).
+    rules["hard_teacher_weekly_cap"] = True
+    rules["hard_teacher_daily_cap"] = True
+    rules["max_daily_hours"] = int(constraints.get("maxTeacherDailyHours", 5))
+    rules["max_section_daily_slots"] = int(constraints.get("maxDailyHours", 7))
+    rules["hard_distinct_course_days"] = constraints.get("hardCourseSpread") is not False
     rules["gap_target_slots"] = int(constraints.get("gapTarget", 1))
     rules["last_slot_id"] = last_slot
     rules["lunch_preference_slot"] = (int(constraints.get("lunchSlot", 4))

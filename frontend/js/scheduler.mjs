@@ -8,18 +8,7 @@
  * changing the UI contract.
  */
 
-export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-
-function hashSeed(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -73,31 +62,6 @@ export function applySession(state, s) {
   state.teacherDayHours.set(key(s.teacherId, s.day), getMap(state.teacherDayHours, key(s.teacherId, s.day)) + s.duration);
   getSet(state.assignmentDays, s.assignmentId).add(s.day);
   state.dayLoad.set(s.day, getMap(state.dayLoad, s.day) + s.duration);
-}
-
-export function removeSession(state, s) {
-  s.slots.forEach((slot) => {
-    if (state.teacherBusy.get(key(s.teacherId, s.day, slot)) === s.id) state.teacherBusy.delete(key(s.teacherId, s.day, slot));
-    s.sectionIds.forEach((sid) => {
-      if (state.sectionBusy.get(key(sid, s.day, slot)) === s.id) state.sectionBusy.delete(key(sid, s.day, slot));
-      const set = state.sectionSlots.get(key(sid, s.day));
-      if (set) set.delete(slot);
-      const hours = state.sectionDayHours.get(key(sid, s.day));
-      if (hours != null) state.sectionDayHours.set(key(sid, s.day), Math.max(0, hours - 1));
-    });
-    if (s.roomId && state.roomBusy.get(key(s.roomId, s.day, slot)) === s.id) state.roomBusy.delete(key(s.roomId, s.day, slot));
-  });
-  state.teacherHours.set(s.teacherId, Math.max(0, getMap(state.teacherHours, s.teacherId) - s.duration));
-  state.teacherDayHours.set(key(s.teacherId, s.day), Math.max(0, getMap(state.teacherDayHours, key(s.teacherId, s.day)) - s.duration));
-  state.dayLoad.set(s.day, Math.max(0, getMap(state.dayLoad, s.day) - s.duration));
-  // Day-set cleanup is deliberately conservative: a section keeps a day if
-  // any other session still uses it. This is recomputed by validate() anyway.
-}
-
-function buildState(sessions) {
-  const state = emptyState();
-  sessions.forEach((s) => applySession(state, s));
-  return state;
 }
 
 export function patternFor(course, assignment = {}) {
@@ -429,19 +393,6 @@ function compareDifficulty(a, b) {
   return a.session.id.localeCompare(b.session.id);
 }
 
-function recomputeDays(state, sessions) {
-  state.sectionDays = new Map();
-  state.sectionDayHours = new Map();
-  state.assignmentDays = new Map();
-  sessions.forEach((s) => {
-    s.sectionIds.forEach((sid) => {
-      getSet(state.sectionDays, sid).add(s.day);
-      state.sectionDayHours.set(key(sid, s.day), getMap(state.sectionDayHours, key(sid, s.day)) + s.duration);
-    });
-    getSet(state.assignmentDays, s.assignmentId).add(s.day);
-  });
-}
-
 export function generateSchedule(dataset, options = {}) {
   const started = performance.now();
   const constraints = { ...(dataset.constraints || {}), ...options };
@@ -499,79 +450,6 @@ export function repairBlockedLocks(schedule, disruption) {
   return (schedule.sessions || []).filter((s) => locked.has(s.id) && s.day === disruption.day &&
     s.slots.some((slot) => slots.has(slot)) &&
     (disruption.type === 'teacher' ? s.teacherId === disruption.id : s.roomId === disruption.id));
-}
-
-export function repairPreservesScope(original, proposed, disruption) {
-  const slots = new Set(disruption.slots || []);
-  const affected = (s) => s.day === disruption.day && s.slots.some((slot) => slots.has(slot)) &&
-    (disruption.type === 'teacher' ? s.teacherId === disruption.id : s.roomId === disruption.id);
-  const after = new Map(proposed.map((s) => [s.id, s]));
-  if (after.size !== original.length || proposed.length !== original.length) return false;
-  return original.every((old) => {
-    const next = after.get(old.id);
-    if (!next || old.assignmentId !== next.assignmentId || old.offeringId !== next.offeringId ||
-        old.courseId !== next.courseId || old.teacherId !== next.teacherId || old.duration !== next.duration ||
-        JSON.stringify(old.sectionIds) !== JSON.stringify(next.sectionIds)) return false;
-    if (affected(old)) return true;
-    return old.day === next.day && old.startSlot === next.startSlot && old.roomId === next.roomId &&
-      JSON.stringify(old.slots) === JSON.stringify(next.slots);
-  });
-}
-
-export function repairSchedule(dataset, schedule, disruption, options = {}) {
-  const started = performance.now();
-  const constraints = { ...(dataset.constraints || {}), ...options };
-  const valid = (schedule?.sessions || []).filter((s) => s.day != null);
-  const slots = disruption.slots?.length ? disruption.slots : dataset.timeGrid.slots.map((s) => Number(s.id ?? s.slot_id));
-  const overlaps = (s) => s.slots.some((slot) => slots.includes(slot));
-  const affected = valid.filter((s) => {
-    if (disruption.type === 'teacher') {
-      return s.teacherId === disruption.id && s.day === disruption.day && overlaps(s);
-    }
-    if (disruption.type === 'room') {
-      return s.roomId === disruption.id && s.day === disruption.day && overlaps(s);
-    }
-    return false;
-  });
-  const affectedIds = new Set(affected.map((s) => s.id));
-  const fixed = valid.filter((s) => !affectedIds.has(s.id));
-  const ctx = buildContext(dataset, constraints);
-  // Apply the disruption itself to the placement context. Without this, a
-  // repaired session could be placed straight back into the closed room or
-  // the teacher's newly unavailable slot.
-  slots.forEach((slot) => {
-    if (disruption.type === 'teacher') ctx.teacherBusy.set(key(disruption.id, disruption.day, slot), true);
-    else if (disruption.type === 'room') ctx.roomBusy.set(key(disruption.id, disruption.day, slot), true);
-  });
-  fixed.forEach((s) => applySession(ctx.state, s));
-  const rng = mulberry32(Number(constraints.seed ?? 42) + hashSeed(disruption.id + disruption.day));
-  const moved = [];
-  const unassigned = [];
-  affected
-    .sort((a, b) => b.duration - a.duration)
-    .forEach((s) => {
-      const result = placeSession(ctx, s, rng);
-      if (!result) {
-        unassigned.push(s);
-        return;
-      }
-      applySession(ctx.state, result);
-      moved.push(result);
-    });
-  const sessions = [...fixed, ...moved];
-  const validation = validateSessions(dataset, sessions, constraints);
-  const stats = scheduleStats(dataset, sessions, unassigned, constraints);
-  return {
-    sessions,
-    moved,
-    removed: affected.length,
-    unassigned,
-    violations: validation.violations,
-    stats,
-    elapsedMs: Math.round(performance.now() - started),
-    generatedAt: new Date().toISOString(),
-    source: 'repair',
-  };
 }
 
 export function validateSessions(dataset, sessions, options = {}) {
@@ -778,9 +656,4 @@ export function scheduleStats(dataset, sessions, unassigned = [], options = {}) 
     totalSections: sections.size,
     totalTeachers: teachers.size,
   };
-}
-
-export function sessionLabel(dataset, session) {
-  const course = dataset.courses.find((c) => c.id === session.courseId);
-  return course ? course.code : session.courseId;
 }

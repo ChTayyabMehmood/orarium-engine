@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 17 / 20  ·  Synthetic dataset adapter
-# File: synthetic.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Convert the 105-course blueprint datasets into the canonical Problem.
-#
-# DESIGN NOTES
-# - Shows the engine consumes data, not a specific file format.
-# - Used by the regression suite to prove generality across two different datasets.
-# ============================================================================
-
 """Import the synthetic dataset JSON format into the canonical engine model."""
 
 from __future__ import annotations
@@ -30,16 +18,11 @@ from .models import (
     TimeGrid,
 )
 
-# --- PHASE 17 · def _features: engine stage marker ---
-
 
 def _features(category: str | None) -> list[str]:
     if category in {"computing", "hardware", "electronics"}:
         return [category]
     return []
-
-
-# --- PHASE 17 · def import_synthetic_problem: engine stage marker ---
 
 
 def import_synthetic_problem(path: str | Path) -> Problem:

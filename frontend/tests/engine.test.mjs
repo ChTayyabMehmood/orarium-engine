@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { expandSessions, generateSchedule, repairSchedule, repairBlockedLocks, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
+import { expandSessions, generateSchedule, repairBlockedLocks, validateSessions, patternFor } from '../js/scheduler.mjs';
 import { parseAssignmentCSV, parseCSVRows, applyAvailabilityRows, AVAILABILITY_HEADERS } from '../js/csv.mjs';
 import { priorityWeights, activePreset, PRIORITY_PRESETS } from '../js/priorities.mjs';
 import { qualityMetrics, compareSnapshots } from '../js/quality.mjs';
@@ -246,24 +246,14 @@ test('lunch preference reduces lunch crossings without losing sessions', () => {
   assert.ok(lunchCrossings < normalCrossings, `${lunchCrossings} should be less than ${normalCrossings}`);
 });
 
-test('room-closure repair moves affected sessions out of the room', () => {
+test('a room closure that hits a locked session is reported', () => {
   const disruption = {
     type: 'room', id: 'F2', day: 'Tue', slots: [0, 1, 2, 3, 4, 5, 6, 7, 8], reason: 'maintenance',
   };
-  const repaired = repairSchedule(ds, generated, disruption);
-  assert.ok(repaired.moved.length > 0);
-  assert.equal(repaired.unassigned.length, 0);
-  assert.equal(repaired.violations.length, 0);
-  assert.equal(repaired.sessions.filter((s) => s.roomId === 'F2' && s.day === 'Tue').length, 0);
-  assert.ok(repairPreservesScope(generated.sessions, repaired.sessions, disruption));
   const affected = generated.sessions.find((s) => s.roomId === 'F2' && s.day === 'Tue');
   const protectedSession = generated.sessions.find((s) => s.id !== affected.id && !(s.roomId === 'F2' && s.day === 'Tue'));
   assert.equal(repairBlockedLocks({ ...generated, lockedSessions: [affected.id, protectedSession.id] }, disruption).length, 1);
   assert.equal(repairBlockedLocks({ ...generated, lockedSessions: [protectedSession.id] }, disruption).length, 0);
-  const altered = structuredClone(repaired.sessions);
-  const protectedCopy = altered.find((s) => s.id === protectedSession.id);
-  protectedCopy.day = protectedCopy.day === 'Mon' ? 'Wed' : 'Mon';
-  assert.equal(repairPreservesScope(generated.sessions, altered, disruption), false);
 });
 
 test('teacher and time belong to the offering, not the course', () => {

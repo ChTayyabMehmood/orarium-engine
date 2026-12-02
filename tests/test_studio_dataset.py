@@ -8,7 +8,8 @@ from pathlib import Path
 from examples.studio_dataset_to_problem import convert
 from orarium_engine.context import EngineContext
 
-DATASET = Path(__file__).resolve().parents[1] / "orarium-synthetic-fall2026-26sections.json"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+DATASET = FIXTURES / "studio-26-sections.json"
 
 
 def test_studio_dataset_converts_and_has_legal_domains():
@@ -52,7 +53,7 @@ def test_conversion_preserves_contacts_and_allocation_room_restrictions():
 
 def test_synthetic_import_rejects_missing_patterns_and_keeps_attendance(tmp_path):
     from orarium_engine.synthetic import import_synthetic_problem
-    path = Path(__file__).resolve().parents[1] / 'dataset' / 'synthetic_timetable_dataset.clean.json'
+    path = FIXTURES / 'synthetic-18-sections.json'
     data = json.loads(path.read_text())
     data['offerings'][0]['student_count'] = 17
     data['offerings'][0]['required_room_ids'] = ['R-test']

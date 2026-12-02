@@ -8,13 +8,15 @@ from pathlib import Path
 
 import pytest
 
+from examples.studio_dataset_to_problem import convert
+from orarium_engine.context import EngineContext
 from orarium_engine.diagnostics import PROVEN_INFEASIBLE, preflight
 from orarium_engine.models import Problem
 from orarium_engine.search import SolveOptions, solve
 from orarium_engine.verifier import verify_summary
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "orarium-synthetic-fall2026-26sections.json"
+FIXTURE = ROOT / "tests" / "fixtures" / "studio-26-sections.json"
 
 
 def compile_in_studio(path: Path) -> Problem:
@@ -59,3 +61,17 @@ def test_department_fixture_keeps_every_allocation_and_contact_hour():
     for p in result.schedule.placements:
         placed[p.offering_id] += p.duration
     assert placed == {o.offering_id: hours[o.course_id] for o in problem.offerings}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is required for the Studio contract test")
+def test_python_converter_enforces_the_same_rules_as_the_studio(tmp_path):
+    raw = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    raw["rooms"][0]["unavailable"] = [{"day": "Mon", "slots": [0], "reason": "Closed"}]
+    path = tmp_path / "dataset.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    converted, studio = convert(raw), compile_in_studio(path)
+    for rule in ("hard_4day", "hard_teacher_weekly_cap", "hard_teacher_daily_cap", "max_daily_hours",
+                 "max_section_daily_slots", "hard_distinct_course_days", "max_days_per_section",
+                 "min_days_per_section"):
+        assert converted.rules[rule] == studio.rules[rule], rule
+    assert EngineContext(converted).domains == EngineContext(studio).domains

@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 12 / 20  ·  Independent constraint verifier
-# File: verifier.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Re-derive all hard rules from the final schedule instead of trusting the solver score.
-#
-# DESIGN NOTES
-# - This is the architectural centrepiece: search and judgement are separate programs.
-# - A solver bug can never silently produce an "optimal" but illegal timetable.
-# ============================================================================
-
 """Independent hard-constraint verifier.
 
 This module never trusts the solver's score.  It re-derives every hard rule
@@ -23,8 +11,6 @@ from collections import defaultdict
 from .context import EngineContext
 from .models import Problem, Schedule
 from .validation import validate_problem
-
-# --- PHASE 12 · def verify: engine stage marker ---
 
 
 def verify(problem: Problem, schedule: Schedule) -> list[dict]:
@@ -212,9 +198,6 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
                                "expected": expected, "got": got})
 
     return violations
-
-
-# --- PHASE 12 · def verify_summary: engine stage marker ---
 
 
 def verify_summary(problem: Problem, schedule: Schedule) -> dict:

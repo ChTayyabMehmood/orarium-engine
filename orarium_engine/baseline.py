@@ -1,22 +1,8 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  Baseline builder
-# File: baseline.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Model the current manual timetable so improvements can be measured against reality.
-#
-# DESIGN NOTES
-# - A solver without a baseline cannot claim improvement.
-# - Baseline violations are reported by the same verifier as generated schedules.
-# ============================================================================
-
 """Build the current (source) timetable as a baseline schedule."""
 
 from __future__ import annotations
 
 from .models import Placement, Problem, Schedule
-
-# --- PHASE 16 · def build_baseline_schedule: engine stage marker ---
 
 
 def build_baseline_schedule(problem: Problem) -> Schedule:

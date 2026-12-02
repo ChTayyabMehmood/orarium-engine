@@ -1,10 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  Command-line interface
-# ----------------------------------------------------------------------------
-# JSON in, JSON out. The CLI accepts a canonical Problem JSON, solves it,
-# verifies it independently, and writes deterministic JSON artefacts.
-# ============================================================================
-
 """Command-line interface for the timetable engine."""
 
 from __future__ import annotations
@@ -143,7 +136,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_syn = sub.add_parser("import-synthetic", help="Import a synthetic dataset JSON")
-    p_syn.add_argument("--input", default="dataset_1_constraints.json")
+    p_syn.add_argument("--input", required=True)
     p_syn.add_argument("--out", default="engine_output/synthetic_1_problem.json")
     p_syn.set_defaults(func=cmd_import_synthetic)
 

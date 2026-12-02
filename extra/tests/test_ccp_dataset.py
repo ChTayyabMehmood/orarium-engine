@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from examples.ccp_dataset_to_problem import convert
+from extra.adapters.ccp_dataset_to_problem import convert
 from orarium_engine.context import EngineContext
 
-DATASET = Path(__file__).resolve().parents[1] / "dataset" / "dataset_1_constraints.json"
+DATASET = Path(__file__).resolve().parents[1] / "datasets" / "dataset_1_constraints.json"
 
 
 def test_ccp_dataset_converts_to_canonical_problem():

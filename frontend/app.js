@@ -64,7 +64,6 @@ const go = (next) => {
 };
 const ds = () => state.dataset;
 const validation = () => validateDataset(ds());
-const scheduleStatsFallback = () => scheduleSummary();
 const programOf = (section) => section.program || section.label.split(/[\s-]/)[0] || 'Other';
 const sourceLabel = (source) => ({ mock: 'Local preview', api: 'Solver API', repair: 'Repair run' }[source] || 'Local preview');
 const assignmentCountFor = (sectionId) => ds().assignments.filter((a) => a.sectionIds.includes(sectionId)).length;

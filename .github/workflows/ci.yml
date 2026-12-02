@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: pip install -e . pytest "ruff==0.17.6"
-      - run: ruff check orarium_engine tests
+      - run: pip install -e ".[test,browser]" "ruff==0.17.6"
+      - run: ruff check orarium_engine tests examples run_frontend.py
       - run: pytest -q
       - run: node frontend/tests/engine.test.mjs

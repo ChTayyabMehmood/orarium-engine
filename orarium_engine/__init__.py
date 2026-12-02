@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 05 / 20  ·  Public API surface
-# File: __init__.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Define the small, stable set of symbols that external callers are allowed to rely on.
-#
-# DESIGN NOTES
-# - Everything else is internal and may change between minor releases.
-# - Exposing solve()/verify() here is what makes v0.1.0 a real API freeze.
-# ============================================================================
-
 """Single-department weekly timetable engine with independent verification."""
 
 from .models import (

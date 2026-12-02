@@ -1,15 +1,3 @@
-# ============================================================================
-# ORARIUM ENGINE  ·  PHASE 11 / 20  ·  Hybrid metaheuristic
-# File: search.py
-# ----------------------------------------------------------------------------
-# WHY THIS PHASE EXISTS
-# Combine greedy construction, Tabu Search, Large Neighbourhood Search and Simulated Annealing.
-#
-# DESIGN NOTES
-# - Tabu removes hard conflicts; LNS improves soft quality; SA diversifies restarts.
-# - No result is accepted from this phase without the independent check in phase 12.
-# ============================================================================
-
 """Hybrid optimizer: Tabu Search, Large Neighborhood Search, Simulated Annealing."""
 
 from __future__ import annotations
@@ -35,7 +23,6 @@ from .patterns import assign_patterns
 
 
 @dataclass
-# --- PHASE 11 · class SolveOptions: engine stage marker ---
 class SolveOptions:
     seed: int = 42
     time_limit_sec: float = 30.0
@@ -54,7 +41,6 @@ class SolveOptions:
 
 
 @dataclass
-# --- PHASE 11 · class SolveResult: engine stage marker ---
 class SolveResult:
     schedule: Schedule
     evaluation: EvalResult
@@ -67,14 +53,8 @@ def _rank(evaluation: EvalResult) -> tuple[int, int]:
     return evaluation.hard, evaluation.soft
 
 
-# --- PHASE 11 · def _copy_placements: engine stage marker ---
-
-
 def _copy_placements(placements: dict[tuple[str, int], Placement]) -> dict[tuple[str, int], Placement]:
     return {k: Placement(**p.__dict__) for k, p in placements.items()}
-
-
-# --- PHASE 11 · def _other_day: engine stage marker ---
 
 
 def _other_days(ctx: EngineContext, placements: dict, key: tuple[str, int]) -> set[str]:
@@ -89,9 +69,6 @@ def _other_days(ctx: EngineContext, placements: dict, key: tuple[str, int]) -> s
         if p is not None:
             days.add(p.day)
     return days
-
-
-# --- PHASE 11 · def _random_candidate: engine stage marker ---
 
 
 def _random_candidate(ctx: EngineContext, placements: dict, key: tuple[str, int],
@@ -112,9 +89,6 @@ def _random_candidate(ctx: EngineContext, placements: dict, key: tuple[str, int]
             continue
         return cand
     return None
-
-
-# --- PHASE 11 · def tabu_search: engine stage marker ---
 
 
 def _swap_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
@@ -339,9 +313,6 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     }
 
 
-# --- PHASE 11 · def simulated_annealing: engine stage marker ---
-
-
 def simulated_annealing(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
                         options: SolveOptions, deadline: float | None = None) -> tuple[dict, EvalResult, dict]:
     rng = random.Random(options.seed + 17)
@@ -382,9 +353,6 @@ def simulated_annealing(ctx: EngineContext, initial: dict[tuple[str, int], Place
     return best, best_eval, {
         "iterations": iterations, "algorithm": "sa", "final_temp": round(temp, 2),
     }
-
-
-# --- PHASE 11 · def lns: engine stage marker ---
 
 
 def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
@@ -477,9 +445,6 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     return best, best_eval, {"iterations": iterations, "algorithm": "lns"}
 
 
-# --- PHASE 11 · def _schedule: engine stage marker ---
-
-
 def _schedule(ctx: EngineContext, placements: dict[tuple[str, int], Placement],
               options: SolveOptions, stats: dict) -> Schedule:
     ordered = sorted(
@@ -497,9 +462,6 @@ def _schedule(ctx: EngineContext, placements: dict[tuple[str, int], Placement],
             "stats": stats,
         },
     )
-
-
-# --- PHASE 11 · def solve: engine stage marker ---
 
 
 def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:

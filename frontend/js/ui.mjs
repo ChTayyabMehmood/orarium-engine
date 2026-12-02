@@ -9,7 +9,6 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
 
 export const attr = (v) => esc(v).replace(/`/g, '&#96;');
 export const num = (n) => (n == null || Number.isNaN(Number(n)) ? '—' : Number(n).toLocaleString());
-export const pct = (n) => `${Math.round(Number(n) || 0)}%`;
 export const icon = (name, cls = '') => `<i class="ph ph-${name} ${cls}" aria-hidden="true"></i>`;
 
 export function initials(name) {
@@ -217,10 +216,6 @@ export function typeChip(type) {
   return `<span class="type-chip ${lab ? 'is-lab' : 'is-lecture'}">${icon(lab ? 'flask' : 'chalkboard-teacher')} ${lab ? 'Lab' : 'Lecture'}</span>`;
 }
 
-export function statusChip(ok, label) {
-  return `<span class="status-chip ${ok ? 'is-ok' : 'is-warn'}"><span class="status-dot"></span>${esc(label)}</span>`;
-}
-
 export function emptyState({ icon: glyph = 'squares-four', title, body, action = '' }) {
   return `<div class="empty-state"><div class="empty-state-icon">${icon(glyph)}</div><h3>${esc(title)}</h3><p>${esc(body)}</p>${action}</div>`;
 }
@@ -235,8 +230,4 @@ export function pageHeader({ kicker, title, body, actions = '', meta = '' }) {
     </div>
     ${actions ? `<div class="page-actions">${actions}</div>` : ''}
   </header>`;
-}
-
-export function sectionHead({ title, body = '', actions = '' }) {
-  return `<div class="section-head"><div><h2>${esc(title)}</h2>${body ? `<p>${esc(body)}</p>` : ''}</div>${actions ? `<div class="section-actions">${actions}</div>` : ''}</div>`;
 }
