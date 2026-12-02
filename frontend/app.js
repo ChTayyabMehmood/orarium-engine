@@ -10,7 +10,7 @@ import {
   normalizeDataset, normalizeTeacher, normalizeRoom, normalizeCourse, normalizeSection,
   isScheduleStale, datasetSignature, makeId, slotId, slotTime, labWindows, blockedWindows,
 } from './js/store.mjs';
-import { generateSchedule, repairSchedule, expandSessions } from './js/scheduler.mjs';
+import { generateSchedule, repairSchedule, repairPreservesScope, expandSessions } from './js/scheduler.mjs';
 import {
   $, $$, esc, attr, icon, num, pct, initials, colorFor, relativeTime, toast,
   openDrawer, openModal, closeOverlay, confirmDialog, downloadFile, copyText,
@@ -1781,11 +1781,13 @@ function openRepair() {
         ds().timeGrid.slots.forEach((s) => slots.add(slotId(s)));
         panel.querySelectorAll('[data-repair-slot]').forEach((b) => { b.classList.add('is-on'); });
       });
-      panel.querySelector('[data-run-repair]')?.addEventListener('click', () => {
+      panel.querySelector('[data-run-repair]')?.addEventListener('click', async (event) => {
         if (!slots.size) { const err = panel.querySelector('#formError'); err.textContent = 'Select at least one affected slot.'; err.classList.add('is-visible'); return; }
         const day = panel.querySelector('#repairDay').value;
         const reason = panel.querySelector('#repairReason').value;
         const disruption = { type, id: entity.value, day, slots: [...slots].sort((a, b) => a - b), reason };
+        const original = state.schedule;
+        const signature = datasetSignature(ds());
         // Work on a copy until a complete, valid repair is available.
         const candidateDataset = structuredClone(ds());
         const target = type === 'teacher'
@@ -1799,7 +1801,7 @@ function openRepair() {
           else list.push({ day, slots: [...disruption.slots], reason });
           target[keyName] = list;
         }
-        let result = repairSchedule(candidateDataset, state.schedule, disruption, {
+        const result = repairSchedule(candidateDataset, original, disruption, {
           seed: Number(state.settings.seed ?? 42),
           maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
           minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
@@ -1808,46 +1810,33 @@ function openRepair() {
           gapTarget: Number.isFinite(Number(ds().constraints.gapTarget)) ? Number(ds().constraints.gapTarget) : 1,
           protectLunch: Boolean(ds().constraints.protectLunch),
         });
-        let schedule = {
+        const schedule = {
           schema: 'orarium.schedule.v1', generatedAt: result.generatedAt, source: 'repair',
           solver: { mode: 'repair', disruption }, stats: result.stats,
           unassigned: result.unassigned, violations: result.violations, sessions: result.sessions,
         };
-        let usedFullResolve = false;
-        let changedCount = result.moved.length;
-        // A local repair can fail when the remaining day has no room left.
-        // If the disruption is still feasible, re-solve the whole week rather
-        // than leaving a session unplaced. This is the only path that may move
-        // unaffected sessions, and the toast says so.
-        if (result.unassigned.length) {
-          const full = generateSchedule(candidateDataset, {
-            ...ds().constraints,
-            seed: Number(state.settings.seed ?? 42),
-            restarts: 10,
-            maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
-            minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
-            maxDailyHours: Number(ds().constraints.maxDailyHours) || 7,
-            maxTeacherDailyHours: Number(ds().constraints.maxTeacherDailyHours) || 5,
-            gapTarget: Number.isFinite(Number(ds().constraints.gapTarget)) ? Number(ds().constraints.gapTarget) : 1,
-            protectLunch: Boolean(ds().constraints.protectLunch),
-          });
-          if (full.unassigned.length === 0 && full.violations.length === 0) {
-            const previous = new Map((state.schedule?.sessions || []).map((s) => [s.id, s]));
-            changedCount = full.sessions.filter((s) => {
-              const before = previous.get(s.id);
-              return !before || before.day !== s.day || before.startSlot !== s.startSlot || before.roomId !== s.roomId;
-            }).length;
-            schedule = {
-              schema: 'orarium.schedule.v1', generatedAt: full.generatedAt, source: 'repair',
-              solver: { mode: 'repair', disruption, fallback: 'full-resolve' }, stats: full.stats,
-              unassigned: full.unassigned, violations: full.violations, sessions: full.sessions,
-            };
-            usedFullResolve = true;
-          }
-        }
         if ((schedule.unassigned || []).length || (schedule.violations || []).length) {
           toast('Repair could not find a complete timetable', 'error', 'The current timetable and availability were kept unchanged.');
           return;
+        }
+        if (!repairPreservesScope(original.sessions, schedule.sessions, disruption)) {
+          showFormError('Repair would change a protected session. The original timetable was kept.'); return;
+        }
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          const problem = compileEngineProblem(candidateDataset);
+          const placements = schedule.sessions.map((s) => ({ offering_id: s.offeringId || s.assignmentId,
+            block_index: Number(s.blockIndex), day: s.day, start_slot: Number(s.startSlot),
+            slots: s.slots.map(Number), room_id: s.roomId || null, duration: Number(s.duration) }));
+          const response = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ schema: 'orarium.verify.request.v1', problem, schedule: { problem_id: problem.problem_id, placements } }) });
+          const data = await response.json();
+          if (!response.ok || data.verification?.hard_violations) throw new Error('The repaired timetable did not pass independent verification.');
+          if (state.schedule !== original || datasetSignature(ds()) !== signature) throw new Error('The timetable or data changed during repair.');
+          schedule.verification = data.verification;
+        } catch (error) {
+          showFormError(error.message); button.disabled = false; return;
         }
         const originalTarget = type === 'teacher'
           ? ds().teachers.find((t) => t.id === disruption.id)
@@ -1859,13 +1848,8 @@ function openRepair() {
         setSchedule(schedule);
         ui.generate.result = schedule;
         closeOverlay();
-        const unplaced = schedule.unassigned?.length || 0;
-        const changedLabel = `${changedCount} ${changedCount === 1 ? 'session' : 'sessions'} changed`;
-        toast(
-          unplaced ? 'Repair could not place every session' : usedFullResolve ? 'Repair required a full re-solve' : 'Repair complete',
-          unplaced ? 'error' : usedFullResolve ? 'info' : 'success',
-          unplaced ? `${unplaced} unplaced · try a smaller window or relax the day policy` : `${changedLabel} · ${unplaced} unplaced`,
-        );
+        const changedCount = result.moved.length;
+        toast('Repair complete', 'success', `${changedCount} ${changedCount === 1 ? 'session' : 'sessions'} changed`);
         go('timetable');
       });
     },

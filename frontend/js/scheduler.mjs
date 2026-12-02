@@ -483,6 +483,23 @@ export function generateSchedule(dataset, options = {}) {
   return best;
 }
 
+export function repairPreservesScope(original, proposed, disruption) {
+  const slots = new Set(disruption.slots || []);
+  const affected = (s) => s.day === disruption.day && s.slots.some((slot) => slots.has(slot)) &&
+    (disruption.type === 'teacher' ? s.teacherId === disruption.id : s.roomId === disruption.id);
+  const after = new Map(proposed.map((s) => [s.id, s]));
+  if (after.size !== original.length || proposed.length !== original.length) return false;
+  return original.every((old) => {
+    const next = after.get(old.id);
+    if (!next || old.assignmentId !== next.assignmentId || old.offeringId !== next.offeringId ||
+        old.courseId !== next.courseId || old.teacherId !== next.teacherId || old.duration !== next.duration ||
+        JSON.stringify(old.sectionIds) !== JSON.stringify(next.sectionIds)) return false;
+    if (affected(old)) return true;
+    return old.day === next.day && old.startSlot === next.startSlot && old.roomId === next.roomId &&
+      JSON.stringify(old.slots) === JSON.stringify(next.slots);
+  });
+}
+
 export function repairSchedule(dataset, schedule, disruption, options = {}) {
   const started = performance.now();
   const constraints = { ...(dataset.constraints || {}), ...options };
