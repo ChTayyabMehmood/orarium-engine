@@ -11,6 +11,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import unquote, urlsplit
 
+from .history import get_version, list_versions, save_version
 from .models import Problem, Schedule
 from .regeneration import regenerate
 from .search import SolveOptions, solve
@@ -51,6 +52,11 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self.send_error(HTTPStatus.FORBIDDEN)
         if path == "/api/health":
             return self._json(HTTPStatus.OK, {"status": "ok"})
+        if path == "/api/versions":
+            return self._json(HTTPStatus.OK, {"versions": list_versions()})
+        if path.startswith("/api/versions/") and path.removeprefix("/api/versions/").isdigit():
+            version = get_version(int(path.removeprefix("/api/versions/")))
+            return self._json(HTTPStatus.OK, version) if version else self.send_error(HTTPStatus.NOT_FOUND)
         if not self._static_allowed():
             return self.send_error(HTTPStatus.NOT_FOUND)
         return super().do_GET()
@@ -62,7 +68,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/solve", "/api/regenerate"}:
+        if path not in {"/api/solve", "/api/regenerate", "/api/versions"}:
             return self.send_error(HTTPStatus.NOT_FOUND)
         origin = self.headers.get("Origin")
         if not self._local_host():
@@ -78,6 +84,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise TypeError("Request must be a JSON object.")
+            if path == "/api/versions":
+                version_id = save_version(request.get("name"), request.get("snapshot"))
+                return self._json(HTTPStatus.CREATED, {"id": version_id})
             expected_schema = ("orarium.regenerate.request.v1" if path == "/api/regenerate"
                                else "orarium.solve.request.v1")
             if request.get("schema") != expected_schema:

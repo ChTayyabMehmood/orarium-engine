@@ -71,6 +71,19 @@ def test_rejects_cross_origin_and_bad_input(server):
     assert post(server, {})[0] == 400
 
 
+def test_versions_endpoint(server, tmp_path, monkeypatch):
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path))
+    status, data = post(server, {'name': 'Fall', 'snapshot': {'dataset': {'name': 'CS'}, 'schedule': None}},
+                        path='/api/versions')
+    assert status == 201
+    connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+    connection.request('GET', f"/api/versions/{data['id']}")
+    response = connection.getresponse()
+    assert response.status == 200
+    assert json.loads(response.read())['dataset']['name'] == 'CS'
+    connection.close()
+
+
 def test_infeasible_room_capacity_returns_explanation(server):
     problem = make_problem()
     problem.sections[0].student_count = 500

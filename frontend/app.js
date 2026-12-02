@@ -881,7 +881,7 @@ function renderTimetable() {
       title: 'Timetable',
       body: 'Read the same week from a section, teacher or room perspective. Lab blocks span their full three-hour window.',
       meta: `<span>${schedule ? `${schedule.sessions.length} blocks` : 'No run yet'}</span><span class="dot"></span><span>${schedule ? sourceLabel(schedule.source) : 'Generate to start'}</span><span class="dot"></span><span>${filtered.length} in this view</span>`,
-      actions: `<button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="selective-regenerate">${icon('arrows-clockwise')} Regenerate selection</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="version-history">${icon('clock-counter-clockwise')} Versions</button><button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="selective-regenerate">${icon('arrows-clockwise')} Regenerate selection</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
     })}
     ${!schedule ? emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate the weekly pattern first, then inspect it by section, teacher or room.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>` }) : `
       ${isScheduleStale() ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning')}<div><b>This view is out of date.</b><span>The dataset changed after the last run. Re-generate before exporting.</span></div></div>` : ''}
@@ -1532,6 +1532,41 @@ async function callSolverApi() {
   }
 }
 
+async function openVersionHistory() {
+  try {
+    const response = await fetch('/api/versions');
+    if (!response.ok) throw new Error('Could not load saved versions.');
+    const { versions } = await response.json();
+    openModal({ title: 'Timetable versions', kicker: 'History', wide: true,
+      body: `<div class="field"><label for="versionName">Version name or semester</label><input id="versionName" value="${attr(ds().meta.name || '')}" /></div><div class="panel-list">${versions.map((v) => `<div class="panel-list-row"><div><b>${esc(v.name)}</b><small>${esc(v.created)} UTC</small></div><button type="button" class="btn btn-ghost btn-sm" data-restore-version="${v.id}">Restore</button></div>`).join('') || '<p class="modal-copy">No saved versions yet.</p>'}</div><div class="form-error" id="formError"></div>`,
+      footer: '<button class="btn btn-ghost" data-close-overlay>Close</button><button class="btn btn-primary" data-save-version>Save current version</button>',
+      onMount: (panel) => {
+        panel.querySelector('[data-save-version]').addEventListener('click', async (event) => {
+          event.currentTarget.disabled = true;
+          try {
+            const res = await fetch('/api/versions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: panel.querySelector('#versionName').value, snapshot: { dataset: ds(), schedule: state.schedule } }) });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Could not save version.');
+            closeOverlay(); toast('Version saved', 'success');
+          } catch (error) { panel.querySelector('#formError').textContent = error.message; event.currentTarget.disabled = false; }
+        });
+        panel.querySelectorAll('[data-restore-version]').forEach((button) => button.addEventListener('click', async () => {
+          if (!window.confirm('Restore this version? Save your current version first if you want to keep it.')) return;
+          try {
+            const res = await fetch(`/api/versions/${button.dataset.restoreVersion}`);
+            if (!res.ok) throw new Error('Could not restore version.');
+            const snapshot = await res.json();
+            state.dataset = normalizeDataset(snapshot.dataset);
+            state.schedule = snapshot.schedule || null;
+            if (state.schedule) state.schedule.violations = scheduleViolations();
+            persist(); closeOverlay(); render(); toast('Version restored', 'success');
+          } catch (error) { panel.querySelector('#formError').textContent = error.message; }
+        }));
+      },
+    });
+  } catch (error) { toast('Version history unavailable', 'error', error.message); }
+}
+
 function openSelectiveRegeneration() {
   const original = state.schedule;
   if (!original || isScheduleStale() || original.unassigned?.length || original.violations?.length) {
@@ -1964,6 +1999,7 @@ function handleAction(event) {
     case 'toggle-fallback': updateSettings({ fallbackMock: !state.settings.fallbackMock }); render(); break;
     case 'run-generate': runGenerate(); break;
     case 'selective-regenerate': openSelectiveRegeneration(); break;
+    case 'version-history': openVersionHistory(); break;
     case 'sort-table': {
       const view = el.dataset.view;
       const key = el.dataset.key;
