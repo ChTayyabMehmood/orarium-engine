@@ -1625,6 +1625,7 @@ function openManualEdit() {
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || 'Validation failed.');
           if (data.verification.hard_violations) throw new Error(`Change rejected: ${data.verification.violations.map((v) => statusLabel(v.type)).join(', ')}`);
+          if (!panel.isConnected) return;
           if (datasetSignature(ds()) !== signature || state.schedule !== original) throw new Error('The timetable or data changed; open the editor again.');
           const updated = normalizeScheduleResponse({ schedule, report: { verification: data.verification } }, ds(), 'api');
           if (updated.violations.length || updated.unassigned.length) throw new Error('The proposed timetable failed Studio validation.');
@@ -1697,6 +1698,7 @@ function openSelectiveRegeneration() {
               selected: selected.map(key), locked: locked.map(key), options: { timeLimitSec: Number(state.settings.timeLimitSec) || 30, seed: Number(state.settings.seed ?? 42) } }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || 'Regeneration failed.');
+          if (!panel.isConnected) return;
           if (datasetSignature(ds()) !== signature || state.schedule !== original) throw new Error('The timetable or data changed during regeneration.');
           const updated = normalizeScheduleResponse(data, ds(), 'api');
           if (updated.violations.length || updated.unassigned.length) throw new Error('The proposed timetable failed validation; the original was preserved.');
@@ -1835,6 +1837,7 @@ function openRepair() {
           const data = await response.json();
           if (!response.ok || data.verification?.hard_violations) throw new Error('The repaired timetable did not pass independent verification.');
           if (state.schedule !== original || datasetSignature(ds()) !== signature) throw new Error('The timetable or data changed during repair.');
+          if (!panel.isConnected) return;
           schedule.verification = data.verification;
         } catch (error) {
           showFormError(error.message); button.disabled = false; return;
