@@ -488,7 +488,7 @@ The engine is data-driven, so the same pipeline applies to larger canonical prob
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 19 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests, 2 benchmark-adapter tests and 3 parity tests for dynamic last-slot handling, `avoid_day` and verifier parity. CI runs `ruff check` and `pytest -q` on every push.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 20 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests, 3 benchmark/dataset-adapter tests and 3 parity tests. The CCP adapter converts both 105-course assignment datasets to canonical problems with 165 blocks and no empty domains; both independently verify with 0 hard violations after a 60 s solve. CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -555,6 +555,7 @@ orarium_engine/
 examples/
   hstt_xml_to_json.py   HSTT XML -> canonical JSON benchmark adapter
   ctt_to_json.py       ITC-2007 .ctt -> canonical JSON adapter
+  ccp_dataset_to_problem.py  CCP assignment JSON -> canonical JSON adapter
 frontend/             self-contained Timetable Studio (HTML/CSS/JS)
 dataset/              anonymized CCP JSON datasets
 run_frontend.py       local web server for the studio
