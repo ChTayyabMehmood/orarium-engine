@@ -129,7 +129,9 @@ function wireOverlay({ title, kicker = '', body, footer = '', className = '', on
   document.addEventListener('keydown', onKey);
   overlayCleanup = () => document.removeEventListener('keydown', onKey);
   setOverlayOpen(true);
-  requestAnimationFrame(() => onMount?.(panel));
+  // Wire the dialog before it can be used: a file or click that arrives before
+  // the next frame must not be lost. (Initial focus is still set a frame later.)
+  onMount?.(panel);
   return panel;
 }
 

@@ -287,6 +287,20 @@ def test_generate_lock_regenerate_edit_and_repair(browser):
         context.close()
 
 
+def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
+    bad = tmp_path / "bad.csv"
+    bad.write_text("id,courseId,teacherId,sectionIds,studentCount\nA2,C2,T2,S1,0\nA2,C2,T2,,5\n")
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset())
+        # Slow animation frames, as on a loaded machine.
+        page.evaluate("window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400)")
+        page.click("#quickImportTop")
+        page.set_input_files("#importFile", str(bad))
+        page.get_by_text("Row 3: duplicate assignment ID A2.").wait_for(timeout=5000)
+        assert errors == []
+        context.close()
+
+
 def test_preferences_patterns_import_export_and_print(browser, tmp_path):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset())
