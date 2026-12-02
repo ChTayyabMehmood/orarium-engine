@@ -167,6 +167,10 @@ python3 run_frontend.py           # http://127.0.0.1:8000/frontend/
 node frontend/tests/engine.test.mjs   # 18 frontend checks
 ```
 
+**Studio & dataset → Load my data (replace all)** opens a JSON file picker, deletes the
+bundled demo seed and loads your file in its place, clearing the old timetable. It uses
+`importJSON(raw, 'full', 'replace')`, so only full studio datasets are accepted.
+
 The studio emits a canonical solve payload; the Python engine remains the authoritative
 solver (`orarium_engine.cli solve`).
 

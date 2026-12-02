@@ -1810,6 +1810,9 @@ function openTermMenu() {
         <button class="btn btn-ghost btn-sm" type="button" data-action="open-settings">${icon('gear')} Solver settings</button>
       </div>
       <div class="alert is-warn">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
+      <div class="alert is-info">${icon('upload-simple')}<div><b>Use your own dataset.</b><span>One click opens a JSON file picker, deletes the default demo data and loads yours in its place. The existing timetable is cleared.</span></div></div>
+      <button class="btn btn-primary btn-sm" type="button" data-action="load-my-data">${icon('upload-simple')} Load my data (replace all)</button>
+      <div class="alert is-warn" style="margin-top:8px">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
       <button class="btn btn-danger btn-sm" type="button" data-action="reset-demo">${icon('arrow-counter-clockwise')} Reset to demo seed</button>
     </div>`,
   });
@@ -1870,6 +1873,7 @@ function handleAction(event) {
     case 'export-csv': exportStudioCSV(); break;
     case 'print': window.print(); break;
     case 'reset-demo': resetDemo(); break;
+    case 'load-my-data': loadMyData(); break;
     default: break;
   }
 }
@@ -1940,6 +1944,37 @@ function exportStudioCSV() {
   if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
   downloadFile('orarium-timetable.csv', exportCSV(ds(), state.schedule), 'text/csv');
   toast('CSV exported', 'success');
+}
+
+async function loadMyData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      const result = importJSON(raw, 'full', 'replace');
+      if (!result.ok) {
+        toast('Import failed', 'error', (result.errors || []).join(' '));
+        return;
+      }
+      state.schedule = null;
+      ui.generate.result = null;
+      ui.generate.log = [];
+      ui.import.raw = '';
+      closeOverlay();
+      const counts = Object.entries(result.counts || {}).filter(([, n]) => n)
+        .map(([k, n]) => `${n} ${k}`).join(' · ');
+      toast('Your dataset loaded', 'success', counts || 'Default data cleared');
+      go('overview');
+      render();
+    } catch (err) {
+      toast('Invalid JSON file', 'error', err.message || 'Could not read the file');
+    }
+  });
+  input.click();
 }
 
 async function resetDemo() {
