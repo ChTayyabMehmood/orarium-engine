@@ -76,16 +76,20 @@ def convert(data: dict) -> Problem:
     offerings = []
     for o in data["offerings"]:
         if o.get("course_id") not in course_ids:
-            continue
+            raise ValueError(f"Offering {o.get('offering_id')} references unknown course {o.get('course_id')}")
         item = {
             "offering_id": o["offering_id"],
             "course_id": o["course_id"],
             "section_ids": [o["section_id"]] if "section_id" in o else list(o.get("section_ids", [])),
             "teacher_id": o["teacher_id"],
             "block_pattern": o.get("block_pattern", [2, 1]),
+            "student_count": o.get("student_count"),
         }
-        if all(sid in section_ids for sid in item["section_ids"]):
-            offerings.append(Offering(**item))
+        if not item["section_ids"] or any(sid not in section_ids for sid in item["section_ids"]):
+            raise ValueError(f"Offering {o.get('offering_id')} references missing or unknown sections")
+        if "contact_hours" in o and sum(item["block_pattern"]) != o["contact_hours"]:
+            raise ValueError(f"Offering {o.get('offering_id')} block pattern does not match contact hours")
+        offerings.append(Offering(**item))
 
     # Keep all days open initially. The four-day preference is a soft goal
     # (s8_extra_day); forcing it before slot search empties lab domains when

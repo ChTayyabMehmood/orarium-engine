@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from examples.ccp_dataset_to_problem import convert
 from orarium_engine.context import EngineContext
 
@@ -23,3 +25,12 @@ def test_ccp_dataset_converts_to_canonical_problem():
     ctx = EngineContext(problem)
     assert ctx.precheck()["blocks"] == 165
     assert ctx.precheck()["empty_domains"] == {}
+
+
+def test_invalid_allocation_is_reported_and_attendance_preserved():
+    data = json.loads(DATASET.read_text(encoding="utf-8"))
+    data["offerings"][0]["student_count"] = 17
+    assert convert(data).offerings[0].student_count == 17
+    data["offerings"][0]["section_id"] = "missing"
+    with pytest.raises(ValueError, match="unknown sections"):
+        convert(data)
