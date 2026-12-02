@@ -1,0 +1,1958 @@
+/* ORARIUM — Timetable Studio application shell and views.
+ * Vanilla ES modules, no build step. */
+
+import {
+  state, loadState, resetState, persist, validateDataset, scheduleViolations, scheduleSummary,
+  assignedHoursByTeacher, assignedHoursBySection, assignmentCountByCourse, roomCandidatesFor,
+  upsertEntity, deleteEntity, upsertAssignment, deleteAssignment, setSchedule,
+  updateSettings, updateConstraints, compileSolveRequest, compileEngineProblem,
+  normalizeScheduleResponse, exportCSV, examplePayload, importJSON, detectImportKind,
+  normalizeDataset, normalizeTeacher, normalizeRoom, normalizeCourse, normalizeSection,
+  isScheduleStale, makeId, slotId, slotTime, labWindows, blockedWindows,
+} from './js/store.mjs';
+import { generateSchedule, repairSchedule, expandSessions } from './js/scheduler.mjs';
+import {
+  $, $$, esc, attr, icon, num, pct, initials, colorFor, relativeTime, toast,
+  openDrawer, openModal, closeOverlay, confirmDialog, downloadFile, copyText,
+  typeChip, emptyState, pageHeader, sectionHead,
+} from './js/ui.mjs';
+
+const ROUTES = new Set(['overview', 'teachers', 'rooms', 'courses', 'sections', 'assignments', 'generate', 'timetable']);
+const ROUTE_LABELS = {
+  overview: 'Overview', teachers: 'Teachers', rooms: 'Rooms & labs', courses: 'Courses',
+  sections: 'Sections', assignments: 'Assignments', generate: 'Generate', timetable: 'Timetable',
+};
+
+const ui = {
+  route: null,
+  focusKey: null,
+  teachers: { q: '', role: 'all' },
+  rooms: { q: '', type: 'all' },
+  courses: { q: '', type: 'all' },
+  sections: { q: '', program: 'all' },
+  assignments: { q: '', section: 'all', teacher: 'all' },
+  timetable: { mode: 'section', entity: { section: null, teacher: null, room: null }, day: null },
+  sort: {
+    teachers: { key: 'name', dir: 1 },
+    courses: { key: 'code', dir: 1 },
+    assignments: { key: 'course', dir: 1 },
+  },
+  filterTimer: null,
+  focusCaret: null,
+  generate: { payloadTab: 'solve', running: false, result: null, log: [], source: null },
+  import: { raw: '', kind: 'auto', mode: 'merge' },
+};
+
+const route = () => {
+  const value = location.hash.replace(/^#\/?/, '').split('?')[0];
+  return ROUTES.has(value) ? value : 'overview';
+};
+const go = (next) => {
+  if (location.hash === `#/${next}`) render();
+  else location.hash = `#/${next}`;
+};
+const ds = () => state.dataset;
+const validation = () => validateDataset(ds());
+const scheduleStatsFallback = () => scheduleSummary();
+const programOf = (section) => section.program || section.label.split(/[\s-]/)[0] || 'Other';
+const sourceLabel = (source) => ({ mock: 'Local preview', api: 'Solver API', repair: 'Repair run' }[source] || 'Local preview');
+const assignmentCountFor = (sectionId) => ds().assignments.filter((a) => a.sectionIds.includes(sectionId)).length;
+const statusLabel = (type) => ({
+  TEACHER_CLASH: 'Teacher double-booked', ROOM_CLASH: 'Room double-booked', SECTION_CLASH: 'Section double-booked',
+  BLOCKED: 'Blocked slot used', TEACHER_UNAVAILABLE: 'Teacher unavailable', ROOM_UNAVAILABLE: 'Room unavailable',
+  ROOM_TYPE: 'Wrong room type', ROOM_CAPACITY: 'Room too small', ROOM_LOCK: 'Room lock ignored',
+  ROOM_FEATURE: 'Missing room feature', LAB_WINDOW: 'Lab outside window', LAB_DURATION: 'Lab is not 3 hours',
+  NON_CONTIGUOUS: 'Non-contiguous block', SECTION_DAYS: 'Too many section days',
+  OFFERING_MISSING: 'Session has no offering', OFFERING_COURSE_MISMATCH: 'Offering course mismatch',
+  OFFERING_TEACHER_MISMATCH: 'Offering teacher mismatch', OFFERING_SECTION_MISMATCH: 'Offering section mismatch',
+  SECTION_DAILY_LOAD: 'Section day overloaded', TEACHER_WEEKLY_CAP: 'Teacher weekly cap', TEACHER_DAILY_LOAD: 'Teacher day overloaded',
+  MISSING_ROOM: 'Missing room', UNSCHEDULED: 'Unscheduled session',
+}[type] || type.replaceAll('_', ' ').toLowerCase());
+
+/* ------------------------------------------------------------------ */
+/* Boot                                                                */
+/* ------------------------------------------------------------------ */
+async function boot() {
+  if (location.protocol === 'file:') {
+    $('#view').innerHTML = `<div class="view-anim">${pageHeader({
+      kicker: 'Local file detected',
+      title: 'The studio needs a local server',
+      body: 'Browsers block ES modules and JSON fetches from file:// URLs. Start the included launcher, then open the address it prints.',
+    })}<div class="alert is-warn">${icon('warning-circle')}<div><b>Run this from the project folder:</b><span><code>python3 run_frontend.py</code> — then open <code>http://127.0.0.1:8000/frontend/</code>.</span></div></div></div>`;
+    return;
+  }
+  try {
+    await loadState();
+    ensureScrim();
+    wireGlobal();
+    if (!location.hash) location.hash = '#/overview';
+    render();
+  } catch (err) {
+    console.error(err);
+    $('#view').innerHTML = `<div class="view-anim">${pageHeader({
+      kicker: 'Startup error',
+      title: 'Could not open the studio',
+      body: 'The seed dataset could not be loaded. Serve this folder with a local web server, then refresh.',
+    })}<div class="alert is-warn">${icon('warning-circle')}<div><b>${esc(err.message || 'Unknown error')}</b><span>Run <code>python3 -m http.server 8000</code> from the project root and open <code>/frontend/</code>.</span></div></div></div>`;
+  }
+}
+
+function ensureScrim() {
+  if ($('#railScrim')) return;
+  const scrim = document.createElement('div');
+  scrim.id = 'railScrim';
+  scrim.className = 'rail-scrim';
+  scrim.addEventListener('click', closeMobileNav);
+  document.body.appendChild(scrim);
+}
+
+function wireGlobal() {
+  window.addEventListener('hashchange', () => {
+    closeOverlay();
+    closeMobileNav();
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+
+  $('#quickImportTop')?.addEventListener('click', openQuickImport);
+  $('#quickImportRail')?.addEventListener('click', openQuickImport);
+  $('#settingsRail')?.addEventListener('click', openSettings);
+  $('#generateTop')?.addEventListener('click', () => go('generate'));
+  $('#mobileMenu')?.addEventListener('click', toggleMobileNav);
+  $('#termSwitch')?.addEventListener('click', openTermMenu);
+  $('#profileBtn')?.addEventListener('click', openTermMenu);
+  $$('.nav-item').forEach((a) => a.addEventListener('click', () => {
+    if (window.innerWidth <= 1024) closeMobileNav();
+  }));
+
+  document.addEventListener('click', handleAction);
+  document.addEventListener('input', handleFilterInput);
+  document.addEventListener('change', handleChange);
+}
+
+function toggleMobileNav() {
+  const rail = $('#rail');
+  const open = !rail.classList.contains('is-open');
+  rail.classList.toggle('is-open', open);
+  $('#mobileMenu')?.setAttribute('aria-expanded', String(open));
+  $('#railScrim')?.classList.toggle('is-visible', open);
+  document.body.classList.toggle('nav-open', open);
+}
+function closeMobileNav() {
+  $('#rail')?.classList.remove('is-open');
+  $('#mobileMenu')?.setAttribute('aria-expanded', 'false');
+  $('#railScrim')?.classList.remove('is-visible');
+  document.body.classList.remove('nav-open');
+}
+
+/* ------------------------------------------------------------------ */
+/* Shell                                                               */
+/* ------------------------------------------------------------------ */
+function updateShell() {
+  const v = validation();
+  const schedule = state.schedule;
+  const scheduled = schedule?.sessions?.length || 0;
+  $('#railTerm').textContent = ds().meta.term || 'Untitled term';
+  $('#railInstitution').textContent = ds().meta.institution || 'Timetable studio';
+  $('#crumbCurrent').textContent = ROUTE_LABELS[ui.route] || 'Overview';
+  document.title = `${ROUTE_LABELS[ui.route] || 'Overview'} · ORARIUM`;
+
+  $$('.nav-item').forEach((a) => a.classList.toggle('is-active', a.dataset.route === ui.route));
+  const badge = (id, value) => { const el = $(id); if (el) el.textContent = value; };
+  badge('#navOverviewBadge', `${v.readiness}%`);
+  badge('#navTimetableBadge', schedule ? `${scheduled}` : '—');
+  badge('#navAssignmentBadge', `${ds().assignments.length}`);
+  badge('#navTeacherBadge', `${ds().teachers.length}`);
+  badge('#navRoomBadge', `${ds().rooms.length}`);
+  badge('#navCourseBadge', `${ds().courses.length}`);
+  badge('#navSectionBadge', `${ds().sections.length}`);
+
+  const ring = $('#railRing');
+  if (ring) {
+    ring.style.setProperty('--value', v.readiness);
+    const value = ring.querySelector('span');
+    if (value) value.textContent = `${v.readiness}`;
+  }
+  $('#railReadinessText').textContent = v.errors.length
+    ? `${v.errors.length} blocking ${v.errors.length === 1 ? 'issue' : 'issues'}`
+    : v.warnings.length ? `${v.warnings.length} advisory ${v.warnings.length === 1 ? 'note' : 'notes'}` : 'Ready to solve';
+  $('#railReadinessText').title = v.errors.map((e) => e.message).concat(v.warnings.map((w) => w.message)).slice(0, 6).join('\n');
+
+  const generateButton = $('#generateTop');
+  if (generateButton) generateButton.classList.toggle('has-dot', isScheduleStale());
+}
+
+/* ------------------------------------------------------------------ */
+/* Render                                                              */
+/* ------------------------------------------------------------------ */
+function render(options = {}) {
+  const current = route();
+  if (!ROUTES.has(current)) { go('overview'); return; }
+  const changedRoute = ui.route !== current;
+  ui.route = current;
+  updateShell();
+  const root = $('#view');
+  const html = renderView(current);
+  root.innerHTML = `<div class="view-anim">${html}</div>`;
+  root.querySelector('.view-anim')?.classList.toggle('view-anim', !options.instant);
+  if (options.focusKey) ui.focusKey = options.focusKey;
+  if (ui.focusKey) {
+    const el = document.querySelector(`[data-filter="${ui.focusKey}"]`);
+    if (el) {
+      el.focus();
+      if (typeof el.setSelectionRange === 'function' && el.value) {
+        const pos = ui.focusCaret == null ? el.value.length : Math.min(ui.focusCaret, el.value.length);
+        try { el.setSelectionRange(pos, pos); } catch { /* select elements */ }
+      }
+    }
+    ui.focusKey = null;
+    ui.focusCaret = null;
+  }
+  if (changedRoute) window.scrollTo({ top: 0, behavior: options.instant ? 'instant' : 'smooth' });
+}
+
+function renderView(name) {
+  switch (name) {
+    case 'teachers': return renderTeachers();
+    case 'rooms': return renderRooms();
+    case 'courses': return renderCourses();
+    case 'sections': return renderSections();
+    case 'assignments': return renderAssignments();
+    case 'generate': return renderGenerate();
+    case 'timetable': return renderTimetable();
+    default: return renderOverview();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Overview                                                            */
+/* ------------------------------------------------------------------ */
+function renderOverview() {
+  const v = validation();
+  const schedule = state.schedule;
+  const sessions = schedule?.sessions || [];
+  const stats = schedule?.stats || scheduleSummary() || { sessions: 0, gaps: 0, maxDailyLoad: 0, unassigned: 0 };
+  const week = weekLoads(sessions);
+  const maxWeek = Math.max(1, ...week.values());
+  const dayEntries = [...week.entries()];
+  const busiestDay = dayEntries.reduce((a, b) => (b[1] > a[1] ? b : a), dayEntries[0] || ['—', 0]);
+  const quietestDay = dayEntries.reduce((a, b) => (b[1] < a[1] ? b : a), dayEntries[0] || ['—', 0]);
+  const roomsUsed = new Set(sessions.map((s) => s.roomId).filter(Boolean)).size;
+  const protectedWindows = (ds().timeGrid.blocked || []).map((w) => `${w.day} ${slotTime(ds().timeGrid, w.slots[0]).start}`).join(' · ');
+  const issues = buildIssues(v, sessions);
+  const programs = [...new Set(ds().sections.map(programOf))].sort();
+
+  return `
+    ${pageHeader({
+      kicker: `${ds().meta.term || 'Term'} · ${ds().meta.institution || 'Timetable studio'}`,
+      title: 'Timetable overview',
+      body: 'Shape the term, check the data, then let the solver resolve rooms, teachers and sections into one weekly pattern.',
+      meta: `<span>${ds().meta.name || 'Untitled dataset'}</span><span class="dot"></span><span>${sessions.length} scheduled blocks</span><span class="dot"></span><span>${relativeTime(schedule?.generatedAt)}</span>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Quick JSON</button>
+        <button class="btn btn-primary" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>`,
+    })}
+
+    <div class="kpi-grid">
+      ${kpi('Sections', num(ds().sections.length), `${programs.length} programs · ${num(ds().sections.reduce((n, s) => n + Number(s.strength || 0), 0))} students`, 'stack')}
+      ${kpi('Teachers', num(ds().teachers.length), `${ds().teachers.filter((t) => t.role === 'visiting').length} visiting · ${ds().teachers.filter((t) => t.role !== 'visiting').length} regular`, 'users-three')}
+      ${kpi('Rooms & labs', num(ds().rooms.length), `${ds().rooms.filter((r) => r.type === 'lecture').length} lecture · ${ds().rooms.filter((r) => r.type === 'lab').length} lab`, 'door-open')}
+      ${kpi('Assignments', num(ds().assignments.length), `${ds().courses.length} courses in the catalogue`, 'tree-structure')}
+      ${kpi('Scheduled blocks', schedule ? num(sessions.length) : '—', schedule ? `${stats.contactHours || 0} contact hours` : 'No run yet', 'calendar-check', { accent: true })}
+      ${kpi('Readiness', `${v.readiness}%`, v.errors.length ? `${v.errors.length} blocking issues` : 'Data is solve-ready', 'seal-check', { warning: v.errors.length > 0 })}
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel span-7">
+        <div class="panel-head"><div><h3>Term readiness</h3><p>Six checks before the next solve.</p></div><span class="status-chip ${v.errors.length ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${v.errors.length ? 'Needs attention' : 'Ready'}</span></div>
+        <div class="panel-body">
+          <div class="readiness-big">
+            <div class="big-ring" style="--value:${v.readiness}"><span>${v.readiness}%</span></div>
+            <div><b>${v.errors.length ? 'A few things need a look.' : 'Everything needed is in place.'}</b><p>${v.errors.length ? v.errors[0].message : 'Entities, assignments and room capacity have passed the structural checks.'}</p></div>
+          </div>
+          <div class="check-list">
+            ${v.checks.map((c) => `<div class="check-row ${c.ok ? 'is-ok' : 'is-warn'}">
+              <span class="check-mark">${icon(c.ok ? 'check' : 'warning')}</span>
+              <div class="check-copy"><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel span-5">
+        <div class="panel-head"><div><h3>Weekly load</h3><p>Contact hours placed on each teaching day.</p></div><span class="mono muted">${schedule ? 'current run' : 'no run'}</span></div>
+        <div class="panel-body">
+          <div class="bars">
+            ${ds().timeGrid.days.map((day) => {
+              const h = week.get(day) || 0;
+              return `<div class="bar-col"><b>${h ? `${h}h` : ''}</b><div class="bar-track"><div class="bar-fill" style="height:${Math.max(3, (h / maxWeek) * 100)}%"></div></div><small>${esc(day)}</small></div>`;
+            }).join('')}
+          </div>
+          <div class="bars-legend"><span>${sessions.length ? `${sessions.length} blocks` : 'Generate to populate'}</span><span>${schedule ? `${stats.gaps ?? 0} idle slots` : '—'}</span></div>
+          <div class="divider"></div>
+          <div class="panel-list">
+            <div class="panel-list-row"><span class="muted">Busiest day</span><b>${esc(busiestDay[0])} · ${num(busiestDay[1])}h</b></div>
+            <div class="panel-list-row"><span class="muted">Quietest day</span><b>${esc(quietestDay[0])} · ${num(quietestDay[1])}h</b></div>
+            <div class="panel-list-row"><span class="muted">Rooms in use</span><b>${num(roomsUsed)} / ${num(ds().rooms.length)}</b></div>
+            <div class="panel-list-row"><span class="muted">Protected windows</span><b class="mono" style="font-size:9px">${esc(protectedWindows || 'none')}</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel span-7">
+        <div class="panel-head"><div><h3>Needs attention</h3><p>Structural issues and hard-constraint findings.</p></div><button class="link-btn" type="button" data-action="open-route" data-route="assignments">Review assignments ${icon('arrow-right')}</button></div>
+        <div class="panel-body">
+          ${issues.length ? `<div class="issue-list">${issues.slice(0, 7).map((issue) => `<div class="issue-item ${issue.level === 'error' ? 'is-error' : 'is-warn'}">${icon(issue.level === 'error' ? 'warning-circle' : 'warning')}<div><b>${esc(issue.title)}</b>${issue.detail ? `<span>${esc(issue.detail)}</span>` : ''}</div></div>`).join('')}</div>` : `<div class="alert is-ok">${icon('check-circle')}<div><b>No blockers found.</b><span>The dataset is ready for a solve run.</span></div></div>`}
+        </div>
+        ${issues.length > 7 ? `<div class="panel-foot"><span class="mono muted">${issues.length - 7} more issues in the dataset</span><button class="link-btn" type="button" data-action="open-route" data-route="teachers">Inspect entities</button></div>` : ''}
+      </div>
+
+      <div class="panel span-5">
+        <div class="panel-head"><div><h3>Latest run</h3><p>${schedule ? `${sourceLabel(schedule.source)} · ${relativeTime(schedule.generatedAt)}` : 'No timetable generated yet.'}</p></div>${schedule ? `<span class="status-chip ${(schedule.violations || []).length || (schedule.unassigned || []).length ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${(schedule.violations || []).length || (schedule.unassigned || []).length ? 'needs attention' : 'verified'}</span>` : ''}</div>
+        <div class="panel-body">
+          ${schedule ? `
+            <div class="run-stats">
+              <div class="run-stat"><b>${num(sessions.length)}</b><span>blocks</span></div>
+              <div class="run-stat"><b>${num(stats.contactHours || 0)}</b><span>hours</span></div>
+              <div class="run-stat"><b>${num(stats.maxDailyLoad || 0)}</b><span>peak/day</span></div>
+              <div class="run-stat"><b>${num(stats.gaps ?? 0)}</b><span>gaps</span></div>
+              <div class="run-stat"><b>${num((schedule.violations || []).length)}</b><span>clashes</span></div>
+            </div>
+            <div class="inline-actions" style="margin-top:14px">
+              <button class="btn btn-ink btn-sm" type="button" data-action="open-route" data-route="timetable">${icon('calendar-dots')} Open timetable</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-action="open-generate">${icon('arrows-clockwise')} Re-run</button>
+            </div>
+            ${isScheduleStale() ? `<div class="alert is-warn" style="margin-top:12px">${icon('warning')}<div><b>Dataset changed since this run.</b><span>Re-generate to verify the current entities.</span></div></div>` : ''}
+          ` : emptyState({ icon: 'calendar-dots', title: 'No weekly pattern yet', body: 'The studio has the entities. Generate a timetable to resolve rooms, teachers and sections.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>` })}
+        </div>
+      </div>
+
+      <div class="panel span-12">
+        <div class="panel-head"><div><h3>Term composition</h3><p>Sections and assignments by program.</p></div><span class="mono muted">${ds().assignments.length} assignments total</span></div>
+        <div class="panel-body">
+          <div class="three-col">
+            ${programs.map((program) => {
+              const sections = ds().sections.filter((s) => programOf(s) === program);
+              const assignments = ds().assignments.filter((a) => a.sectionIds.some((sid) => sections.some((s) => s.id === sid)));
+              const hours = assignments.reduce((n, a) => n + (ds().courses.find((c) => c.id === a.courseId)?.contactHours || 0), 0);
+              return `<div class="panel-list-row" style="border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--paper-2)">
+                <div><b>${esc(program)}</b><small>${sections.length} sections · ${assignments.length} assignments</small></div>
+                <span class="chip is-cobalt">${hours}h</span>
+              </div>`;
+            }).join('') || '<span class="muted">No programs yet.</span>'}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function kpi(label, value, sub, glyph, opts = {}) {
+  return `<div class="kpi ${opts.accent ? 'is-accent' : ''} ${opts.warning ? 'is-warning' : ''}">
+    <div class="kpi-label">${esc(label)}</div>
+    <div class="kpi-value">${esc(value)}</div>
+    <div class="kpi-sub">${icon(glyph)} ${esc(sub)}</div>
+  </div>`;
+}
+
+function sortHeader(view, key, label) {
+  const s = ui.sort[view];
+  const active = s.key === key;
+  const aria = active ? (s.dir === 1 ? 'ascending' : 'descending') : 'none';
+  return `<th aria-sort="${aria}"><button class="th-sort" type="button" data-action="sort-table" data-view="${view}" data-key="${key}" aria-label="Sort by ${attr(label)}">${esc(label)}${icon(active ? (s.dir === 1 ? 'caret-up' : 'caret-down') : 'caret-down')}</button></th>`;
+}
+
+function sortRows(rows, view, accessors) {
+  const s = ui.sort[view];
+  const get = accessors[s.key] || (() => '');
+  return [...rows].sort((a, b) => {
+    const av = get(a), bv = get(b);
+    const an = Number(av), bn = Number(bv);
+    const cmp = (av !== '' && bv !== '' && Number.isFinite(an) && Number.isFinite(bn))
+      ? an - bn
+      : String(av).localeCompare(String(bv));
+    return cmp * s.dir;
+  });
+}
+
+function weekLoads(sessions) {
+  const map = new Map(ds().timeGrid.days.map((d) => [d, 0]));
+  sessions.forEach((s) => { if (s.day) map.set(s.day, (map.get(s.day) || 0) + Number(s.duration || s.slots?.length || 0)); });
+  return map;
+}
+
+function buildIssues(v, sessions) {
+  const issues = [];
+  v.errors.forEach((e) => issues.push({ level: 'error', title: e.message, detail: e.detail }));
+  v.warnings.forEach((w) => issues.push({ level: 'warn', title: w.message, detail: w.detail }));
+  if (state.schedule) {
+    (state.schedule.violations || []).slice(0, 12).forEach((x) => issues.push({ level: 'error', title: statusLabel(x.type), detail: [x.teacher, x.room, x.section, x.day, x.key].filter(Boolean).join(' · ') }));
+    if ((state.schedule.unassigned || []).length) issues.push({ level: 'error', title: `${state.schedule.unassigned.length} sessions could not be placed`, detail: 'Relax the day policy or repair the affected assignments.' });
+    if (isScheduleStale()) issues.push({ level: 'warn', title: 'Schedule is out of date', detail: 'Entities changed after the last run.' });
+  }
+  return issues;
+}
+
+/* ------------------------------------------------------------------ */
+/* Teachers                                                            */
+/* ------------------------------------------------------------------ */
+function renderTeachers() {
+  const v = validation();
+  const loads = assignedHoursByTeacher();
+  const f = ui.teachers;
+  const filtered = ds().teachers.filter((t) => {
+    if (f.role !== 'all' && t.role !== f.role) return false;
+    const hay = `${t.name} ${t.id} ${t.role}`.toLowerCase();
+    return !f.q || hay.includes(f.q.toLowerCase());
+  });
+  const rows = sortRows(filtered, 'teachers', {
+    name: (t) => t.name.toLowerCase(),
+    role: (t) => t.role,
+    load: (t) => loads.get(t.id) || 0,
+    hard: (t) => (t.hardUnavailable || []).reduce((n, w) => n + w.slots.length, 0),
+    prefs: (t) => Number(Boolean(t.soft?.avoidEarly)) + Number(Boolean(t.soft?.avoidLate)) + (t.soft?.avoidDays || []).length + (t.soft?.preferDays || []).length,
+  });
+
+  return `
+    ${pageHeader({
+      kicker: 'Entity management',
+      title: 'Teachers',
+      body: 'Set weekly caps, block hard-unavailable windows, and record soft preferences the solver can trade against.',
+      meta: `<span>${ds().teachers.length} teachers</span><span class="dot"></span><span>${loads.size} with assignments</span><span class="dot"></span><span>${v.errors.length} blocking issues</span>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="add-teacher">${icon('plus')} Add teacher</button>`,
+    })}
+    <div class="filter-bar">
+      <div class="search">${icon('magnifying-glass')}<input data-filter="teachers.q" value="${attr(f.q)}" placeholder="Search teachers by name or ID…" aria-label="Search teachers" /></div>
+      <select data-filter="teachers.role" aria-label="Filter by role">
+        <option value="all" ${f.role === 'all' ? 'selected' : ''}>All roles</option>
+        <option value="regular" ${f.role === 'regular' ? 'selected' : ''}>Regular</option>
+        <option value="visiting" ${f.role === 'visiting' ? 'selected' : ''}>Visiting</option>
+      </select>
+      <span class="filter-spacer"></span>
+      <span class="result-count">${rows.length} shown</span>
+    </div>
+    <div class="panel table-panel">
+      ${rows.length ? `<div class="table-wrap"><table class="data-table">
+        <thead><tr>${sortHeader('teachers', 'name', 'Teacher')}${sortHeader('teachers', 'role', 'Role')}${sortHeader('teachers', 'load', 'Weekly load')}${sortHeader('teachers', 'hard', 'Hard blocks')}${sortHeader('teachers', 'prefs', 'Soft preferences')}<th aria-label="Actions"></th></tr></thead>
+        <tbody>${rows.map((t) => {
+          const load = loads.get(t.id) || 0;
+          const pctLoad = Math.min(100, Math.round((load / Math.max(1, t.maxWeeklyHours)) * 100));
+          const hardHours = (t.hardUnavailable || []).reduce((n, w) => n + w.slots.length, 0);
+          const prefs = [];
+          if (t.soft?.avoidEarly) prefs.push('no early');
+          if (t.soft?.avoidLate) prefs.push('no late');
+          (t.soft?.avoidDays || []).forEach((d) => prefs.push(`avoid ${d}`));
+          (t.soft?.preferDays || []).forEach((d) => prefs.push(`prefer ${d}`));
+          return `<tr>
+            <td data-label="Teacher"><div class="cell-title"><span class="avatar-sm">${esc(initials(t.name))}</span><div><b>${esc(t.name)}</b><span class="mono">${esc(t.id)}</span></div></div></td>
+            <td data-label="Role"><span class="role-chip">${esc(t.role)}</span></td>
+            <td data-label="Weekly load"><div class="load-meta"><div class="load-bar ${load > t.maxWeeklyHours ? 'is-warn' : ''}"><span style="width:${pctLoad}%"></span></div><small>${load}/${t.maxWeeklyHours}h</small></div></td>
+            <td data-label="Hard blocks">${hardHours ? `<span class="chip">${hardHours}h blocked</span>` : '<span class="muted mono" style="font-size:9px">open</span>'}</td>
+            <td data-label="Soft preferences"><div class="chip-row">${prefs.slice(0, 4).map((p) => `<span class="chip">${esc(p)}</span>`).join('') || '<span class="muted mono" style="font-size:9px">none</span>'}${prefs.length > 4 ? `<span class="chip is-muted">+${prefs.length - 4}</span>` : ''}</div></td>
+            <td class="is-actions"><div class="row-actions"><button class="icon-btn" type="button" data-action="edit-teacher" data-id="${attr(t.id)}" aria-label="Edit ${attr(t.name)}">${icon('pencil-simple')}</button><button class="icon-btn is-danger" type="button" data-action="delete-teacher" data-id="${attr(t.id)}" aria-label="Delete ${attr(t.name)}">${icon('trash')}</button></div></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>` : emptyState({ icon: 'users-three', title: 'No teachers match', body: 'Clear the filters or add a teacher to the dataset.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="add-teacher">${icon('plus')} Add teacher</button>` })}
+    </div>
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Rooms                                                               */
+/* ------------------------------------------------------------------ */
+function renderRooms() {
+  const f = ui.rooms;
+  const rooms = ds().rooms.filter((r) => {
+    if (f.type !== 'all' && r.type !== f.type) return false;
+    const hay = `${r.name} ${r.id} ${(r.features || []).join(' ')} ${r.building}`.toLowerCase();
+    return !f.q || hay.includes(f.q.toLowerCase());
+  }).sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+  const used = new Map();
+  (state.schedule?.sessions || []).forEach((s) => { if (s.roomId) used.set(s.roomId, (used.get(s.roomId) || 0) + Number(s.duration || 0)); });
+
+  return `
+    ${pageHeader({
+      kicker: 'Entity management',
+      title: 'Rooms & labs',
+      body: 'Model every teaching space, its type, capacity and equipment. Capacity checks run against the largest section assigned to a course.',
+      meta: `<span>${ds().rooms.length} spaces</span><span class="dot"></span><span>${ds().rooms.filter((r) => r.type === 'lecture').length} lecture rooms</span><span class="dot"></span><span>${ds().rooms.filter((r) => r.type === 'lab').length} labs</span>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="add-room">${icon('plus')} Add room</button>`,
+    })}
+    <div class="filter-bar">
+      <div class="search">${icon('magnifying-glass')}<input data-filter="rooms.q" value="${attr(f.q)}" placeholder="Search rooms, features or buildings…" aria-label="Search rooms" /></div>
+      <select data-filter="rooms.type" aria-label="Filter by room type">
+        <option value="all" ${f.type === 'all' ? 'selected' : ''}>All types</option>
+        <option value="lecture" ${f.type === 'lecture' ? 'selected' : ''}>Lecture rooms</option>
+        <option value="lab" ${f.type === 'lab' ? 'selected' : ''}>Labs</option>
+      </select>
+      <span class="filter-spacer"></span>
+      <span class="result-count">${rooms.length} shown</span>
+    </div>
+    ${rooms.length ? `<div class="room-grid" style="margin-top:10px">
+      ${rooms.map((r) => `<article class="room-card">
+        <div class="room-card-top">
+          <div><h3>${esc(r.name)}</h3><div class="room-type">${typeChip(r.type)}</div></div>
+          <div class="room-actions"><button class="icon-btn" type="button" data-action="edit-room" data-id="${attr(r.id)}" aria-label="Edit ${attr(r.name)}">${icon('pencil-simple')}</button><button class="icon-btn is-danger" type="button" data-action="delete-room" data-id="${attr(r.id)}" aria-label="Delete ${attr(r.name)}">${icon('trash')}</button></div>
+        </div>
+        <div class="room-metrics">
+          <div><b>${num(r.capacity)}</b><small>seats</small></div>
+          <div><b>${num(used.get(r.id) || 0)}h</b><small>scheduled</small></div>
+          <div><b>${esc(r.building || 'Main')}</b><small>building</small></div>
+        </div>
+        <div class="room-features">${(r.features || []).length ? r.features.map((f) => `<span class="chip">${esc(f)}</span>`).join('') : '<span class="muted mono" style="font-size:8px">no equipment tags</span>'}</div>
+        <div class="room-foot"><small class="mono">${esc(r.id)}</small><span class="mono muted" style="font-size:8px">${r.category || 'standard'}</span></div>
+      </article>`).join('')}
+    </div>` : emptyState({ icon: 'door-open', title: 'No spaces match', body: 'Add a lecture room or lab, or clear the filters.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="add-room">${icon('plus')} Add room</button>` })}
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Courses                                                             */
+/* ------------------------------------------------------------------ */
+function renderCourses() {
+  const f = ui.courses;
+  const counts = assignmentCountByCourse();
+  const filtered = ds().courses.filter((c) => {
+    if (f.type !== 'all' && c.type !== f.type) return false;
+    return !f.q || `${c.code} ${c.title} ${c.requiredRoomType}`.toLowerCase().includes(f.q.toLowerCase());
+  });
+  const rows = sortRows(filtered, 'courses', {
+    code: (c) => c.code.toLowerCase(),
+    type: (c) => c.type,
+    hours: (c) => Number(c.contactHours) || 0,
+    room: (c) => c.requiredRoomType,
+    assignments: (c) => counts.get(c.id) || 0,
+  });
+
+  return `
+    ${pageHeader({
+      kicker: 'Entity management',
+      title: 'Courses',
+      body: 'Courses describe content only. Teachers, sections and weekly timings belong to each assignment (offering), never to the course itself.',
+      meta: `<span>${ds().courses.length} courses</span><span class="dot"></span><span>${ds().courses.filter((c) => c.type === 'lab').length} labs</span><span class="dot"></span><span>${ds().courses.reduce((n, c) => n + Number(c.contactHours || 0), 0)} contact hours</span>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="add-course">${icon('plus')} Add course</button>`,
+    })}
+    <div class="filter-bar">
+      <div class="search">${icon('magnifying-glass')}<input data-filter="courses.q" value="${attr(f.q)}" placeholder="Search courses by code or title…" aria-label="Search courses" /></div>
+      <select data-filter="courses.type" aria-label="Filter by course type">
+        <option value="all" ${f.type === 'all' ? 'selected' : ''}>All types</option>
+        <option value="lecture" ${f.type === 'lecture' ? 'selected' : ''}>Lectures</option>
+        <option value="lab" ${f.type === 'lab' ? 'selected' : ''}>Labs</option>
+      </select>
+      <span class="filter-spacer"></span>
+      <span class="result-count">${rows.length} shown</span>
+    </div>
+    <div class="panel table-panel">
+      ${rows.length ? `<div class="table-wrap"><table class="data-table">
+        <thead><tr>${sortHeader('courses', 'code', 'Course')}${sortHeader('courses', 'type', 'Type')}${sortHeader('courses', 'hours', 'Contact')}${sortHeader('courses', 'room', 'Room requirement')}${sortHeader('courses', 'assignments', 'Assignments')}<th aria-label="Actions"></th></tr></thead>
+        <tbody>${rows.map((c) => `<tr>
+          <td data-label="Course"><div class="cell-title"><div><b>${esc(c.code)}</b><span>${esc(c.title || 'Untitled course')}</span></div></div></td>
+          <td data-label="Type">${typeChip(c.type)}</td>
+          <td data-label="Contact"><span class="num">${num(c.contactHours)}h</span></td>
+          <td data-label="Room requirement"><span class="chip">${esc(c.requiredRoomType === 'none' ? 'online' : c.requiredRoomType)}</span>${(c.requiredFeatures || []).map((f) => `<span class="chip is-muted">${esc(f)}</span>`).join('')}${(c.roomLock || []).length ? `<span class="chip is-warn">locked ${c.roomLock.map(esc).join(', ')}</span>` : ''}</td>
+          <td data-label="Assignments"><span class="num">${counts.get(c.id) || 0}</span></td>
+          <td class="is-actions"><div class="row-actions"><button class="icon-btn" type="button" data-action="edit-course" data-id="${attr(c.id)}" aria-label="Edit ${attr(c.code)}">${icon('pencil-simple')}</button><button class="icon-btn is-danger" type="button" data-action="delete-course" data-id="${attr(c.id)}" aria-label="Delete ${attr(c.code)}">${icon('trash')}</button></div></td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : emptyState({ icon: 'book-open-text', title: 'No courses match', body: 'Add a course to start building the catalogue.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="add-course">${icon('plus')} Add course</button>` })}
+    </div>
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sections                                                            */
+/* ------------------------------------------------------------------ */
+function renderSections() {
+  const f = ui.sections;
+  const sections = ds().sections.filter((s) => {
+    if (f.program !== 'all' && programOf(s) !== f.program) return false;
+    return !f.q || `${s.label} ${s.id} ${s.program}`.toLowerCase().includes(f.q.toLowerCase());
+  });
+  const programs = [...new Set(ds().sections.map(programOf))].sort();
+  const grouped = new Map();
+  sections.forEach((s) => {
+    const p = programOf(s);
+    if (!grouped.has(p)) grouped.set(p, []);
+    grouped.get(p).push(s);
+  });
+  const sectionHours = assignedHoursBySection();
+  const daysUsed = new Map();
+  (state.schedule?.sessions || []).forEach((s) => s.sectionIds.forEach((sid) => {
+    if (!daysUsed.has(sid)) daysUsed.set(sid, new Set());
+    daysUsed.get(sid).add(s.day);
+  }));
+
+  return `
+    ${pageHeader({
+      kicker: 'Entity management',
+      title: 'Sections',
+      body: 'Batches are independent of courses and teachers. Student strength is checked against room capacity for every assignment.',
+      meta: `<span>${ds().sections.length} sections</span><span class="dot"></span><span>${programs.length} programs</span><span class="dot"></span><span>${ds().sections.reduce((n, s) => n + Number(s.strength || 0), 0)} students</span>`,
+      actions: `<button class="btn btn-primary" type="button" data-action="add-section">${icon('plus')} Add section</button>`,
+    })}
+    <div class="filter-bar">
+      <div class="search">${icon('magnifying-glass')}<input data-filter="sections.q" value="${attr(f.q)}" placeholder="Search sections by label or program…" aria-label="Search sections" /></div>
+      <select data-filter="sections.program" aria-label="Filter by program">
+        <option value="all" ${f.program === 'all' ? 'selected' : ''}>All programs</option>
+        ${programs.map((p) => `<option value="${attr(p)}" ${f.program === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+      </select>
+      <span class="filter-spacer"></span>
+      <span class="result-count">${sections.length} shown</span>
+    </div>
+    ${sections.length ? [...grouped.entries()].map(([program, list]) => `
+      <div class="program-block">
+        <div class="program-head"><h3>${esc(program)}</h3><span>${list.length} ${list.length === 1 ? 'section' : 'sections'}</span></div>
+        <div class="section-grid">
+          ${list.sort((a, b) => a.label.localeCompare(b.label)).map((s) => `<article class="section-card">
+            <div class="section-card-top"><div><h4>${esc(s.label)}</h4><div class="section-sub">${esc(s.id)} · sem ${esc(s.semester)}</div></div><button class="icon-btn" type="button" data-action="edit-section" data-id="${attr(s.id)}" aria-label="Edit ${attr(s.label)}">${icon('pencil-simple')}</button></div>
+            <div class="section-stats">
+              <div><b>${num(s.strength)}</b><small>students</small></div>
+              <div><b>${num(sectionHours.get(s.id) || 0)}h</b><small>weekly</small></div>
+              <div><b>${num(assignmentCountFor(s.id))}</b><small>courses</small></div>
+              <div><b>${(daysUsed.get(s.id) || new Set()).size || '—'}</b><small>days</small></div>
+            </div>
+            <div class="section-card-foot"><small>${s.targetDays || 4}-day target</small><button class="icon-btn is-danger" type="button" data-action="delete-section" data-id="${attr(s.id)}" aria-label="Delete ${attr(s.label)}">${icon('trash')}</button></div>
+          </article>`).join('')}
+        </div>
+      </div>`).join('') : emptyState({ icon: 'stack', title: 'No sections match', body: 'Add a section or clear the filters.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="add-section">${icon('plus')} Add section</button>` })}
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Assignments                                                         */
+/* ------------------------------------------------------------------ */
+function renderAssignments() {
+  const f = ui.assignments;
+  const courseMap = new Map(ds().courses.map((c) => [c.id, c]));
+  const teacherMap = new Map(ds().teachers.map((t) => [t.id, t]));
+  const filtered = ds().assignments.filter((a) => {
+    if (f.section !== 'all' && !a.sectionIds.includes(f.section)) return false;
+    if (f.teacher !== 'all' && a.teacherId !== f.teacher) return false;
+    if (!f.q) return true;
+    const course = courseMap.get(a.courseId);
+    const teacher = teacherMap.get(a.teacherId);
+    return `${course?.code} ${course?.title} ${teacher?.name} ${a.id}`.toLowerCase().includes(f.q.toLowerCase());
+  });
+  const rows = sortRows(filtered, 'assignments', {
+    course: (a) => (courseMap.get(a.courseId)?.code || a.courseId).toLowerCase(),
+    teacher: (a) => (teacherMap.get(a.teacherId)?.name || a.teacherId).toLowerCase(),
+    sections: (a) => a.sectionIds.length,
+    type: (a) => courseMap.get(a.courseId)?.type || a.kind || '',
+    hours: (a) => Number(courseMap.get(a.courseId)?.contactHours) || 0,
+  });
+  const pairCount = new Map();
+  ds().assignments.forEach((a) => a.sectionIds.forEach((sid) => pairCount.set(`${a.courseId}|${sid}`, (pairCount.get(`${a.courseId}|${sid}`) || 0) + 1)));
+  const teacherLoads = assignedHoursByTeacher();
+  const summary = { shared: ds().assignments.filter((a) => a.sectionIds.length > 1).length, lecture: 0, lab: 0, warn: 0 };
+  ds().assignments.forEach((a) => { const c = ds().courses.find((x) => x.id === a.courseId); if (c?.type === 'lab') summary.lab++; else summary.lecture++; });
+  const assignmentIssues = (a) => {
+    const warnings = [];
+    const course = ds().courses.find((c) => c.id === a.courseId);
+    const teacher = ds().teachers.find((t) => t.id === a.teacherId);
+    if (!course || !teacher) return [{ level: 'error', text: 'Missing reference' }];
+    if (a.sectionIds.some((sid) => (pairCount.get(`${a.courseId}|${sid}`) || 0) > 1)) warnings.push({ level: 'error', text: 'Duplicate course-section' });
+    if (!roomCandidatesFor(ds(), course, a.sectionIds).length) warnings.push({ level: 'error', text: 'No eligible room' });
+    if ((teacherLoads.get(a.teacherId) || 0) > teacher.maxWeeklyHours) warnings.push({ level: 'warn', text: 'Teacher over cap' });
+    return warnings;
+  };
+  ds().assignments.forEach((a) => { if (assignmentIssues(a).length) summary.warn++; });
+
+  return `
+    ${pageHeader({
+      kicker: 'Course planning · (Section, Course, Teacher)',
+      title: 'Assignments',
+      body: 'Each offering binds a course to a teacher and one or more sections. The same course can run under different teachers for different batches; timings are stored on the offering’s scheduled sessions.',
+      meta: `<span>${ds().assignments.length} assignments</span><span class="dot"></span><span>${summary.shared} shared classes</span><span class="dot"></span><span>${summary.warn} need attention</span>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Bulk import</button><button class="btn btn-primary" type="button" data-action="add-assignment">${icon('plus')} Add assignment</button>`,
+    })}
+    <div class="assignment-summary">
+      <div><b>${ds().assignments.length}</b> <span>assignments</span></div><span class="sep"></span>
+      <div><b>${summary.lecture}</b> <span>lecture</span></div><span class="sep"></span>
+      <div><b>${summary.lab}</b> <span>lab</span></div><span class="sep"></span>
+      <div><b>${summary.shared}</b> <span>shared across sections</span></div>
+      ${summary.warn ? `<span class="sep"></span><span class="chip is-warn">${icon('warning')} ${summary.warn} need attention</span>` : ''}
+    </div>
+    <div class="filter-bar">
+      <div class="search">${icon('magnifying-glass')}<input data-filter="assignments.q" value="${attr(f.q)}" placeholder="Search by course, teacher or assignment ID…" aria-label="Search assignments" /></div>
+      <select data-filter="assignments.section" aria-label="Filter by section">
+        <option value="all" ${f.section === 'all' ? 'selected' : ''}>All sections</option>
+        ${ds().sections.map((s) => `<option value="${attr(s.id)}" ${f.section === s.id ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+      </select>
+      <select data-filter="assignments.teacher" aria-label="Filter by teacher">
+        <option value="all" ${f.teacher === 'all' ? 'selected' : ''}>All teachers</option>
+        ${ds().teachers.map((t) => `<option value="${attr(t.id)}" ${f.teacher === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+      </select>
+      <span class="filter-spacer"></span>
+      <span class="result-count">${rows.length} shown</span>
+    </div>
+    <div class="panel table-panel">
+      ${rows.length ? `<div class="table-wrap"><table class="data-table">
+        <thead><tr>${sortHeader('assignments', 'course', 'Course')}${sortHeader('assignments', 'teacher', 'Teacher')}${sortHeader('assignments', 'sections', 'Sections')}${sortHeader('assignments', 'type', 'Type')}${sortHeader('assignments', 'hours', 'Hours')}<th>Checks</th><th aria-label="Actions"></th></tr></thead>
+        <tbody>${rows.map((a) => {
+          const course = ds().courses.find((c) => c.id === a.courseId) || {};
+          const teacher = ds().teachers.find((t) => t.id === a.teacherId) || {};
+          const issues = assignmentIssues(a);
+          return `<tr class="${issues.some((i) => i.level === 'error') ? 'assignment-row is-warn' : ''}">
+            <td data-label="Course"><div class="cell-title"><div><b>${esc(course.code || a.courseId)}</b><span>${esc(course.title || '')}</span></div></div></td>
+            <td data-label="Teacher"><div class="cell-title"><span class="avatar-sm">${esc(initials(teacher.name))}</span><div><b>${esc(teacher.name || a.teacherId)}</b><span class="mono">${esc(teacher.role || '')}</span></div></div></td>
+            <td data-label="Sections"><div class="assignment-sections">${a.sectionIds.map((sid) => { const s = ds().sections.find((x) => x.id === sid); return `<span class="chip">${esc(s?.label || sid)}</span>`; }).join('')}</div></td>
+            <td data-label="Type">${typeChip(course.type || a.kind)}</td>
+            <td data-label="Hours"><span class="num">${num(course.contactHours || 0)}h</span></td>
+            <td data-label="Checks">${issues.length ? issues.map((i) => `<span class="chip ${i.level === 'error' ? 'is-warn' : ''}">${icon(i.level === 'error' ? 'warning-circle' : 'warning')} ${esc(i.text)}</span>`).join('') : `<span class="chip is-ok">${icon('check')} clear</span>`}</td>
+            <td class="is-actions"><div class="row-actions"><button class="icon-btn" type="button" data-action="duplicate-assignment" data-id="${attr(a.id)}" aria-label="Duplicate assignment">${icon('copy')}</button><button class="icon-btn" type="button" data-action="edit-assignment" data-id="${attr(a.id)}" aria-label="Edit assignment">${icon('pencil-simple')}</button><button class="icon-btn is-danger" type="button" data-action="delete-assignment" data-id="${attr(a.id)}" aria-label="Delete assignment">${icon('trash')}</button></div></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>` : emptyState({ icon: 'tree-structure', title: 'No assignments match', body: 'Assign a course to a teacher and section, or bulk import a full dataset.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="add-assignment">${icon('plus')} Add assignment</button>` })}
+    </div>
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Generate                                                            */
+/* ------------------------------------------------------------------ */
+function renderGenerate() {
+  const request = compileSolveRequest(ds(), state.settings);
+  const engineProblem = compileEngineProblem(ds());
+  const blocks = expandSessions(ds()).length;
+  const v = validation();
+  const tab = ui.generate.payloadTab;
+  const result = ui.generate.result || state.schedule;
+  const stats = result?.stats || null;
+  const stale = isScheduleStale();
+  const payload = tab === 'engine' ? engineProblem : request;
+
+  return `
+    ${pageHeader({
+      kicker: 'Solver',
+      title: 'Generate',
+      body: 'Compile the studio into a clean solve request, run it locally, or point the request at your backend solver.',
+      actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Import data</button><button class="btn btn-ghost" type="button" data-action="open-settings">${icon('gear')} Settings</button>`,
+    })}
+    <div class="generate-hero">
+      <div>
+        <p class="kicker">Weekly pattern · ${esc(ds().meta.term || 'Term')}</p>
+        <h2>Turn the dataset into a week that works.</h2>
+        <p>Every assignment, teacher window, room capacity and break is compiled into one request. The local preview scheduler runs in the browser; the same payload is ready for your solver API.</p>
+        <div class="hero-actions">
+          <button class="btn btn-signal" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon(ui.generate.running ? 'circle-notch' : 'magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate best timetable'}</button>
+          <button class="btn btn-ghost" style="color:var(--rail-ink);border-color:#4b473c" type="button" data-action="open-timetable">${icon('calendar-dots')} Open timetable</button>
+        </div>
+        <div class="hero-note">${icon('info')} ${state.settings.mode === 'api' ? `POST ${esc(state.settings.endpoint || '/api/solve')}` : 'Local preview · no network required'}</div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-stat"><span>Assignments</span><b>${num(ds().assignments.length)}</b></div>
+        <div class="hero-stat"><span>Sessions to place</span><b>${num(blocks)}</b></div>
+        <div class="hero-stat"><span>Readiness</span><b class="${v.errors.length ? '' : 'is-signal'}">${v.readiness}%</b></div>
+        <div class="hero-stat"><span>Last run</span><b>${state.schedule ? relativeTime(state.schedule.generatedAt) : '—'}</b></div>
+        ${stale && state.schedule ? `<div class="hero-note">${icon('warning')} Dataset changed since last run</div>` : ''}
+      </div>
+    </div>
+
+    <div class="generate-grid">
+      <section class="panel run-config">
+        <h3>Run configuration</h3>
+        <p>Mock runs in this browser. API sends the request envelope to your endpoint and falls back to mock when enabled.</p>
+        <div class="config-block">
+          <div class="config-label"><span>Solver mode</span><span class="config-value">${state.settings.mode === 'api' ? 'API' : 'LOCAL'}</span></div>
+          <div class="seg" role="group" aria-label="Solver mode">
+            <button type="button" class="${state.settings.mode === 'mock' ? 'is-active' : ''}" data-action="solver-mode" data-mode="mock">Local preview</button>
+            <button type="button" class="${state.settings.mode === 'api' ? 'is-active' : ''}" data-action="solver-mode" data-mode="api">Solver API</button>
+          </div>
+          ${state.settings.mode === 'api' ? `<div class="mini-field" style="margin-top:9px"><label for="solverEndpoint">Endpoint</label><input id="solverEndpoint" data-setting="endpoint" value="${attr(state.settings.endpoint)}" placeholder="/api/solve" /></div>` : ''}
+        </div>
+        <div class="config-block">
+          <div class="config-label"><span>Search budget</span><span class="config-value">seed ${esc(state.settings.seed)}</span></div>
+          <div class="config-row">
+            <div class="mini-field"><label for="solverTime">Time limit (s)</label><input id="solverTime" type="number" min="5" max="300" data-setting="timeLimitSec" value="${esc(state.settings.timeLimitSec)}" /></div>
+            <div class="mini-field"><label for="solverSeed">Seed</label><input id="solverSeed" type="number" data-setting="seed" value="${esc(state.settings.seed)}" /></div>
+          </div>
+          <div class="config-hint">The local scheduler is deterministic for a given seed and dataset.</div>
+        </div>
+        <div class="config-block">
+          <div class="config-label"><span>Day policy</span><span class="config-value">${ds().constraints.minDaysPerSection}–${ds().constraints.maxDaysPerSection} days</span></div>
+          <div class="config-row">
+            <div class="mini-field"><label for="minDays">Min days</label><input id="minDays" type="number" min="1" max="5" data-constraint="minDaysPerSection" value="${esc(ds().constraints.minDaysPerSection)}" /></div>
+            <div class="mini-field"><label for="maxDays">Max days</label><input id="maxDays" type="number" min="1" max="5" data-constraint="maxDaysPerSection" value="${esc(ds().constraints.maxDaysPerSection)}" /></div>
+          </div>
+          <div class="config-row" style="margin-top:8px">
+            <div class="mini-field"><label for="maxDaily">Max section hours/day</label><input id="maxDaily" type="number" min="3" max="9" data-constraint="maxDailyHours" value="${esc(ds().constraints.maxDailyHours)}" /></div>
+            <div class="mini-field"><label for="gapTarget">Max idle gap</label><input id="gapTarget" type="number" min="0" max="4" data-constraint="gapTarget" value="${esc(ds().constraints.gapTarget)}" /></div>
+          </div>
+        </div>
+        <div class="config-block">
+          <div class="toggle-row">
+            <div class="toggle-copy"><b>Prefer a lunch break</b><span>Penalise 12:30–13:25; 3-hour labs may still cross it.</span></div>
+            <button class="toggle ${ds().constraints.protectLunch ? 'is-on' : ''}" type="button" data-action="toggle-lunch" aria-label="Toggle lunch protection" aria-pressed="${ds().constraints.protectLunch}"></button>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-copy"><b>Fallback to local</b><span>Use the browser preview if the API fails.</span></div>
+            <button class="toggle ${state.settings.fallbackMock ? 'is-on' : ''}" type="button" data-action="toggle-fallback" aria-label="Toggle mock fallback" aria-pressed="${state.settings.fallbackMock}"></button>
+          </div>
+        </div>
+        <div class="solver-status ${v.errors.length ? 'is-warn' : ''}">${icon(v.errors.length ? 'warning-circle' : 'check-circle')} ${v.errors.length ? `${v.errors.length} blocking issues must be fixed first` : 'Dataset is structurally ready'}</div>
+        <button class="btn btn-primary btn-block" style="margin-top:12px" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon('magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate best timetable'}</button>
+      </section>
+
+      <section class="panel payload-panel">
+        <div class="payload-tabs">
+          <button class="payload-tab ${tab === 'solve' ? 'is-active' : ''}" type="button" data-action="payload-tab" data-tab="solve">Solve request</button>
+          <button class="payload-tab ${tab === 'engine' ? 'is-active' : ''}" type="button" data-action="payload-tab" data-tab="engine">Engine problem</button>
+          <button class="payload-tab ${tab === 'run' ? 'is-active' : ''}" type="button" data-action="payload-tab" data-tab="run">Run summary</button>
+          ${tab !== 'run' ? `<div class="payload-tools"><button class="icon-btn" type="button" data-action="copy-payload" title="Copy payload">${icon('copy')}</button><button class="icon-btn" type="button" data-action="download-payload" title="Download payload">${icon('download-simple')}</button></div>` : ''}
+        </div>
+        ${tab === 'run' ? renderRunSummary(result, stats, stale) : `<pre class="code-view">${esc(JSON.stringify(payload, null, 2))}</pre>
+          <div class="payload-summary">
+            <div class="payload-summary-grid">
+              <div><b>${num(ds().teachers.length)}</b><span>teachers</span></div>
+              <div><b>${num(ds().rooms.length)}</b><span>rooms</span></div>
+              <div><b>${num(ds().courses.length)}</b><span>courses</span></div>
+              <div><b>${num(ds().sections.length)}</b><span>sections</span></div>
+              <div><b>${num(ds().assignments.length)}</b><span>assignments</span></div>
+              <div><b>${num(Math.round(JSON.stringify(payload).length / 1024))}KB</b><span>payload</span></div>
+            </div>
+            <div class="meta-line" style="margin-top:10px">${icon('info')} ${tab === 'engine' ? 'Canonical problem format for the bundled Python engine.' : 'Generic solve request. POST it to your solver endpoint.'}</div>
+          </div>`}
+      </section>
+    </div>
+  `;
+}
+
+function renderRunSummary(result, stats, stale) {
+  if (!result) {
+    return `<div class="empty-state" style="padding:42px 24px">${icon('clipboard-text')}<h3>No run to summarise</h3><p>Generate a weekly pattern to see placement counts, idle gaps and hard-constraint checks.</p><button class="btn btn-primary btn-sm" type="button" data-action="run-generate">${icon('magic-wand')} Run solver</button></div>`;
+  }
+  const conflicts = (result.violations || []).length;
+  return `<div class="payload-summary">
+    <div class="run-stats">
+      <div class="run-stat"><b>${num(stats?.sessions ?? result.sessions?.length ?? 0)}</b><span>placed</span></div>
+      <div class="run-stat"><b>${num(stats?.contactHours ?? 0)}</b><span>hours</span></div>
+      <div class="run-stat"><b>${num(stats?.gaps ?? 0)}</b><span>idle slots</span></div>
+      <div class="run-stat"><b>${num(stats?.maxDailyLoad ?? 0)}</b><span>peak/day</span></div>
+      <div class="run-stat"><b class="${conflicts ? 'muted' : ''}">${num(conflicts)}</b><span>conflicts</span></div>
+    </div>
+    ${stale ? `<div class="alert is-warn" style="margin-top:12px">${icon('warning')}<div><b>This run is stale.</b><span>Entities changed after it was generated.</span></div></div>` : ''}
+    <div class="run-log">
+      <p>${icon('check-circle')} <b>${esc(sourceLabel(result.source))}</b> · ${esc(relativeTime(result.generatedAt))}</p>
+      <p>${icon('clock')} ${num(stats?.sections ?? ds().sections.length)} sections · ${num(stats?.labBlocks ?? 0)} lab blocks</p>
+      <p>${icon('info')} ${conflicts ? `${conflicts} hard-constraint findings in the current pattern` : 'Every hard constraint checked out clean'}</p>
+      <p>${icon('warning')} ${num(result.unassigned?.length || 0)} unplaced sessions</p>
+    </div>
+    <div class="inline-actions" style="margin-top:12px">
+      <button class="btn btn-ink btn-sm" type="button" data-action="open-timetable">${icon('calendar-dots')} Open timetable</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-action="run-generate">${icon('arrows-clockwise')} Run again</button>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Timetable                                                           */
+/* ------------------------------------------------------------------ */
+function renderTimetable() {
+  const schedule = state.schedule;
+  const mode = ui.timetable.mode;
+  const entities = mode === 'section' ? ds().sections : mode === 'teacher' ? ds().teachers : ds().rooms;
+  if (!ui.timetable.entity[mode] && entities.length) {
+    if (mode !== 'section' && schedule) {
+      const counts = new Map();
+      schedule.sessions.forEach((s) => {
+        const id = mode === 'teacher' ? s.teacherId : s.roomId;
+        if (id) counts.set(id, (counts.get(id) || 0) + 1);
+      });
+      const busiest = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (busiest && entities.some((e) => e.id === busiest)) ui.timetable.entity[mode] = busiest;
+    }
+    if (!ui.timetable.entity[mode]) ui.timetable.entity[mode] = entities[0].id;
+  }
+  const selected = ui.timetable.entity[mode] || entities[0]?.id || '';
+  if (selected && !entities.some((e) => e.id === selected)) ui.timetable.entity[mode] = entities[0]?.id || '';
+  const entityId = ui.timetable.entity[mode] || entities[0]?.id || '';
+  const filtered = filterSessions(schedule?.sessions || [], mode, entityId);
+  const stats = selectedStats(filtered, mode, entityId);
+  const conflicts = (schedule?.violations || []).length;
+  const unplaced = schedule?.unassigned?.length || 0;
+  const mobile = window.matchMedia('(max-width: 720px)').matches;
+
+  return `
+    ${pageHeader({
+      kicker: 'Weekly pattern',
+      title: 'Timetable',
+      body: 'Read the same week from a section, teacher or room perspective. Lab blocks span their full three-hour window.',
+      meta: `<span>${schedule ? `${schedule.sessions.length} blocks` : 'No run yet'}</span><span class="dot"></span><span>${schedule ? sourceLabel(schedule.source) : 'Generate to start'}</span><span class="dot"></span><span>${filtered.length} in this view</span>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="run-generate">${icon('arrows-clockwise')} Regenerate</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
+    })}
+    ${!schedule ? emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate the weekly pattern first, then inspect it by section, teacher or room.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>` }) : `
+      ${isScheduleStale() ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning')}<div><b>This view is out of date.</b><span>The dataset changed after the last run. Re-generate before exporting.</span></div></div>` : ''}
+      ${unplaced ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning-circle')}<div><b>${unplaced} sessions could not be placed.</b><span>Relax the day policy or use repair to resolve the affected assignments.</span></div></div>` : ''}
+      ${conflicts ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning-circle')}<div><b>${conflicts} hard-constraint findings.</b><span>Open the breakdown below and repair the affected sessions.</span></div></div>` : ''}
+      <div class="timetable-toolbar">
+        <div class="view-switch" role="group" aria-label="Timetable perspective">
+          ${['section', 'teacher', 'room'].map((m) => `<button type="button" class="${mode === m ? 'is-active' : ''}" data-action="timetable-mode" data-mode="${m}">${m === 'section' ? 'Section' : m === 'teacher' ? 'Teacher' : 'Room'}</button>`).join('')}
+        </div>
+        <div class="entity-picker">
+          <label for="ttEntity">${mode === 'section' ? 'Section' : mode === 'teacher' ? 'Teacher' : 'Room'}</label>
+          <select id="ttEntity" data-tt-entity>${entities.map((e) => `<option value="${attr(e.id)}" ${e.id === entityId ? 'selected' : ''}>${esc(e.label || e.name)}${mode === 'room' ? ` · ${e.type}` : ''}</option>`).join('')}</select>
+        </div>
+        <span class="toolbar-spacer"></span>
+        <div class="toolbar-group">
+          <span class="status-chip ${conflicts || unplaced ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${conflicts || unplaced ? 'needs attention' : 'verified'}</span>
+          <button class="btn btn-ghost btn-sm" type="button" data-action="print">${icon('printer')} Print</button>
+        </div>
+      </div>
+      <div class="week-strip">
+        <div class="week-stat"><b>${num(stats.sessions)}</b><span>blocks</span></div>
+        <div class="week-stat"><b>${num(stats.hours)}h</b><span>contact</span></div>
+        <div class="week-stat"><b>${num(stats.days)}</b><span>days used</span></div>
+        <div class="week-stat"><b>${num(stats.gaps)}</b><span>idle gaps</span></div>
+        <div class="week-stat"><b>${num(stats.peak)}h</b><span>peak day</span></div>
+        <div class="week-stat"><b>${num(schedule.unassigned?.length || 0)}</b><span>unplaced</span></div>
+      </div>
+      ${mobile ? renderDayAgenda(filtered, mode, schedule) : `
+        ${filtered.length || mode ? renderWeekGrid(mode, filtered, schedule) : ''}
+        <div class="week-legend">
+          <span class="legend-item"><span class="legend-swatch"></span> Lecture</span>
+          <span class="legend-item"><span class="legend-swatch is-lab"></span> Lab block</span>
+          <span class="legend-item"><span class="legend-swatch is-blocked"></span> Protected break</span>
+          <span class="legend-item" style="margin-left:auto">${icon('info')} One weekly pattern, repeated for the term</span>
+        </div>`}
+      ${conflicts ? renderViolationPanel(schedule.violations) : ''}
+    `}
+  `;
+}
+
+function renderDayAgenda(filtered, mode, schedule) {
+  const grid = ds().timeGrid;
+  const days = grid.days;
+  const byDay = new Map(days.map((d) => [d, []]));
+  filtered.forEach((s) => { if (byDay.has(s.day)) byDay.get(s.day).push(s); });
+  const selected = ui.timetable.day && byDay.has(ui.timetable.day)
+    ? ui.timetable.day
+    : (days.find((d) => byDay.get(d).length) || days[0]);
+  ui.timetable.day = selected;
+  const courseMap = new Map(ds().courses.map((c) => [c.id, c]));
+  const teacherMap = new Map(ds().teachers.map((t) => [t.id, t]));
+  const sectionMap = new Map(ds().sections.map((s) => [s.id, s]));
+  const items = byDay.get(selected).slice().sort((a, b) => Number(a.startSlot) - Number(b.startSlot));
+  const blocked = new Set((grid.blocked || []).filter((w) => w.day === selected).flatMap((w) => w.slots.map(Number)));
+
+  return `<div class="day-tabs" role="group" aria-label="Choose a day">${days.map((d) => `<button class="day-tab ${d === selected ? 'is-active' : ''}" type="button" data-action="tt-day" data-day="${attr(d)}" aria-pressed="${d === selected}">${esc(d)}<small style="display:block;font-size:10px;opacity:.72">${byDay.get(d).length}</small></button>`).join('')}</div>
+    <div class="day-agenda">
+      ${items.length ? items.map((s) => {
+        const course = courseMap.get(s.courseId) || {};
+        const teacher = teacherMap.get(s.teacherId) || {};
+        const sections = (s.sectionIds || []).map((sid) => sectionMap.get(sid)?.label || sid).join(', ');
+        const start = slotTime(grid, s.startSlot);
+        const end = slotTime(grid, Number(s.startSlot) + Number(s.duration) - 1);
+        const meta = mode === 'teacher' ? sections : [teacher.name, sections].filter(Boolean).join(' · ');
+        return `<article class="agenda-item">
+          <div class="agenda-time">${esc(start.start)}<small>${esc(end.end)}</small></div>
+          <div class="agenda-main">
+            <b>${esc(course.code || s.courseId)}</b>
+            <span>${esc(course.title || '')}</span>
+            <span>${esc(meta || '—')}</span>
+            <div class="agenda-tags">${typeChip(course.type || s.kind)}<span class="chip">${esc(s.roomId || 'ONLINE')}</span>${(s.slots || []).some((x) => blocked.has(x)) ? '<span class="chip is-warn">protect</span>' : ''}</div>
+          </div>
+        </article>`;
+      }).join('') : `<div class="agenda-empty">No classes on ${esc(selected)} for this ${esc(mode)}.</div>`}
+    </div>`;
+}
+
+function filterSessions(sessions, mode, id) {
+  if (!id) return [];
+  if (mode === 'section') return sessions.filter((s) => (s.sectionIds || []).includes(id));
+  if (mode === 'teacher') return sessions.filter((s) => s.teacherId === id);
+  return sessions.filter((s) => s.roomId === id);
+}
+
+function selectedStats(sessions, mode, id) {
+  const days = new Set();
+  const daySlots = new Map();
+  let hours = 0;
+  sessions.forEach((s) => {
+    hours += Number(s.duration || s.slots?.length || 0);
+    days.add(s.day);
+    const k = s.day;
+    if (!daySlots.has(k)) daySlots.set(k, new Set());
+    (s.slots || []).forEach((slot) => daySlots.get(k).add(slot));
+  });
+  let gaps = 0;
+  let peak = 0;
+  const blocked = new Set((ds().timeGrid.blocked || []).flatMap((w) => w.slots.map((x) => `${w.day}|${x}`)));
+  daySlots.forEach((slots, day) => {
+    const ordered = [...slots].sort((a, b) => a - b);
+    peak = Math.max(peak, ordered.length);
+    for (let i = 1; i < ordered.length; i++) {
+      const diff = ordered[i] - ordered[i - 1] - 1;
+      if (diff > 0) for (let s = ordered[i - 1] + 1; s < ordered[i]; s++) if (!blocked.has(`${day}|${s}`)) gaps++;
+    }
+  });
+  return { sessions: sessions.length, hours, days: days.size, gaps, peak };
+}
+
+function renderWeekGrid(mode, sessions, schedule) {
+  const grid = ds().timeGrid;
+  const days = grid.days;
+  const slots = grid.slots;
+  const blocked = new Set((grid.blocked || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
+  const daySessions = new Map();
+  sessions.forEach((s) => { if (!daySessions.has(s.day)) daySessions.set(s.day, 0); daySessions.set(s.day, daySessions.get(s.day) + 1); });
+  const clashIds = new Set((schedule?.violations || []).map((v) => v.session).filter(Boolean));
+
+  let cells = '';
+  days.forEach((day, di) => {
+    slots.forEach((slot, si) => {
+      const blockedWindow = (grid.blocked || []).find((w) => w.day === day && w.slots.includes(slotId(slot)));
+      cells += `<div class="week-cell ${blockedWindow ? 'is-blocked' : ''}" style="grid-column:${di + 2};grid-row:${si + 2}">${blockedWindow ? `<span class="blocked-label">${esc(blockedWindow.reason || 'blocked')}</span>` : ''}</div>`;
+    });
+  });
+
+  const cards = sessions.map((s) => {
+    const course = ds().courses.find((c) => c.id === s.courseId) || {};
+    const teacher = ds().teachers.find((t) => t.id === s.teacherId) || {};
+    const sectionLabels = (s.sectionIds || []).map((sid) => ds().sections.find((x) => x.id === sid)?.label || sid);
+    const di = days.indexOf(s.day);
+    const startIndex = slots.findIndex((x) => slotId(x) === Number(s.startSlot));
+    if (di < 0 || startIndex < 0) return '';
+    const duration = Number(s.duration || s.slots?.length || 1);
+    const tone = course.type === 'lab' ? 'is-lab' : course.mode === 'online' ? 'is-online' : `is-${colorFor(course.id || s.courseId)}`;
+    const meta = mode === 'section'
+      ? `<span>${esc(teacher.name || s.teacherId)}</span><span class="room">${esc(s.roomId || 'ONLINE')}</span>`
+      : mode === 'teacher'
+        ? `<span>${esc(sectionLabels.join(', '))}</span><span class="room">${esc(s.roomId || 'ONLINE')}</span>`
+        : `<span>${esc(teacher.name || s.teacherId)}</span><span class="room">${esc(sectionLabels.join(', '))}</span>`;
+    const tooltip = `${course.code || s.courseId} · ${course.title || ''}\n${teacher.name || s.teacherId} · ${sectionLabels.join(', ')}\n${s.day} ${slotTime(grid, s.startSlot).start}–${slotTime(grid, s.startSlot + duration - 1).end} · ${s.roomId || 'ONLINE'}`;
+    return `<div class="session ${tone} is-dur-${Math.min(3, duration)} ${clashIds.has(s.id) ? 'is-clash' : ''}" style="grid-column:${di + 2};grid-row:${startIndex + 2} / span ${duration}" role="group" aria-label="${attr(tooltip.replace(/\n/g, ' · '))}" title="${attr(tooltip)}">
+      <div class="session-code"><span class="type-dot"></span>${esc(course.code || s.courseId)}</div>
+      <div class="session-title">${esc(course.title || '')}</div>
+      <div class="session-meta">${meta}</div>
+    </div>`;
+  }).join('');
+
+  return `<div class="week-shell"><div class="week-grid" style="grid-template-columns:74px repeat(${days.length},minmax(150px,1fr));grid-template-rows:40px repeat(${slots.length},63px)">
+    <div class="week-corner"></div>
+    ${days.map((day, di) => `<div class="week-day" style="grid-column:${di + 2};grid-row:1"><b>${esc(day)}</b><span>${daySessions.get(day) || 0}</span></div>`).join('')}
+    ${slots.map((slot, si) => `<div class="week-time" style="grid-column:1;grid-row:${si + 2}">${esc(slot.start)}</div>`).join('')}
+    ${cells}
+    ${cards}
+  </div></div>`;
+}
+
+function renderViolationPanel(violations) {
+  if (!violations?.length) return '';
+  return `<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Hard-constraint findings</h3><p>The verifier re-checks every placement after the solve.</p></div><button class="btn btn-ghost btn-sm" type="button" data-action="repair">${icon('wrench')} Repair</button></div><div class="panel-body"><div class="issue-list">${violations.slice(0, 8).map((v) => `<div class="issue-item is-error">${icon('warning-circle')}<div><b>${esc(statusLabel(v.type))}</b><span>${esc([v.teacher, v.room, v.section, v.day, v.key].filter(Boolean).join(' · '))}</span></div></div>`).join('')}</div></div></div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Drawers: teachers / rooms / courses / sections                       */
+/* ------------------------------------------------------------------ */
+function collectWindows(set) {
+  const map = new Map();
+  set.forEach((k) => {
+    const [day, slot] = k.split('|');
+    if (!map.has(day)) map.set(day, []);
+    map.get(day).push(Number(slot));
+  });
+  return [...map.entries()].map(([day, slots]) => ({ day, slots: slots.sort((a, b) => a - b) }));
+}
+
+function slotGridHTML(selected, prefix, label = 'Toggle') {
+  const days = ds().timeGrid.days;
+  const slots = ds().timeGrid.slots;
+  const columns = `42px repeat(${slots.length}, 1fr)`;
+  return `<div class="slot-editor">
+    <div class="slot-editor-head" style="grid-template-columns:${columns}"><span></span>${slots.map((s) => `<span>${esc(s.start)}</span>`).join('')}</div>
+    ${days.map((day) => `<div class="slot-row" style="grid-template-columns:${columns}"><div class="slot-day">${esc(day)}</div>${slots.map((s) => {
+      const on = selected.has(`${day}|${slotId(s)}`);
+      return `<button type="button" class="slot-cell ${on ? 'is-on' : ''}" data-slot-prefix="${prefix}" data-day="${attr(day)}" data-slot="${slotId(s)}" aria-pressed="${on}" aria-label="${label} ${esc(day)} ${esc(s.start)} to ${esc(s.end)}" title="${label} ${day} ${esc(s.start)}–${esc(s.end)}"></button>`;
+    }).join('')}</div>`).join('')}
+    <div class="slot-editor-foot"><small>Click cells to toggle. Hover for the exact period.</small><button type="button" class="link-btn" data-clear-slots="${prefix}">Clear</button></div>
+  </div>`;
+}
+
+function openTeacherDrawer(id) {
+  const teacher = ds().teachers.find((t) => t.id === id);
+  const editing = Boolean(teacher);
+  const t = teacher || { name: '', role: 'regular', maxWeeklyHours: 15, maxDailyHours: 5, hardUnavailable: [], soft: {} };
+  const hard = new Set((t.hardUnavailable || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
+  const softSlots = new Set((t.soft?.avoidSlots || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
+  const avoidDays = new Set(t.soft?.avoidDays || []);
+  const preferDays = new Set(t.soft?.preferDays || []);
+  let avoidEarly = Boolean(t.soft?.avoidEarly);
+  let avoidLate = Boolean(t.soft?.avoidLate);
+
+  openDrawer({
+    title: editing ? 'Edit teacher' : 'Add teacher',
+    kicker: 'Teacher record',
+    wide: true,
+    body: `<form id="overlayForm" class="form">
+      <div class="form-section">
+        <div class="field-grid">
+          <div class="field"><label for="tName">Full name <span class="req">*</span></label><input id="tName" name="name" value="${attr(t.name)}" placeholder="e.g. Sir Hamid Ali" autocomplete="off" /></div>
+          <div class="field"><label for="tId">Teacher ID</label><input id="tId" name="id" value="${attr(t.id || '')}" placeholder="auto from name" ${editing ? 'readonly' : ''} /></div>
+        </div>
+        <div class="field-grid three">
+          <div class="field"><label for="tRole">Role</label><select id="tRole" name="role"><option value="regular" ${t.role !== 'visiting' ? 'selected' : ''}>Regular (PFM)</option><option value="visiting" ${t.role === 'visiting' ? 'selected' : ''}>Visiting (VFM)</option></select></div>
+          <div class="field"><label for="tWeekly">Max weekly hours</label><input id="tWeekly" name="maxWeeklyHours" type="number" min="1" max="40" value="${attr(t.maxWeeklyHours)}" /></div>
+          <div class="field"><label for="tDaily">Max daily hours</label><input id="tDaily" name="maxDailyHours" type="number" min="1" max="9" value="${attr(t.maxDailyHours)}" /></div>
+        </div>
+        <div class="form-help">${icon('info')} The solver treats these limits as hard occupancy rules. Soft preferences below are traded against compactness.</div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-head"><div><h3>Hard unavailability</h3><p>Blocked for scheduling — meetings, other campus duties, commute.</p></div><span class="chip is-warn" id="hardCount">${hard.size} slots</span></div>
+        ${slotGridHTML(hard, 'hard', 'Unavailable')}
+      </div>
+      <div class="form-section">
+        <div class="form-section-head"><div><h3>Soft preferences</h3><p>Preferences the solver tries to honour, not hard blocks.</p></div></div>
+        <div class="field"><label>Preferred off-days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${avoidDays.has(d) ? 'is-on is-warn' : ''}" data-day-toggle="avoid" data-day="${attr(d)}" aria-pressed="${avoidDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
+        <div class="field"><label>Preferred teaching days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${preferDays.has(d) ? 'is-on' : ''}" data-day-toggle="prefer" data-day="${attr(d)}" aria-pressed="${preferDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Avoid early mornings</b><span>Penalise the first slot of the day.</span></div><button class="toggle ${avoidEarly ? 'is-on' : ''}" type="button" data-soft-toggle="early" aria-pressed="${avoidEarly}"></button></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Avoid late afternoons</b><span>Penalise the final slot of the day.</span></div><button class="toggle ${avoidLate ? 'is-on' : ''}" type="button" data-soft-toggle="late" aria-pressed="${avoidLate}"></button></div>
+        <div class="field"><label>Slots to avoid</label>${slotGridHTML(softSlots, 'soft', 'Avoid')}</div>
+      </div>
+      <div class="form-error" id="formError"></div>
+    </form>`,
+    submitLabel: editing ? 'Save changes' : 'Add teacher',
+    onMount: (panel) => {
+      const wireSlot = (prefix, set) => {
+        panel.querySelectorAll(`[data-slot-prefix="${prefix}"]`).forEach((btn) => btn.addEventListener('click', () => {
+          const key = `${btn.dataset.day}|${btn.dataset.slot}`;
+          if (set.has(key)) set.delete(key); else set.add(key);
+          btn.classList.toggle('is-on', set.has(key));
+          btn.setAttribute('aria-pressed', String(set.has(key)));
+          const count = panel.querySelector('#hardCount');
+          if (count && prefix === 'hard') count.textContent = `${set.size} slots`;
+        }));
+        panel.querySelector(`[data-clear-slots="${prefix}"]`)?.addEventListener('click', () => {
+          set.clear();
+          panel.querySelectorAll(`[data-slot-prefix="${prefix}"]`).forEach((b) => { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); });
+          if (prefix === 'hard') { const c = panel.querySelector('#hardCount'); if (c) c.textContent = '0 slots'; }
+        });
+      };
+      wireSlot('hard', hard);
+      wireSlot('soft', softSlots);
+      panel.querySelectorAll('[data-day-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+        const target = btn.dataset.dayToggle === 'avoid' ? avoidDays : preferDays;
+        const day = btn.dataset.day;
+        if (target.has(day)) target.delete(day); else target.add(day);
+        btn.classList.toggle('is-on', target.has(day));
+        btn.classList.toggle('is-warn', btn.dataset.dayToggle === 'avoid' && target.has(day));
+        btn.setAttribute('aria-pressed', String(target.has(day)));
+      }));
+      panel.querySelectorAll('[data-soft-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+        if (btn.dataset.softToggle === 'early') avoidEarly = !avoidEarly;
+        else avoidLate = !avoidLate;
+        btn.classList.toggle('is-on', btn.dataset.softToggle === 'early' ? avoidEarly : avoidLate);
+        btn.setAttribute('aria-pressed', String(btn.dataset.softToggle === 'early' ? avoidEarly : avoidLate));
+      }));
+    },
+    onSubmit: async (data, form) => {
+      const name = String(data.get('name') || '').trim();
+      if (!name) { showFormError('Teacher name is required.'); return; }
+      const idValue = String(data.get('id') || '').trim() || (editing ? t.id : makeId('teachers', name, ds().teachers.map((x) => x.id)));
+      if (!editing && ds().teachers.some((x) => x.id === idValue)) { showFormError('A teacher with that ID already exists.'); return; }
+      upsertEntity('teachers', {
+        ...(teacher || {}),
+        id: idValue, name, role: String(data.get('role') || 'regular'),
+        maxWeeklyHours: Number(data.get('maxWeeklyHours')) || 15,
+        maxDailyHours: Number(data.get('maxDailyHours')) || 5,
+        hardUnavailable: collectWindows(hard),
+        soft: { avoidDays: [...avoidDays], preferDays: [...preferDays], avoidSlots: collectWindows(softSlots), avoidEarly, avoidLate },
+        qualifiedCourses: teacher?.qualifiedCourses || [],
+      });
+      closeOverlay();
+      toast(editing ? 'Teacher updated' : 'Teacher added', 'success', name);
+      render();
+    },
+  });
+}
+
+function showFormError(message) {
+  const el = $('#formError');
+  if (!el) { toast(message, 'error'); return; }
+  el.textContent = message;
+  el.classList.add('is-visible');
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function openRoomDrawer(id) {
+  const room = ds().rooms.find((r) => r.id === id);
+  const editing = Boolean(room);
+  const r = room || { name: '', type: 'lecture', capacity: 50, features: [], building: 'Main campus' };
+  const featureOptions = ['computing', 'electronics', 'physics_equipment', 'projector', 'smart_board', 'audio'];
+  openDrawer({
+    title: editing ? 'Edit room' : 'Add room',
+    kicker: 'Room record',
+    body: `<form id="overlayForm" class="form">
+      <div class="form-section">
+        <div class="field-grid">
+          <div class="field"><label for="rName">Room name <span class="req">*</span></label><input id="rName" name="name" value="${attr(r.name)}" placeholder="e.g. B-101 or AI Lab" /></div>
+          <div class="field"><label for="rId">Room ID</label><input id="rId" name="id" value="${attr(r.id || '')}" placeholder="auto from name" ${editing ? 'readonly' : ''} /></div>
+        </div>
+        <div class="field-grid three">
+          <div class="field"><label for="rType">Type</label><select id="rType" name="type"><option value="lecture" ${r.type !== 'lab' ? 'selected' : ''}>Lecture room</option><option value="lab" ${r.type === 'lab' ? 'selected' : ''}>Lab</option></select></div>
+          <div class="field"><label for="rCapacity">Capacity <span class="req">*</span></label><input id="rCapacity" name="capacity" type="number" min="1" max="1000" value="${attr(r.capacity)}" /></div>
+          <div class="field"><label for="rBuilding">Building</label><input id="rBuilding" name="building" value="${attr(r.building || '')}" placeholder="Main campus" /></div>
+        </div>
+        <div class="field"><label>Equipment / features</label><div class="check-list-grid" style="grid-template-columns:1fr 1fr 1fr">${featureOptions.map((f) => `<label class="check-card"><input type="checkbox" name="features" value="${attr(f)}" ${(r.features || []).includes(f) ? 'checked' : ''} /><span class="check-card-copy"><b>${esc(f.replaceAll('_', ' '))}</b></span></label>`).join('')}</div><small>Labs need the features used by their courses (for example <code>computing</code> or <code>electronics</code>).</small></div>
+      </div>
+      <div class="form-error" id="formError"></div>
+    </form>`,
+    submitLabel: editing ? 'Save changes' : 'Add room',
+    onSubmit: async (data) => {
+      const name = String(data.get('name') || '').trim();
+      if (!name) { showFormError('Room name is required.'); return; }
+      const idValue = String(data.get('id') || '').trim() || (editing ? r.id : makeId('rooms', name, ds().rooms.map((x) => x.id)));
+      if (!editing && ds().rooms.some((x) => x.id === idValue)) { showFormError('A room with that ID already exists.'); return; }
+      upsertEntity('rooms', {
+        ...(room || {}),
+        id: idValue, name, type: String(data.get('type') || 'lecture'),
+        capacity: Number(data.get('capacity')) || 1,
+        building: String(data.get('building') || '').trim(),
+        features: data.getAll('features').map(String),
+        category: String(data.get('type')) === 'lab' ? (data.getAll('features').includes('electronics') ? 'electronics' : 'computing') : 'standard',
+        unavailable: room?.unavailable || [],
+      });
+      closeOverlay();
+      toast(editing ? 'Room updated' : 'Room added', 'success', name);
+      render();
+    },
+  });
+}
+
+function openCourseDrawer(id) {
+  const course = ds().courses.find((c) => c.id === id);
+  const editing = Boolean(course);
+  const c = course || { code: '', title: '', type: 'lecture', contactHours: 3, requiredFeatures: [], roomLock: [], mode: 'physical' };
+  const featureOptions = ['computing', 'electronics', 'physics_equipment', 'projector'];
+  openDrawer({
+    title: editing ? 'Edit course' : 'Add course',
+    kicker: 'Course catalogue',
+    body: `<form id="overlayForm" class="form">
+      <div class="form-section">
+        <div class="field-grid">
+          <div class="field"><label for="cCode">Course code <span class="req">*</span></label><input id="cCode" name="code" value="${attr(c.code)}" placeholder="e.g. CS 401" /></div>
+          <div class="field"><label for="cId">Course ID</label><input id="cId" name="id" value="${attr(c.id || '')}" placeholder="auto from code" ${editing ? 'readonly' : ''} /></div>
+        </div>
+        <div class="field"><label for="cTitle">Course title</label><input id="cTitle" name="title" value="${attr(c.title)}" placeholder="e.g. Machine Learning" /></div>
+        <div class="field-grid three">
+          <div class="field"><label for="cType">Type</label><select id="cType" name="type"><option value="lecture" ${c.type !== 'lab' ? 'selected' : ''}>Lecture / theory</option><option value="lab" ${c.type === 'lab' ? 'selected' : ''}>Lab / practical</option></select></div>
+          <div class="field"><label for="cHours">Contact hours <span class="req">*</span></label><input id="cHours" name="contactHours" type="number" min="1" max="12" value="${c.type === 'lab' ? 3 : c.contactHours}" ${c.type === 'lab' ? 'disabled' : ''} /><small id="labHoursNote">${c.type === 'lab' ? 'Labs are exactly 3 contiguous hours — one fixed block.' : 'Theory hours are split into taught blocks by the solver.'}</small></div>
+          <div class="field"><label for="cMode">Delivery</label><select id="cMode" name="mode"><option value="physical" ${c.mode !== 'online' ? 'selected' : ''}>Physical</option><option value="online" ${c.mode === 'online' ? 'selected' : ''}>Online</option></select></div>
+        </div>
+        <div class="field"><label>Required room features</label><div class="check-list-grid" style="grid-template-columns:1fr 1fr">${featureOptions.map((f) => `<label class="check-card"><input type="checkbox" name="features" value="${attr(f)}" ${(c.requiredFeatures || []).includes(f) ? 'checked' : ''} /><span class="check-card-copy"><b>${esc(f.replaceAll('_', ' '))}</b></span></label>`).join('')}</div><small>For labs, select the equipment the room must provide. A lab without features matches any lab.</small></div>
+        <div class="field"><label for="cLock">Room lock (optional)</label><input id="cLock" name="roomLock" value="${attr((c.roomLock || []).join(', '))}" placeholder="e.g. E-L, LAB-AI" /><small>Comma-separated room IDs. The course will only be placed in one of these rooms.</small></div>
+      </div>
+      <div class="form-error" id="formError"></div>
+    </form>`,
+    submitLabel: editing ? 'Save changes' : 'Add course',
+    onMount: (panel) => {
+      const typeSelect = panel.querySelector('#cType');
+      const hoursInput = panel.querySelector('#cHours');
+      const note = panel.querySelector('#labHoursNote');
+      typeSelect.addEventListener('change', () => {
+        const lab = typeSelect.value === 'lab';
+        hoursInput.disabled = lab;
+        if (lab) hoursInput.value = 3;
+        note.textContent = lab ? 'Labs are exactly 3 contiguous hours — one fixed block.' : 'Theory hours are split into taught blocks by the solver.';
+      });
+    },
+    onSubmit: async (data) => {
+      const code = String(data.get('code') || '').trim();
+      if (!code) { showFormError('Course code is required.'); return; }
+      const type = String(data.get('type') || 'lecture');
+      const mode = String(data.get('mode') || 'physical');
+      const idValue = String(data.get('id') || '').trim() || (editing ? c.id : makeId('courses', code, ds().courses.map((x) => x.id)));
+      if (!editing && ds().courses.some((x) => x.id === idValue)) { showFormError('A course with that ID already exists.'); return; }
+      upsertEntity('courses', {
+        ...(course || {}),
+        id: idValue, code, title: String(data.get('title') || '').trim(), type,
+        contactHours: type === 'lab' ? 3 : Math.max(1, Number(data.get('contactHours')) || 1),
+        creditHours: type === 'lab' ? 3 : Math.max(1, Number(data.get('contactHours')) || 1),
+        requiredRoomType: type === 'lab' ? 'lab' : mode === 'online' ? 'none' : 'lecture',
+        requiredFeatures: data.getAll('features').map(String),
+        roomLock: String(data.get('roomLock') || '').split(',').map((s) => s.trim()).filter(Boolean),
+        mode: mode === 'online' ? 'online' : 'physical',
+        labCategory: type === 'lab' ? (data.getAll('features').includes('electronics') ? 'electronics' : 'computing') : '',
+      });
+      closeOverlay();
+      toast(editing ? 'Course updated' : 'Course added', 'success', code);
+      render();
+    },
+  });
+}
+
+function openSectionDrawer(id) {
+  const section = ds().sections.find((s) => s.id === id);
+  const editing = Boolean(section);
+  const s = section || { label: '', program: 'BSCS', semester: 1, strength: 50, targetDays: 4 };
+  openDrawer({
+    title: editing ? 'Edit section' : 'Add section',
+    kicker: 'Student batch',
+    body: `<form id="overlayForm" class="form">
+      <div class="form-section">
+        <div class="field-grid">
+          <div class="field"><label for="sLabel">Section label <span class="req">*</span></label><input id="sLabel" name="label" value="${attr(s.label)}" placeholder="e.g. BSCS-5B" /></div>
+          <div class="field"><label for="sId">Section ID</label><input id="sId" name="id" value="${attr(s.id || '')}" placeholder="auto from label" ${editing ? 'readonly' : ''} /></div>
+        </div>
+        <div class="field-grid three">
+          <div class="field"><label for="sProgram">Program</label><input id="sProgram" name="program" value="${attr(s.program)}" placeholder="BSCS" /></div>
+          <div class="field"><label for="sSemester">Semester</label><input id="sSemester" name="semester" type="number" min="1" max="12" value="${attr(s.semester)}" /></div>
+          <div class="field"><label for="sStrength">Student strength</label><input id="sStrength" name="strength" type="number" min="1" max="1000" value="${attr(s.strength)}" /></div>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="sDays">Target teaching days</label><input id="sDays" name="targetDays" type="number" min="1" max="5" value="${attr(s.targetDays || 4)}" /></div>
+          <div class="field"><label>Capacity check</label><div class="form-help" style="height:34px">${icon('info')} The largest eligible room must seat ${esc(s.strength)} students.</div></div>
+        </div>
+        <div class="form-error" id="formError"></div>
+      </div>
+    </form>`,
+    submitLabel: editing ? 'Save changes' : 'Add section',
+    onSubmit: async (data) => {
+      const label = String(data.get('label') || '').trim();
+      if (!label) { showFormError('Section label is required.'); return; }
+      const idValue = String(data.get('id') || '').trim() || (editing ? s.id : makeId('sections', label, ds().sections.map((x) => x.id)));
+      if (!editing && ds().sections.some((x) => x.id === idValue)) { showFormError('A section with that ID already exists.'); return; }
+      upsertEntity('sections', {
+        ...(section || {}),
+        id: idValue, label,
+        program: String(data.get('program') || '').trim() || label.split(/[\s-]/)[0],
+        semester: Number(data.get('semester')) || 1,
+        strength: Math.max(1, Number(data.get('strength')) || 1),
+        targetDays: Number(data.get('targetDays')) || 4,
+      });
+      closeOverlay();
+      toast(editing ? 'Section updated' : 'Section added', 'success', label);
+      render();
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Assignment drawer                                                   */
+/* ------------------------------------------------------------------ */
+function openAssignmentDrawer(id, copyFrom = null) {
+  const existing = ds().assignments.find((a) => a.id === id);
+  const source = existing || (copyFrom ? ds().assignments.find((a) => a.id === copyFrom) : null);
+  const editing = Boolean(existing);
+  const a = source ? { ...source, id: editing ? source.id : '' } : { id: '', courseId: ds().courses[0]?.id || '', teacherId: ds().teachers[0]?.id || '', sectionIds: [], notes: '' };
+  const sortedSections = [...ds().sections].sort((x, y) => x.label.localeCompare(y.label));
+  const sortedCourses = [...ds().courses].sort((x, y) => x.code.localeCompare(y.code));
+  openDrawer({
+    title: editing ? 'Edit assignment' : copyFrom ? 'Duplicate assignment' : 'Add assignment',
+    kicker: 'Course → teacher → sections',
+    wide: true,
+    body: `<form id="overlayForm" class="form">
+      <div class="form-section">
+        <div class="field-grid">
+          <div class="field"><label for="aCourse">Course <span class="req">*</span></label><select id="aCourse" name="courseId">${sortedCourses.map((c) => `<option value="${attr(c.id)}" ${c.id === a.courseId ? 'selected' : ''}>${esc(c.code)} — ${esc(c.title || '')}${c.type === 'lab' ? ' · lab' : ''}</option>`).join('')}</select></div>
+          <div class="field"><label for="aTeacher">Teacher <span class="req">*</span></label><select id="aTeacher" name="teacherId">${ds().teachers.map((t) => `<option value="${attr(t.id)}" ${t.id === a.teacherId ? 'selected' : ''}>${esc(t.name)} · ${esc(t.role)}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label>Sections <span class="req">*</span></label><div class="check-list-grid">${sortedSections.map((s) => `<label class="check-card"><input type="checkbox" name="sections" value="${attr(s.id)}" ${a.sectionIds.includes(s.id) ? 'checked' : ''} /><span class="check-card-copy"><b>${esc(s.label)}</b><small>${esc(s.program)} · ${num(s.strength)} students</small></span></label>`).join('')}</div><small>Select multiple sections for a shared class. The same course can be assigned again to a different teacher for other sections.</small></div>
+        <div class="field"><label for="aNotes">Notes</label><textarea id="aNotes" name="notes" placeholder="Optional note for the department…">${esc(a.notes || '')}</textarea></div>
+        <div id="assignmentValidation"></div>
+        <div class="form-error" id="formError"></div>
+        <div class="form-help">${icon('info')} This offering owns the teacher. The same course can be assigned to another section with a different teacher and a different time.</div>
+        <div class="form-help">${icon('info')} Lab courses are always one unbreakable 3-hour block in a lab room. Lecture and lab are separate courses; assign each one separately, optionally to the same teacher.</div>
+      </div>
+    </form>`,
+    submitLabel: editing ? 'Save changes' : copyFrom ? 'Create copy' : 'Add assignment',
+    onMount: (panel) => {
+      const courseSelect = panel.querySelector('#aCourse');
+      const teacherSelect = panel.querySelector('#aTeacher');
+      const notes = panel.querySelector('#aNotes');
+      const validate = () => {
+        const courseId = courseSelect.value;
+        const teacherId = teacherSelect.value;
+        const sectionIds = [...panel.querySelectorAll('input[name="sections"]:checked')].map((x) => x.value);
+        const course = ds().courses.find((c) => c.id === courseId);
+        const teacher = ds().teachers.find((t) => t.id === teacherId);
+        const issues = [];
+        if (!sectionIds.length) issues.push({ level: 'warn', text: 'Choose at least one section.' });
+        const duplicate = ds().assignments.find((x) => x.id !== (editing ? a.id : '__new__') && x.courseId === courseId && x.sectionIds.some((sid) => sectionIds.includes(sid)));
+        if (duplicate) issues.push({ level: 'error', text: `This course is already assigned to ${duplicate.sectionIds.filter((sid) => sectionIds.includes(sid)).map((sid) => ds().sections.find((s) => s.id === sid)?.label || sid).join(', ')}.` });
+        if (course && sectionIds.length) {
+          const candidates = roomCandidatesFor(ds(), course, sectionIds);
+          if (!candidates.length) issues.push({ level: 'error', text: `No ${course.requiredRoomType} room can seat ${Math.max(...sectionIds.map((sid) => ds().sections.find((s) => s.id === sid)?.strength || 0))} students with the required features.` });
+        }
+        if (course && teacher) {
+          const load = assignedHoursByTeacher().get(teacher.id) || 0;
+          const projected = load - (editing ? (ds().courses.find((c) => c.id === existing?.courseId)?.contactHours || 0) : 0) + course.contactHours;
+          if (projected > teacher.maxWeeklyHours) issues.push({ level: 'warn', text: `Teacher load becomes ${projected}h / ${teacher.maxWeeklyHours}h.` });
+        }
+        const box = panel.querySelector('#assignmentValidation');
+        box.innerHTML = issues.length
+          ? `<div class="alert ${issues.some((i) => i.level === 'error') ? 'is-warn' : 'is-info'}">${icon(issues.some((i) => i.level === 'error') ? 'warning-circle' : 'warning')}<div>${issues.map((i) => `<b>${esc(i.text)}</b>`).join('<br>')}</div></div>`
+          : `<div class="alert is-ok">${icon('check-circle')}<div><b>Assignment looks clear.</b><span>Room capacity, duplicate pair and teacher cap all pass.</span></div></div>`;
+        return { issues, courseId, teacherId, sectionIds, notes: notes.value };
+      };
+      courseSelect.addEventListener('change', validate);
+      teacherSelect.addEventListener('change', validate);
+      panel.querySelectorAll('input[name="sections"]').forEach((x) => x.addEventListener('change', validate));
+      validate();
+    },
+    onSubmit: async (data, form) => {
+      const courseId = String(data.get('courseId') || '');
+      const teacherId = String(data.get('teacherId') || '');
+      const sectionIds = data.getAll('sections').map(String);
+      if (!courseId || !teacherId || !sectionIds.length) { showFormError('Choose a course, a teacher and at least one section.'); return; }
+      const duplicate = ds().assignments.find((x) => x.id !== (editing ? a.id : '__new__') && x.courseId === courseId && x.sectionIds.some((sid) => sectionIds.includes(sid)));
+      if (duplicate) { showFormError('This course is already assigned to one of the selected sections.'); return; }
+      const course = ds().courses.find((c) => c.id === courseId);
+      if (!roomCandidatesFor(ds(), course, sectionIds).length) { showFormError('No eligible room can seat this section with the required room features.'); return; }
+      const assignment = {
+        ...(existing || {}),
+        id: editing ? existing.id : `A-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+        courseId, teacherId, sectionIds: [...new Set(sectionIds)],
+        kind: course?.type || 'lecture', blockPattern: [], shared: sectionIds.length > 1,
+        notes: String(data.get('notes') || '').trim(),
+      };
+      upsertAssignment(assignment);
+      closeOverlay();
+      toast(editing ? 'Assignment updated' : copyFrom ? 'Assignment duplicated' : 'Assignment added', 'success', `${course?.code || courseId} · ${sectionIds.length} section${sectionIds.length === 1 ? '' : 's'}`);
+      render();
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Generate / API / repair                                             */
+/* ------------------------------------------------------------------ */
+async function runGenerate() {
+  if (ui.generate.running) return;
+  const v = validation();
+  if (v.errors.length) {
+    toast('Fix the blocking dataset issues first', 'error', v.errors[0].message);
+    go('assignments');
+    return;
+  }
+  ui.generate.running = true;
+  ui.generate.log = [{ at: new Date().toISOString(), text: 'Compiled dataset into a solve request.' }];
+  render();
+  await new Promise((r) => setTimeout(r, 80));
+
+  try {
+    let schedule;
+    if (state.settings.mode === 'api' && state.settings.endpoint) {
+      try {
+        schedule = await callSolverApi();
+        ui.generate.log.push({ at: new Date().toISOString(), text: `Solver API responded with ${schedule.sessions?.length || 0} sessions.` });
+      } catch (err) {
+        ui.generate.log.push({ at: new Date().toISOString(), text: `API failed: ${err.message}` });
+        if (!state.settings.fallbackMock) throw err;
+        toast('Solver API unavailable — generated with local preview', 'info', err.message);
+        schedule = generateLocal();
+        ui.generate.log.push({ at: new Date().toISOString(), text: 'Fell back to the local preview scheduler.' });
+      }
+    } else {
+      schedule = generateLocal();
+      ui.generate.log.push({ at: new Date().toISOString(), text: `Local preview placed ${schedule.sessions.length} sessions in ${schedule.solver.elapsedMs || 0} ms.` });
+    }
+    setSchedule(schedule);
+    ui.generate.result = schedule;
+    ui.generate.source = schedule.source;
+    const conflicts = (schedule.violations || []).length;
+    const unplaced = (schedule.unassigned || []).length;
+    if (conflicts) toast(`${conflicts} hard-constraint findings`, 'error', 'Open the timetable and use repair to resolve them.');
+    else if (unplaced) toast(`${unplaced} sessions could not be placed`, 'error', 'Relax the day policy or repair the affected assignments.');
+    else toast('Timetable generated', 'success', `${schedule.sessions.length} sessions · ${schedule.stats?.gaps ?? 0} idle gaps`);
+  } catch (err) {
+    console.error(err);
+    toast('Generation failed', 'error', err.message || 'Unknown error');
+    ui.generate.log.push({ at: new Date().toISOString(), text: `Generation failed: ${err.message}` });
+  } finally {
+    ui.generate.running = false;
+    render();
+  }
+}
+
+function generateLocal() {
+  const result = generateSchedule(ds(), {
+    ...ds().constraints,
+    seed: Number(state.settings.seed) || 42,
+    restarts: 8,
+    maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
+    minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
+    maxDailyHours: Number(ds().constraints.maxDailyHours) || 7,
+    maxTeacherDailyHours: Number(ds().constraints.maxTeacherDailyHours) || 5,
+    gapTarget: Number.isFinite(Number(ds().constraints.gapTarget)) ? Number(ds().constraints.gapTarget) : 1,
+    protectLunch: Boolean(ds().constraints.protectLunch),
+  });
+  return {
+    schema: 'orarium.schedule.v1',
+    generatedAt: result.generatedAt,
+    source: 'mock',
+    solver: { mode: 'mock', seed: Number(state.settings.seed) || 42, elapsedMs: result.elapsedMs },
+    stats: result.stats,
+    unassigned: result.unassigned,
+    violations: result.violations,
+    sessions: result.sessions,
+  };
+}
+
+async function callSolverApi() {
+  const request = compileSolveRequest(ds(), state.settings);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), (Number(state.settings.timeLimitSec) || 30) * 1000 + 5000);
+  try {
+    const res = await fetch(state.settings.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(state.settings.token ? { Authorization: `Bearer ${state.settings.token}` } : {}) },
+      body: JSON.stringify(request),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+    const data = await res.json();
+    return normalizeScheduleResponse(data, ds(), 'api');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function openRepair() {
+  if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
+  const teachers = ds().teachers;
+  const rooms = ds().rooms;
+  let type = ui.timetable.mode === 'room' ? 'room' : 'teacher';
+  let slots = new Set();
+  const preferred = { teacher: ui.timetable.entity.teacher, room: ui.timetable.entity.room };
+  const optionsFor = (next) => (next === 'teacher' ? teachers : rooms)
+    .map((x) => `<option value="${attr(x.id)}" ${x.id === preferred[next] ? 'selected' : ''}>${esc(x.name)}</option>`)
+    .join('');
+  openModal({
+    title: 'Re-schedule / repair',
+    kicker: 'Disruption',
+    wide: false,
+    body: `<div class="form">
+      <p class="modal-copy">Keep the current week and move only the sessions touched by a sudden closure or unavailability.</p>
+      <div class="field"><label>Disruption type</label><div class="seg" role="group"><button type="button" class="${type === 'teacher' ? 'is-active' : ''}" data-repair-type="teacher">Teacher unavailable</button><button type="button" class="${type === 'room' ? 'is-active' : ''}" data-repair-type="room">Room closed</button></div></div>
+      <div class="field"><label for="repairEntity">Entity</label><select id="repairEntity">${optionsFor(type)}</select></div>
+      <div class="field-grid"><div class="field"><label for="repairDay">Day</label><select id="repairDay">${ds().timeGrid.days.map((d) => `<option value="${attr(d)}">${esc(d)}</option>`).join('')}</select></div><div class="field"><div class="config-label" style="margin-bottom:5px"><label for="repairSlots">Affected slots</label><button type="button" class="link-btn" data-repair-all>All day</button></div><div class="day-chips" id="repairSlots">${ds().timeGrid.slots.map((s) => `<button type="button" class="day-chip" data-repair-slot="${slotId(s)}">${esc(s.start.slice(0, 5))}</button>`).join('')}</div></div></div>
+      <div class="field"><label for="repairReason">Reason</label><input id="repairReason" placeholder="e.g. medical leave / lab maintenance" /></div>
+      <div class="alert is-info">${icon('info')}<div><b>Only affected sessions move.</b><span>Other placements stay fixed. The window is also added to the teacher or room record.</span></div></div>
+      <div class="form-error" id="formError"></div>
+    </div>`,
+    footer: `<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-run-repair>${icon('wrench')} Repair schedule</button>`,
+    onMount: (panel) => {
+      const entity = panel.querySelector('#repairEntity');
+      const setType = (next) => {
+        type = next;
+        panel.querySelectorAll('[data-repair-type]').forEach((b) => b.classList.toggle('is-active', b.dataset.repairType === type));
+        entity.innerHTML = optionsFor(type);
+      };
+      panel.querySelectorAll('[data-repair-type]').forEach((b) => b.addEventListener('click', () => setType(b.dataset.repairType)));
+      panel.querySelectorAll('[data-repair-slot]').forEach((b) => b.addEventListener('click', () => {
+        const slot = Number(b.dataset.repairSlot);
+        if (slots.has(slot)) slots.delete(slot); else slots.add(slot);
+        b.classList.toggle('is-on', slots.has(slot));
+      }));
+      panel.querySelector('[data-repair-all]')?.addEventListener('click', () => {
+        ds().timeGrid.slots.forEach((s) => slots.add(slotId(s)));
+        panel.querySelectorAll('[data-repair-slot]').forEach((b) => { b.classList.add('is-on'); });
+      });
+      panel.querySelector('[data-run-repair]')?.addEventListener('click', () => {
+        if (!slots.size) { const err = panel.querySelector('#formError'); err.textContent = 'Select at least one affected slot.'; err.classList.add('is-visible'); return; }
+        const day = panel.querySelector('#repairDay').value;
+        const reason = panel.querySelector('#repairReason').value;
+        const disruption = { type, id: entity.value, day, slots: [...slots].sort((a, b) => a - b), reason };
+        // Keep the disruption in the entity record so a later regeneration
+        // respects it, not just this one repair pass.
+        const target = type === 'teacher'
+          ? ds().teachers.find((t) => t.id === disruption.id)
+          : ds().rooms.find((r) => r.id === disruption.id);
+        if (target) {
+          const keyName = type === 'teacher' ? 'hardUnavailable' : 'unavailable';
+          const list = target[keyName] || [];
+          const existing = list.find((w) => w.day === day);
+          if (existing) existing.slots = [...new Set([...existing.slots, ...disruption.slots])].sort((a, b) => a - b);
+          else list.push({ day, slots: [...disruption.slots], reason });
+          target[keyName] = list;
+          persist();
+        }
+        let result = repairSchedule(ds(), state.schedule, disruption, {
+          seed: Number(state.settings.seed) || 42,
+          maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
+          minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
+          maxDailyHours: Number(ds().constraints.maxDailyHours) || 7,
+          maxTeacherDailyHours: Number(ds().constraints.maxTeacherDailyHours) || 5,
+          gapTarget: Number.isFinite(Number(ds().constraints.gapTarget)) ? Number(ds().constraints.gapTarget) : 1,
+          protectLunch: Boolean(ds().constraints.protectLunch),
+        });
+        let schedule = {
+          schema: 'orarium.schedule.v1', generatedAt: result.generatedAt, source: 'repair',
+          solver: { mode: 'repair', disruption }, stats: result.stats,
+          unassigned: result.unassigned, violations: result.violations, sessions: result.sessions,
+        };
+        let usedFullResolve = false;
+        let changedCount = result.moved.length;
+        // A local repair can fail when the remaining day has no room left.
+        // If the disruption is still feasible, re-solve the whole week rather
+        // than leaving a session unplaced. This is the only path that may move
+        // unaffected sessions, and the toast says so.
+        if (result.unassigned.length) {
+          const full = generateSchedule(ds(), {
+            ...ds().constraints,
+            seed: Number(state.settings.seed) || 42,
+            restarts: 10,
+            maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
+            minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
+            maxDailyHours: Number(ds().constraints.maxDailyHours) || 7,
+            maxTeacherDailyHours: Number(ds().constraints.maxTeacherDailyHours) || 5,
+            gapTarget: Number.isFinite(Number(ds().constraints.gapTarget)) ? Number(ds().constraints.gapTarget) : 1,
+            protectLunch: Boolean(ds().constraints.protectLunch),
+          });
+          if (full.unassigned.length === 0 && full.violations.length === 0) {
+            const previous = new Map((state.schedule?.sessions || []).map((s) => [s.id, s]));
+            changedCount = full.sessions.filter((s) => {
+              const before = previous.get(s.id);
+              return !before || before.day !== s.day || before.startSlot !== s.startSlot || before.roomId !== s.roomId;
+            }).length;
+            schedule = {
+              schema: 'orarium.schedule.v1', generatedAt: full.generatedAt, source: 'repair',
+              solver: { mode: 'repair', disruption, fallback: 'full-resolve' }, stats: full.stats,
+              unassigned: full.unassigned, violations: full.violations, sessions: full.sessions,
+            };
+            usedFullResolve = true;
+          }
+        }
+        setSchedule(schedule);
+        ui.generate.result = schedule;
+        closeOverlay();
+        const unplaced = schedule.unassigned?.length || 0;
+        const changedLabel = `${changedCount} ${changedCount === 1 ? 'session' : 'sessions'} changed`;
+        toast(
+          unplaced ? 'Repair could not place every session' : usedFullResolve ? 'Repair required a full re-solve' : 'Repair complete',
+          unplaced ? 'error' : usedFullResolve ? 'info' : 'success',
+          unplaced ? `${unplaced} unplaced · try a smaller window or relax the day policy` : `${changedLabel} · ${unplaced} unplaced`,
+        );
+        go('timetable');
+      });
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Quick JSON import                                                   */
+/* ------------------------------------------------------------------ */
+function openQuickImport() {
+  let preview = null;
+  let rawText = ui.import.raw || '';
+  let kind = ui.import.kind || 'auto';
+  let mode = ui.import.mode || 'merge';
+  openModal({
+    title: 'Quick JSON import',
+    kicker: 'Bulk data',
+    wide: true,
+    body: `<div class="form">
+      <p class="modal-copy">Paste a complete dataset, or a single entity array. Full datasets can merge by ID or replace the studio.</p>
+      <div class="import-area">
+        <textarea class="json-input" id="importText" placeholder='Paste JSON here — e.g. { "teachers": [ … ] } or a full dataset.'>${esc(rawText)}</textarea>
+        <div class="import-drop"><span>${icon('upload-simple')} Or choose a .json file</span><label for="importFile">Browse file<input id="importFile" type="file" accept=".json,application/json" hidden /></label></div>
+        <div class="field-grid three">
+          <div class="field"><label for="importKind">Import as</label><select id="importKind">${['auto', 'full', 'teachers', 'rooms', 'courses', 'sections', 'assignments'].map((k) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${k === 'auto' ? 'Auto-detect' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></div>
+          <div class="field"><label for="importMode">Mode</label><select id="importMode"><option value="merge" ${mode === 'merge' ? 'selected' : ''}>Merge by ID</option><option value="replace" ${mode === 'replace' ? 'selected' : ''}>Replace dataset</option></select></div>
+          <div class="field"><label>&nbsp;</label><button class="btn btn-ghost" type="button" id="loadExample">Load example</button></div>
+        </div>
+      </div>
+      <div id="importPreview"></div>
+      <details class="import-schema"><summary>Expected shapes</summary><pre>${esc(JSON.stringify(examplePayload('full'), null, 2).slice(0, 1800))}…</pre></details>
+    </div>`,
+    footer: `<button class="btn btn-ghost" type="button" id="downloadSchema">${icon('download-simple')} Schema</button><span style="flex:1"></span><button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-ghost" type="button" id="validateImport">${icon('check')} Validate</button><button class="btn btn-primary" type="button" id="applyImport">${icon('upload-simple')} Import</button>`,
+    onMount: (panel) => {
+      const text = panel.querySelector('#importText');
+      const previewBox = panel.querySelector('#importPreview');
+      const error = (message) => {
+        previewBox.innerHTML = `<div class="alert is-warn">${icon('warning-circle')}<div><b>Could not read this JSON.</b><span>${esc(message)}</span></div></div>`;
+      };
+      const parse = () => {
+        try { return JSON.parse(text.value); } catch (e) { error(e.message); return null; }
+      };
+      const getPreview = (data) => {
+        const selected = panel.querySelector('#importKind').value;
+        const detected = selected === 'auto' ? detectImportKind(data) : selected;
+        if (detected === 'full') {
+          const dsPreview = normalizeDataset(data);
+          const v = validateDataset(dsPreview);
+          return { detected, counts: { teachers: dsPreview.teachers.length, rooms: dsPreview.rooms.length, courses: dsPreview.courses.length, sections: dsPreview.sections.length, assignments: dsPreview.assignments.length }, errors: v.errors.slice(0, 5), warnings: v.warnings.slice(0, 3) };
+        }
+        let list = data;
+        if (!Array.isArray(list)) {
+          const key = { teachers: 'teachers', rooms: 'rooms', courses: 'courses', sections: 'sections', assignments: 'assignments' }[detected];
+          list = key ? data[key] : null;
+          if (!Array.isArray(list) && detected === 'rooms') list = data.labs;
+        }
+        if (!Array.isArray(list)) throw new Error(`Expected an array for ${detected}.`);
+        const normalizers = { teachers: normalizeTeacher, rooms: normalizeRoom, courses: normalizeCourse, sections: normalizeSection, assignments: (x) => x };
+        return { detected, counts: { [detected]: list.length }, errors: [], warnings: [], sample: list.slice(0, 4).map((x) => normalizers[detected]?.(x) || x) };
+      };
+      const renderPreview = (data) => {
+        try {
+          preview = getPreview(data);
+          const countText = Object.entries(preview.counts).filter(([, n]) => n).map(([k, n]) => {
+            const singular = k.endsWith('s') ? k.slice(0, -1) : k;
+            return `${n} ${n === 1 ? singular : k}`;
+          }).join(' · ');
+          previewBox.innerHTML = `<div class="import-preview"><b>${preview.detected === 'full' ? 'Full dataset' : preview.detected[0].toUpperCase() + preview.detected.slice(1)} detected</b><div class="meta-line" style="margin-top:4px">${esc(countText || 'No entities found')}</div>
+            ${preview.errors.length ? `<ul>${preview.errors.map((e) => `<li><i class="ph ph-warning-circle"></i><span>${esc(e.message)}${e.detail ? ` · ${esc(e.detail)}` : ''}</span></li>`).join('')}</ul>` : `<ul><li class="is-ok"><i class="ph ph-check-circle"></i><span>Shape looks valid.</span></li></ul>`}
+            ${preview.warnings.length ? `<ul>${preview.warnings.slice(0, 3).map((w) => `<li><i class="ph ph-warning"></i><span>${esc(w.message)} · ${esc(w.detail)}</span></li>`).join('')}</ul>` : ''}
+          </div>`;
+        } catch (e) { error(e.message); preview = null; }
+      };
+      text.addEventListener('input', () => { ui.import.raw = text.value; });
+      panel.querySelector('#importFile').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const content = await file.text();
+        text.value = content;
+        ui.import.raw = content;
+        const data = parse();
+        if (data) renderPreview(data);
+      });
+      panel.querySelector('#validateImport').addEventListener('click', () => { const data = parse(); if (data) renderPreview(data); });
+      panel.querySelector('#loadExample').addEventListener('click', () => {
+        const sample = examplePayload('full');
+        text.value = JSON.stringify(sample, null, 2);
+        ui.import.raw = text.value;
+        renderPreview(sample);
+      });
+      panel.querySelector('#downloadSchema').addEventListener('click', () => downloadFile('orarium-schema-example.json', JSON.stringify(examplePayload('full'), null, 2)));
+      panel.querySelector('#applyImport').addEventListener('click', () => {
+        const data = parse();
+        if (!data) return;
+        const result = importJSON(data, panel.querySelector('#importKind').value, panel.querySelector('#importMode').value);
+        if (!result.ok) {
+          previewBox.innerHTML = `<div class="alert is-warn">${icon('warning-circle')}<div><b>Import stopped.</b><span>${esc(result.errors.join(' '))}</span></div></div>`;
+          return;
+        }
+        closeOverlay();
+        ui.import.raw = text.value;
+        if (!state.schedule) { ui.generate.result = null; ui.generate.log = []; }
+        toast('JSON imported', 'success', Object.entries(result.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(' · ') || 'Dataset updated');
+        render();
+      });
+      if (rawText) renderPreview(parse() || {});
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings / term menu                                                */
+/* ------------------------------------------------------------------ */
+function openSettings() {
+  const c = ds().constraints;
+  openModal({
+    title: 'Solver settings',
+    kicker: 'Configuration',
+    wide: true,
+    body: `<form id="settingsForm" class="form">
+      <div class="form-section">
+        <div class="field"><label>Mode</label><div class="seg" role="group"><button type="button" class="${state.settings.mode === 'mock' ? 'is-active' : ''}" data-settings-mode="mock">Local preview</button><button type="button" class="${state.settings.mode === 'api' ? 'is-active' : ''}" data-settings-mode="api">Solver API</button></div></div>
+        <div class="field"><label for="setEndpoint">Endpoint</label><input id="setEndpoint" name="endpoint" value="${attr(state.settings.endpoint)}" placeholder="/api/solve" /></div>
+        <div class="field"><label for="setToken">Bearer token (optional)</label><input id="setToken" name="token" type="password" value="${attr(state.settings.token)}" placeholder="Only stored in this browser" /></div>
+        <div class="field-grid"><div class="field"><label for="setTime">Time limit (s)</label><input id="setTime" name="timeLimitSec" type="number" min="5" max="300" value="${attr(state.settings.timeLimitSec)}" /></div><div class="field"><label for="setSeed">Seed</label><input id="setSeed" name="seed" type="number" value="${attr(state.settings.seed)}" /></div></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Fallback to local preview</b><span>When the API fails, generate in the browser instead.</span></div><button class="toggle ${state.settings.fallbackMock ? 'is-on' : ''}" type="button" data-settings-toggle="fallbackMock" aria-pressed="${state.settings.fallbackMock}"></button></div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-head"><div><h3>Default constraints</h3><p>Applied to new solves and the local preview.</p></div></div>
+        <div class="field-grid three">
+          <div class="field"><label for="setMaxDays">Max days / section</label><input id="setMaxDays" name="maxDaysPerSection" type="number" min="1" max="5" value="${attr(c.maxDaysPerSection)}" /></div>
+          <div class="field"><label for="setMinDays">Min days / section</label><input id="setMinDays" name="minDaysPerSection" type="number" min="1" max="5" value="${attr(c.minDaysPerSection)}" /></div>
+          <div class="field"><label for="setMaxDaily">Max section hours/day</label><input id="setMaxDaily" name="maxDailyHours" type="number" min="3" max="9" value="${attr(c.maxDailyHours)}" /></div>
+          <div class="field"><label for="setTeacherDaily">Max teacher hours/day</label><input id="setTeacherDaily" name="maxTeacherDailyHours" type="number" min="1" max="9" value="${attr(c.maxTeacherDailyHours)}" /></div>
+          <div class="field"><label for="setGap">Gap target (slots)</label><input id="setGap" name="gapTarget" type="number" min="0" max="4" value="${attr(c.gapTarget)}" /></div>
+          <div class="field"><label>Lunch preference</label><div class="toggle-row" style="padding:0"><div class="toggle-copy"><span>Penalise 12:30–13:25</span></div><button class="toggle ${c.protectLunch ? 'is-on' : ''}" type="button" data-settings-toggle="protectLunch" aria-pressed="${c.protectLunch}"></button></div></div>
+        </div>
+      </div>
+      <div class="form-error" id="formError"></div>
+    </form>`,
+    footer: `<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" type="submit" form="settingsForm">Save settings</button>`,
+    onMount: (panel) => {
+      let mode = state.settings.mode;
+      let fallbackMock = state.settings.fallbackMock;
+      let protectLunch = Boolean(c.protectLunch);
+      panel.querySelectorAll('[data-settings-mode]').forEach((b) => b.addEventListener('click', () => {
+        mode = b.dataset.settingsMode;
+        panel.querySelectorAll('[data-settings-mode]').forEach((x) => x.classList.toggle('is-active', x === b));
+      }));
+      panel.querySelector('[data-settings-toggle="fallbackMock"]')?.addEventListener('click', (e) => {
+        fallbackMock = !fallbackMock;
+        e.currentTarget.classList.toggle('is-on', fallbackMock);
+        e.currentTarget.setAttribute('aria-pressed', String(fallbackMock));
+      });
+      panel.querySelector('[data-settings-toggle="protectLunch"]')?.addEventListener('click', (e) => {
+        protectLunch = !protectLunch;
+        e.currentTarget.classList.toggle('is-on', protectLunch);
+        e.currentTarget.setAttribute('aria-pressed', String(protectLunch));
+      });
+      panel.querySelector('#settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        updateSettings({ mode, fallbackMock, endpoint: String(data.get('endpoint') || '').trim(), token: String(data.get('token') || ''), timeLimitSec: Number(data.get('timeLimitSec')) || 30, seed: Number(data.get('seed')) || 42 });
+        updateConstraints({ maxDaysPerSection: Number(data.get('maxDaysPerSection')) || 4, minDaysPerSection: Number(data.get('minDaysPerSection')) || 4, maxDailyHours: Number(data.get('maxDailyHours')) || 7, maxTeacherDailyHours: Number(data.get('maxTeacherDailyHours')) || 5, gapTarget: Number(data.get('gapTarget')) || 0, protectLunch });
+        closeOverlay();
+        toast('Settings saved', 'success');
+        render();
+      });
+    },
+  });
+}
+
+function openTermMenu() {
+  const v = validation();
+  openModal({
+    title: 'Studio & dataset',
+    kicker: 'Term',
+    body: `<div class="form">
+      <div class="panel-list">
+        <div class="panel-list-row"><div><b>${esc(ds().meta.name || 'Untitled dataset')}</b><small>${esc(ds().meta.term || 'No term')} · ${esc(ds().meta.institution || 'No institution')}</small></div><span class="chip is-cobalt">${v.readiness}% ready</span></div>
+        <div class="panel-list-row"><div><b>${ds().sections.length} sections · ${ds().teachers.length} teachers</b><small>${ds().assignments.length} assignments · ${ds().rooms.length} rooms</small></div><span class="mono muted" style="font-size:8px">local</span></div>
+        <div class="panel-list-row"><div><b>Schedule</b><small>${state.schedule ? `${state.schedule.sessions.length} blocks · ${sourceLabel(state.schedule.source)}` : 'Not generated yet'}</small></div>${state.schedule ? `<span class="status-chip ${isScheduleStale() ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${isScheduleStale() ? 'stale' : 'current'}</span>` : ''}</div>
+      </div>
+      <div class="inline-actions" style="margin-top:6px">
+        <button class="btn btn-ghost btn-sm" type="button" data-action="export-json">${icon('download-simple')} Export full studio</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="open-quick-import">${icon('upload-simple')} Import JSON</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="open-settings">${icon('gear')} Solver settings</button>
+      </div>
+      <div class="alert is-warn">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
+      <button class="btn btn-danger btn-sm" type="button" data-action="reset-demo">${icon('arrow-counter-clockwise')} Reset to demo seed</button>
+    </div>`,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions / filters                                                   */
+/* ------------------------------------------------------------------ */
+function handleAction(event) {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+  if (el.tagName === 'BUTTON') event.preventDefault();
+  switch (action) {
+    case 'open-route': go(el.dataset.route); break;
+    case 'open-generate': go('generate'); break;
+    case 'open-timetable': go('timetable'); break;
+    case 'open-quick-import': openQuickImport(); break;
+    case 'open-settings': openSettings(); break;
+    case 'add-teacher': openTeacherDrawer(); break;
+    case 'edit-teacher': openTeacherDrawer(id); break;
+    case 'delete-teacher': confirmDelete('teacher', id, 'teachers'); break;
+    case 'add-room': openRoomDrawer(); break;
+    case 'edit-room': openRoomDrawer(id); break;
+    case 'delete-room': confirmDelete('room', id, 'rooms'); break;
+    case 'add-course': openCourseDrawer(); break;
+    case 'edit-course': openCourseDrawer(id); break;
+    case 'delete-course': confirmDelete('course', id, 'courses'); break;
+    case 'add-section': openSectionDrawer(); break;
+    case 'edit-section': openSectionDrawer(id); break;
+    case 'delete-section': confirmDelete('section', id, 'sections'); break;
+    case 'add-assignment': openAssignmentDrawer(); break;
+    case 'edit-assignment': openAssignmentDrawer(id); break;
+    case 'duplicate-assignment': openAssignmentDrawer(null, id); break;
+    case 'delete-assignment': confirmDelete('assignment', id, 'assignments'); break;
+    case 'solver-mode': updateSettings({ mode: el.dataset.mode }); render(); break;
+    case 'toggle-lunch': updateConstraints({ protectLunch: !ds().constraints.protectLunch }); render(); break;
+    case 'toggle-fallback': updateSettings({ fallbackMock: !state.settings.fallbackMock }); render(); break;
+    case 'run-generate': runGenerate(); break;
+    case 'sort-table': {
+      const view = el.dataset.view;
+      const key = el.dataset.key;
+      const current = ui.sort[view];
+      if (!current) break;
+      current.dir = current.key === key ? -current.dir : 1;
+      current.key = key;
+      render();
+      break;
+    }
+    case 'tt-day': ui.timetable.day = el.dataset.day; render(); break;
+    case 'payload-tab': ui.generate.payloadTab = el.dataset.tab; render(); break;
+    case 'copy-payload': copyPayload(); break;
+    case 'download-payload': downloadPayload(); break;
+    case 'timetable-mode': ui.timetable.mode = el.dataset.mode; render(); break;
+    case 'repair': openRepair(); break;
+    case 'export-json': exportStudioJSON(); break;
+    case 'export-csv': exportStudioCSV(); break;
+    case 'print': window.print(); break;
+    case 'reset-demo': resetDemo(); break;
+    default: break;
+  }
+}
+
+async function confirmDelete(kind, id, listKey) {
+  const item = ds()[listKey].find((x) => x.id === id);
+  if (!item) return;
+  const label = item.name || item.label || item.code || id;
+  const extra = kind === 'teacher' || kind === 'course' ? 'This also removes its assignments.' : kind === 'section' ? 'Assignments that only use this section are removed.' : '';
+  const ok = await confirmDialog({ title: `Delete ${kind}?`, message: `“${label}” will be removed from the studio.`, detail: extra, confirmLabel: `Delete ${kind}` });
+  if (!ok) return;
+  deleteEntity({ teacher: 'teachers', room: 'rooms', course: 'courses', section: 'sections', assignment: 'assignments' }[kind], id);
+  toast(`${kind[0].toUpperCase() + kind.slice(1)} deleted`, 'success', label);
+  render();
+}
+
+function handleFilterInput(event) {
+  const el = event.target.closest('[data-filter]');
+  if (!el) return;
+  const [group, key] = el.dataset.filter.split('.');
+  ui[group][key] = el.value;
+  ui.focusKey = el.dataset.filter;
+  ui.focusCaret = el.selectionStart;
+  clearTimeout(ui.filterTimer);
+  ui.filterTimer = setTimeout(() => render(), 180);
+}
+
+function handleChange(event) {
+  const filter = event.target.closest('[data-filter]');
+  if (filter) {
+    const [group, key] = filter.dataset.filter.split('.');
+    ui[group][key] = filter.value;
+    render();
+    return;
+  }
+  const tt = event.target.closest('[data-tt-entity]');
+  if (tt) { ui.timetable.entity[ui.timetable.mode] = tt.value; render(); return; }
+  const setting = event.target.closest('[data-setting]');
+  if (setting) { updateSettings({ [setting.dataset.setting]: setting.type === 'number' ? Number(setting.value) : setting.value }); return; }
+  const constraint = event.target.closest('[data-constraint]');
+  if (constraint) { updateConstraints({ [constraint.dataset.constraint]: Number(constraint.value) }); return; }
+}
+
+function copyPayload() {
+  const payload = ui.generate.payloadTab === 'engine' ? compileEngineProblem(ds()) : compileSolveRequest(ds(), state.settings);
+  copyText(JSON.stringify(payload, null, 2)).then((ok) => toast(ok ? 'Payload copied' : 'Could not copy', ok ? 'success' : 'error'));
+}
+
+function downloadPayload() {
+  const payload = ui.generate.payloadTab === 'engine' ? compileEngineProblem(ds()) : compileSolveRequest(ds(), state.settings);
+  downloadFile(`orarium-${ui.generate.payloadTab}-${Date.now()}.json`, JSON.stringify(payload, null, 2));
+  toast('Payload downloaded', 'success');
+}
+
+function exportStudioJSON() {
+  const payload = {
+    schema: 'orarium.export.v1',
+    exportedAt: new Date().toISOString(),
+    dataset: ds(),
+    schedule: state.schedule,
+    settings: { ...state.settings, token: '' },
+  };
+  downloadFile(`orarium-studio-${(ds().meta.term || 'term').toLowerCase().replace(/\s+/g, '-')}.json`, JSON.stringify(payload, null, 2));
+  toast('Studio exported', 'success', `${ds().assignments.length} assignments`);
+}
+
+function exportStudioCSV() {
+  if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
+  downloadFile('orarium-timetable.csv', exportCSV(ds(), state.schedule), 'text/csv');
+  toast('CSV exported', 'success');
+}
+
+async function resetDemo() {
+  const ok = await confirmDialog({ title: 'Reset to demo seed?', message: 'All local edits and the current timetable will be replaced by the Fall 2026 seed.', confirmLabel: 'Reset studio', kind: 'danger' });
+  if (!ok) return;
+  await resetState();
+  ui.generate.result = null;
+  ui.generate.log = [];
+  ui.import.raw = '';
+  toast('Studio reset', 'success', 'Fall 2026 seed loaded');
+  go('overview');
+  render();
+}
+
+/* ------------------------------------------------------------------ */
+boot();

@@ -94,12 +94,19 @@ class EngineContext:
         self.max_daily = int(self.rules.get("max_daily_hours", 5))
         self.gap_target = max(0, int(self.rules.get("gap_target_slots", 1)))
         self.hard_gap_cap = bool(self.rules.get("hard_gap_cap", False))
+        configured_last = self.rules.get("last_slot_id")
+        self.last_slot_id = (int(configured_last) if configured_last is not None
+                             else max(self.slot_ids, default=8))
 
         self.rooms = {r.room_id: r for r in problem.rooms if r.active}
         self.teachers = {t.teacher_id: t for t in problem.teachers}
         self.sections = {s.section_id: s for s in problem.sections}
         self.courses = problem.course_map
         self.offering_map = {o.offering_id: o for o in problem.offerings}
+        self.course_unavailable: dict[str, set[tuple[str, int]]] = {
+            c.course_id: {(w.day, s) for w in c.unavailable_slots for s in w.slots}
+            for c in problem.courses
+        }
 
         # Teacher hard-busy slots and VFM windows.
         self.teacher_busy: dict[tuple[str, str], set[int]] = defaultdict(set)
@@ -223,10 +230,8 @@ class EngineContext:
 
         out: list[Placement] = []
         offering = self.offering_map.get(block.offering_id)
-        course = self.courses[offering.course_id] if offering is not None else None
-        unavailable_slots = {
-            (w.day, s) for w in (course.unavailable_slots if course else []) for s in w.slots
-        }
+        unavailable_slots = (self.course_unavailable.get(offering.course_id, set())
+                             if offering is not None else set())
         slot8_allowed = bool(self.rules.get("slot8_theory_allowed", True))
         for day in self.days:
             if day not in allowed_days:
@@ -239,7 +244,7 @@ class EngineContext:
                     continue
                 if any((day, s) in unavailable_slots for s in slots):
                     continue
-                if block.course_type == "theory" and not slot8_allowed and 8 in slots:
+                if block.course_type == "theory" and not slot8_allowed and self.last_slot_id in slots:
                     continue
                 if not self._teacher_ok(block.teacher_id, day, slots):
                     continue
@@ -309,7 +314,7 @@ class EngineContext:
         room_fit = 0.0
         if place.room_id is not None:
             room_fit = (self.rooms[place.room_id].capacity - block.student_count) * 0.2
-        slot8 = 1 if (8 in place.slots and block.course_type == "theory") else 0
+        slot8 = 1 if (self.last_slot_id in place.slots and block.course_type == "theory") else 0
         section_day = sum(occ["section_day"].get((sid, place.day), 0) for sid in block.section_ids)
         teacher_day = occ["teacher_day"].get((block.teacher_id, place.day), 0)
         day_load = occ["day"].get(place.day, 0)
@@ -376,17 +381,36 @@ class EngineContext:
             if i == len(blocks):
                 return True
             block = blocks[i]
-            candidates = []
+            fresh: list[tuple] = []
+            fallback: list[tuple] = []
             for place in self.domains[block.key]:
+                entry = (self._score(block, place, occ, rng), place,
+                         conflicts_of(block, place))
                 if block.pattern_len > 1 and place.day in used_days:
-                    continue
-                candidates.append((self._score(block, place, occ, rng), place,
-                                   conflicts_of(block, place)))
+                    fallback.append(entry)
+                else:
+                    fresh.append(entry)
+            # Prefer a different day; only fall back to a used day when no
+            # unused-day placement exists. A later split-day violation can be
+            # repaired by Tabu, whereas returning None kills the whole attempt.
+            candidates = fresh or fallback
             if not candidates:
                 return False
             candidates.sort(key=lambda x: x[0])
-            clean = [c for c in candidates if c[2] == 0]
-            for _, place, _ in (clean or candidates)[:top_k]:
+
+            # Keep at most two rooms per (day, start_slot) so backtracking
+            # explores different times instead of eight rooms at one time.
+            per_slot: dict[tuple[str, int], int] = defaultdict(int)
+            distinct: list[tuple] = []
+            for entry in candidates:
+                place = entry[1]
+                slot = (place.day, place.start_slot)
+                if per_slot[slot] >= 2:
+                    continue
+                per_slot[slot] += 1
+                distinct.append(entry)
+            clean = [c for c in distinct if c[2] == 0]
+            for _, place, _ in (clean or distinct)[:top_k]:
                 self._apply(block, place, occ)
                 chosen.append(place)
                 used_days.add(place.day) if block.pattern_len > 1 else None
@@ -517,6 +541,12 @@ class EngineContext:
             if any((place.day, s) in self.blocked for s in place.slots):
                 hard += 1
                 violations.append({"type": "BLOCKED_SLOT", "offering": block.offering_id})
+            offering = self.offering_map.get(block.offering_id)
+            course_unavailable = (self.course_unavailable.get(offering.course_id, set())
+                                  if offering is not None else set())
+            if any((place.day, s) in course_unavailable for s in place.slots):
+                hard += 1
+                violations.append({"type": "COURSE_UNAVAILABLE", "offering": block.offering_id})
             if not self._teacher_ok(block.teacher_id, place.day, place.slots):
                 hard += 1
                 violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id})
@@ -674,11 +704,10 @@ class EngineContext:
                 if isinstance(item, dict):
                     if item.get("day") == place.day and any(s in item.get("slots", []) for s in place.slots):
                         s3 += int(item.get("weight", 1))
-                elif isinstance(item, int):
-                    if item in place.slots:
-                        s3 += 1
-                elif place.day == prefs.get("avoid_day"):
+                elif isinstance(item, int) and item in place.slots:
                     s3 += 1
+            if prefs.get("avoid_day") and place.day == prefs.get("avoid_day"):
+                s3 += 1
             if place.day in (prefs.get("avoid_days") or []):
                 s3 += 1
 
@@ -700,7 +729,7 @@ class EngineContext:
 
         s7 = sum(
             1 for key, place in placements.items()
-            if self.block_map[key].course_type == "theory" and 8 in place.slots
+            if self.block_map[key].course_type == "theory" and self.last_slot_id in place.slots
         )
 
         s8 = 0
@@ -856,6 +885,7 @@ class EngineContext:
             "offering_rooms": defaultdict(set),
             "total_s14": 0,
             "hard_overlap": 0,
+            "course_unavailable": 0,
             "s3": 0,
             "s7": 0,
             "s11": 0,
@@ -945,6 +975,12 @@ class EngineContext:
         tid, day, slots = block.teacher_id, place.day, place.slots
         rid = place.room_id
 
+        offering = self.offering_map.get(key[0])
+        course_unavailable = (self.course_unavailable.get(offering.course_id, set())
+                              if offering is not None else set())
+        if any((day, s) in course_unavailable for s in slots):
+            st["course_unavailable"] += sign
+
         self._occ_update(st["teacher_occ"], (tid, day), slots, sign, st)
         if rid is not None:
             self._occ_update(st["room_occ"], (rid, day), slots, sign, st)
@@ -1010,14 +1046,13 @@ class EngineContext:
                 if isinstance(item, dict):
                     if item.get("day") == day and any(s in item.get("slots", []) for s in slots):
                         st["s3"] += sign * int(item.get("weight", 1))
-                elif isinstance(item, int):
-                    if item in slots:
-                        st["s3"] += sign
-                elif day == prefs.get("avoid_day"):
+                elif isinstance(item, int) and item in slots:
                     st["s3"] += sign
+            if prefs.get("avoid_day") and day == prefs.get("avoid_day"):
+                st["s3"] += sign
             if day in (prefs.get("avoid_days") or []):
                 st["s3"] += sign
-        if block.course_type == "theory" and 8 in slots:
+        if block.course_type == "theory" and self.last_slot_id in slots:
             st["s7"] += sign
         if rid is not None:
             room = self.rooms.get(rid)
@@ -1073,7 +1108,7 @@ class EngineContext:
     # --- PHASE 10 · def _score_state: engine stage marker ---
     def _score_state(self, st: dict, block_count: int) -> EvalResult:
         w = self.weights
-        hard = st["hard_overlap"]
+        hard = st["hard_overlap"] + st["course_unavailable"]
 
         expected = len(self.blocks)
         if block_count != expected:

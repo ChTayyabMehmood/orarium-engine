@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ORARIUM — Timetable Studio</title>
+  <meta name="description" content="Build, validate and generate a university timetable from teachers, rooms, courses and sections." />
+  <meta name="theme-color" content="#15140f" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315140f'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2.5' fill='%23f5f1e7'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2.5' fill='%23d8ff57'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2.5' fill='%23f5f1e7'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2.5' fill='%232f4bff'/%3E%3C/svg%3E" />
+  <link rel="preload" href="vendor/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="vendor/phosphor/style.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+  <div class="app" id="app">
+    <aside class="rail" id="rail" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="brand-copy">
+          <strong>ORARIUM</strong>
+          <small>Timetable studio</small>
+        </div>
+      </div>
+
+      <button class="term-switch" id="termSwitch" type="button" aria-label="Term and dataset">
+        <span class="term-dot"></span>
+        <span class="term-copy">
+          <b id="railTerm">Fall 2026</b>
+          <small id="railInstitution">Department of Computer Science</small>
+        </span>
+        <i class="ph ph-caret-down" aria-hidden="true"></i>
+      </button>
+
+      <nav class="rail-nav" aria-label="Sections">
+        <p class="rail-label">Workspace</p>
+        <a class="nav-item" href="#/overview" data-route="overview"><i class="ph ph-squares-four" aria-hidden="true"></i><span>Overview</span><small id="navOverviewBadge"></small></a>
+        <a class="nav-item" href="#/timetable" data-route="timetable"><i class="ph ph-calendar-dots" aria-hidden="true"></i><span>Timetable</span><small id="navTimetableBadge"></small></a>
+        <a class="nav-item" href="#/assignments" data-route="assignments"><i class="ph ph-tree-structure" aria-hidden="true"></i><span>Assignments</span><small id="navAssignmentBadge"></small></a>
+
+        <p class="rail-label">Entities</p>
+        <a class="nav-item" href="#/teachers" data-route="teachers"><i class="ph ph-users-three" aria-hidden="true"></i><span>Teachers</span><small id="navTeacherBadge"></small></a>
+        <a class="nav-item" href="#/rooms" data-route="rooms"><i class="ph ph-door-open" aria-hidden="true"></i><span>Rooms &amp; labs</span><small id="navRoomBadge"></small></a>
+        <a class="nav-item" href="#/courses" data-route="courses"><i class="ph ph-book-open-text" aria-hidden="true"></i><span>Courses</span><small id="navCourseBadge"></small></a>
+        <a class="nav-item" href="#/sections" data-route="sections"><i class="ph ph-stack" aria-hidden="true"></i><span>Sections</span><small id="navSectionBadge"></small></a>
+
+        <p class="rail-label">Solve</p>
+        <a class="nav-item" href="#/generate" data-route="generate"><i class="ph ph-magic-wand" aria-hidden="true"></i><span>Generate</span><small class="nav-pulse" aria-hidden="true"></small></a>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="readiness-card" id="railReadiness">
+          <div class="readiness-ring" id="railRing" style="--value:0"><span>0</span></div>
+          <div>
+            <b>Dataset readiness</b>
+            <small id="railReadinessText">Loading…</small>
+          </div>
+        </div>
+        <div class="rail-actions">
+          <button class="rail-link" type="button" id="quickImportRail"><i class="ph ph-upload-simple" aria-hidden="true"></i> Quick JSON</button>
+          <button class="rail-link" type="button" id="settingsRail"><i class="ph ph-gear" aria-hidden="true"></i> Solver settings</button>
+        </div>
+        <p class="rail-version">ORARIUM / <span id="railVersion">v1.0</span> <span class="rail-live"><i></i> local</span></p>
+      </div>
+    </aside>
+
+    <div class="shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu" id="mobileMenu" type="button" aria-label="Open navigation" aria-expanded="false"><i class="ph ph-list" aria-hidden="true"></i></button>
+          <div class="crumbs">
+            <a href="#/overview">Fall 2026</a>
+            <span>/</span>
+            <b id="crumbCurrent">Overview</b>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-quiet top-quick" type="button" id="quickImportTop"><i class="ph ph-upload-simple" aria-hidden="true"></i><span>Quick JSON</span></button>
+          <button class="btn btn-primary top-generate" type="button" id="generateTop" aria-label="Generate timetable"><i class="ph ph-magic-wand" aria-hidden="true"></i><span>Generate</span></button>
+          <button class="avatar" type="button" id="profileBtn" aria-label="Studio menu">OR</button>
+        </div>
+      </header>
+
+      <main id="view" class="view-root" tabindex="-1">
+        <div class="boot">
+          <div class="boot-mark"><span></span><span></span><span></span><span></span></div>
+          <p>Opening the studio…</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true"><div class="overlay-panel" id="overlayPanel"></div></div>
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script>
+    /* ES modules are blocked on file://, so this classic script must warn. */
+    if (location.protocol === 'file:') {
+      document.getElementById('view').innerHTML = [
+        '<div class="view-anim">',
+        '<header class="page-head"><div class="page-head-copy">',
+        '<p class="kicker">Local file detected</p>',
+        '<h1>The studio needs a local server</h1>',
+        '<p class="page-sub">Browsers block ES modules and JSON fetches from file:// URLs. Start the included launcher, then open the address it prints.</p>',
+        '</div></header>',
+        '<div class="alert is-warn"><i class="ph ph-warning-circle" aria-hidden="true"></i><div>',
+        '<b>Run this from the project folder:</b>',
+        '<span><code>python3 run_frontend.py</code> — then open <code>http://127.0.0.1:8000/frontend/</code>.</span>',
+        '</div></div></div>'
+      ].join('');
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

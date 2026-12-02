@@ -111,7 +111,7 @@ python -m orarium_engine.cli verify --problem bghs98.json --schedule bghs98_sche
 | ITC-2007 ToyExample | 13 | — | 0 | 180 | 16 s | 0 |
 | ITC-2007 comp01 | 106 | — | 0 | 7 740 | 60 s | 0 |
 | ITC-2007 comp13 | 230 | — | 0 | 18 916 | 90 s | 0 |
-| ITC-2007 comp05 | 149 | — | *construction failed* | — | — | 3-block courses with heavy curriculum overlap |
+| ITC-2007 comp05 | 149 | 28 | 8 | 44 249 | 120 s | 2 section overlaps + 6 split-day violations |
 
 The benchmark exposed a fairness-metric O(sections²) bottleneck; after caching
 per-section-day statistics, delta evaluation dropped from 5.6 ms to 0.8 ms on
@@ -154,6 +154,26 @@ python -m orarium_engine.cli export         --problem problem.json --schedule sc
 python -m orarium_engine.cli scenarios      --problem problem.json
 python -m orarium_engine.cli benchmark      --problem problem.json
 ```
+
+## Timetable Studio (web GUI)
+
+A self-contained HTML/CSS/JS frontend lives in [`frontend/`](frontend/) — copied from the
+CCP assignment workspace. It provides dataset editors, teacher/room/course/section views,
+assignment binding, a local preview scheduler, per-section/teacher/room grids, CSV/JSON
+export, and a **Repair** flow for teacher unavailability or room closure.
+
+```bash
+python3 run_frontend.py           # http://127.0.0.1:8000/frontend/
+node frontend/tests/engine.test.mjs   # 18 frontend checks
+```
+
+The studio emits a canonical solve payload; the Python engine remains the authoritative
+solver (`orarium_engine.cli solve`).
+
+## Datasets
+
+Anonymized, deterministic JSON datasets are in [`dataset/`](dataset/), including the
+105-course synthetic university instances used in the CCP assignment.
 
 ## Documentation
 

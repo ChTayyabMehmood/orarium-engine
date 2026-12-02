@@ -1,0 +1,4971 @@
+{
+  "metadata": {
+    "dataset_name": "Synthetic Undergraduate Timetable Dataset - Fall 2026",
+    "version": "1.0.0",
+    "generated_by": "generate_dataset.py (deterministic, seed=2026)",
+    "seed": 2026,
+    "scope": "Undergraduate programs BSCS, BSIT, BSAI; semesters 1-8",
+    "operating_window": "Mon-Fri 08:30-17:25 (45 weekly slots)",
+    "excludes": "MS/PhD evening courses after 17:30",
+    "source_blueprint": "LLM Synthetic Dataset Generation & Validation Blueprint.pdf",
+    "entity_counts": {
+      "time_grid_days": 5,
+      "slots_per_day": 9,
+      "rooms": 14,
+      "lecture_rooms": 9,
+      "labs": 5,
+      "teachers": 40,
+      "pfm": 30,
+      "vfm": 10,
+      "courses": 105,
+      "theory_courses": 74,
+      "lab_courses": 30,
+      "non_contact_courses": 1,
+      "sections": 18,
+      "offerings": 98,
+      "atomic_blocks": 166,
+      "weekly_contact_hours": 286
+    },
+    "dirty_data_test_cases": [
+      {
+        "code": "MISSING_TEACHER_PREFS",
+        "entity": "FAC_PFM_11",
+        "description": "Teacher preferences nulled to test sanitizer defaulting."
+      },
+      {
+        "code": "MISSING_TEACHER_PREFS",
+        "entity": "FAC_PFM_23",
+        "description": "Teacher preferences nulled to test sanitizer defaulting."
+      },
+      {
+        "code": "SECTION_EXCEEDS_ROOM_CAPACITY",
+        "entity": "SEC_BSCS_5A",
+        "description": "student_count=68 exceeds maximum room capacity (55)."
+      },
+      {
+        "code": "INVALID_COURSE_ID",
+        "entity": "OFF_0018",
+        "description": "course_id references a non-existent catalog entry."
+      },
+      {
+        "code": "TEACHER_WORKLOAD_EXCEEDED",
+        "entity": "FAC_PFM_07",
+        "description": "Declared/assigned 18 contact hours vs max_weekly_hours=15."
+      }
+    ],
+    "notes": [
+      "Raw dataset intentionally contains the four V7 anomalies.",
+      "Run validator.py to sanitize and verify checks V1-V7."
+    ]
+  },
+  "time_grid": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "slots": [
+      {
+        "slot_id": 0,
+        "start": "08:30",
+        "end": "09:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 1,
+        "start": "09:30",
+        "end": "10:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 2,
+        "start": "10:30",
+        "end": "11:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 3,
+        "start": "11:30",
+        "end": "12:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 4,
+        "start": "12:30",
+        "end": "13:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 5,
+        "start": "13:30",
+        "end": "14:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 6,
+        "start": "14:30",
+        "end": "15:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 7,
+        "start": "15:30",
+        "end": "16:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": false
+      },
+      {
+        "slot_id": 8,
+        "start": "16:30",
+        "end": "17:25",
+        "duration_minutes": 55,
+        "lecture_allowed": true,
+        "overflow": true
+      }
+    ],
+    "lab_windows": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7,
+        8
+      ]
+    ],
+    "lab_window_labels": [
+      "LAB_WIN_1",
+      "LAB_WIN_2",
+      "LAB_WIN_3"
+    ],
+    "blocked_windows": [
+      {
+        "day": "Fri",
+        "slots": [
+          5
+        ],
+        "reason": "Friday Jummah Prayer Break"
+      },
+      {
+        "day": "Wed",
+        "slots": [
+          7
+        ],
+        "reason": "Weekly CSP & Departmental Events"
+      }
+    ],
+    "policy_notes": [
+      "Slot 8 (16:30-17:25) is overflow/remedial buffer; penalized for theory.",
+      "3-hour labs must align with LAB_WIN_1/2/3; Friday midday is blocked.",
+      "Working week: Mon-Fri, 45 slots; 43 lecture-eligible slots after global blocks."
+    ]
+  },
+  "rooms": [
+    {
+      "room_id": "ROOM_01",
+      "name": "Lecture Hall 01",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_02",
+      "name": "Lecture Hall 02",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_03",
+      "name": "Lecture Hall 03",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_04",
+      "name": "Lecture Hall 04",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_05",
+      "name": "Lecture Hall 05",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_06",
+      "name": "Lecture Hall 06",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_07",
+      "name": "Lecture Hall 07",
+      "type": "lecture",
+      "capacity": 55,
+      "category": "standard",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_08",
+      "name": "Seminar Room 08",
+      "type": "lecture",
+      "capacity": 30,
+      "category": "small",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "ROOM_09",
+      "name": "Seminar Room 09",
+      "type": "lecture",
+      "capacity": 30,
+      "category": "small",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "LAB_01",
+      "name": "Computing Lab 01",
+      "type": "lab",
+      "capacity": 50,
+      "category": "computing",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "LAB_02",
+      "name": "Computing Lab 02",
+      "type": "lab",
+      "capacity": 50,
+      "category": "computing",
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            0,
+            1,
+            2
+          ],
+          "reason": "Loaned to EE Department"
+        }
+      ]
+    },
+    {
+      "room_id": "LAB_03",
+      "name": "Computing Lab 03",
+      "type": "lab",
+      "capacity": 50,
+      "category": "computing",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "LAB_04",
+      "name": "Computing Lab 04",
+      "type": "lab",
+      "capacity": 50,
+      "category": "computing",
+      "unavailable_slots": []
+    },
+    {
+      "room_id": "LAB_05",
+      "name": "Hardware / Physics Lab",
+      "type": "lab",
+      "capacity": 50,
+      "category": "hardware",
+      "unavailable_slots": []
+    }
+  ],
+  "teachers": [
+    {
+      "teacher_id": "FAC_PFM_01",
+      "name": "Dr. Ahmed Raza",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Wed",
+          "Mon",
+          "Thu"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_02",
+      "name": "Dr. Sana Iqbal",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Fri",
+          "slots": [
+            6
+          ],
+          "reason": "Exam duty"
+        },
+        {
+          "day": "Mon",
+          "slots": [
+            7
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Mon",
+          "Wed",
+          "Fri"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_03",
+      "name": "Dr. Usman Ali",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Wed",
+          "Mon"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_04",
+      "name": "Dr. Ayesha Siddiqa",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            5
+          ],
+          "reason": "MS/PhD study block"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Mon",
+          "Wed"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_05",
+      "name": "Dr. Bilal Ahmad",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Wed",
+          "Tue"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_06",
+      "name": "Dr. Fatima Khan",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 14,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Wed",
+          "Fri",
+          "Tue"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_07",
+      "name": "Dr. Imran Hassan",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 15,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Fri",
+          "Mon"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_08",
+      "name": "Dr. Nadia Malik",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 14,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            7
+          ],
+          "reason": "Admin/committee work"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            7
+          ],
+          "reason": "MS/PhD study block"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Mon",
+          "Wed"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_09",
+      "name": "Dr. Kamran Shahzad",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Mon",
+          "slots": [
+            7
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Thu",
+          "Tue"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_10",
+      "name": "Dr. Hina Butt",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Tue",
+          "slots": [
+            3
+          ],
+          "reason": "MS/PhD study block"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            7
+          ],
+          "reason": "Admin/committee work"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Thu",
+          "Wed"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_11",
+      "name": "Dr. Asif Mahmood",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            6
+          ],
+          "reason": "Exam duty"
+        },
+        {
+          "day": "Wed",
+          "slots": [
+            5
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [],
+        "avoid_slots": [],
+        "notes": "Defaulted by sanitizer (original preferences missing)."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_12",
+      "name": "Dr. Rabia Noreen",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            4
+          ],
+          "reason": "Admin/committee work"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            6
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Fri",
+          "Wed"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_13",
+      "name": "Dr. Waqas Nawaz",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            6
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Wed",
+          "Tue"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_14",
+      "name": "Dr. Saima Qureshi",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            3
+          ],
+          "reason": "Admin/committee work"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            5
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Tue",
+          "Thu",
+          "Mon"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_15",
+      "name": "Dr. Zeeshan Iqbal",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Mon",
+          "Fri",
+          "Tue"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_16",
+      "name": "Dr. Mehwish Yasin",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Tue",
+          "slots": [
+            3
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Mon",
+          "Wed",
+          "Thu"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_17",
+      "name": "Dr. Naveed Akhtar",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Mon",
+          "slots": [
+            5
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Thu",
+          "Wed"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_18",
+      "name": "Dr. Aisha Bokhari",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            7
+          ],
+          "reason": "Exam duty"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Wed",
+          "Mon"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_19",
+      "name": "Dr. Rashid Mehmood",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 0,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Tue",
+          "slots": [
+            7
+          ],
+          "reason": "Admin/committee work"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Thu",
+          "Tue"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_20",
+      "name": "Dr. Shazia Parveen",
+      "role": "PFM",
+      "max_weekly_hours": 15,
+      "declared_weekly_hours": 3,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            3
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Mon",
+          "Fri"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_21",
+      "name": "Mr. Rizwan Khalid",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Mon",
+          "slots": [
+            3
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Wed",
+          "Fri"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_22",
+      "name": "Ms. Hina Shehzadi",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            3
+          ],
+          "reason": "MS/PhD study block"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            7
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Tue",
+          "Fri",
+          "Wed"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_23",
+      "name": "Mr. Owais Gillani",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "MS/PhD study block"
+        },
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [],
+        "avoid_slots": [],
+        "notes": "Defaulted by sanitizer (original preferences missing)."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_24",
+      "name": "Ms. Maria Zubair",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Mon",
+          "slots": [
+            7
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Thu",
+          "Tue",
+          "Fri"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_25",
+      "name": "Mr. Adnan Sohail",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "Research seminar"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Tue",
+          "Fri",
+          "Wed"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_26",
+      "name": "Ms. Saba Hassan",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            6
+          ],
+          "reason": "Research seminar"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            3
+          ],
+          "reason": "MS/PhD study block"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Wed",
+          "Tue",
+          "Thu"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_27",
+      "name": "Mr. Ali Raza",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            6
+          ],
+          "reason": "MS/PhD study block"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Wed",
+          "Thu",
+          "Mon"
+        ],
+        "avoid_slots": [
+          8
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_28",
+      "name": "Ms. Amina Tariq",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Thu",
+          "slots": [
+            3
+          ],
+          "reason": "Research seminar"
+        },
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "Departmental meeting"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Tue",
+          "Fri",
+          "Mon"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "No hard constraints."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_29",
+      "name": "Mr. Shahbaz Khan",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [
+        {
+          "day": "Wed",
+          "slots": [
+            6
+          ],
+          "reason": "Research seminar"
+        },
+        {
+          "day": "Tue",
+          "slots": [
+            3
+          ],
+          "reason": "Admin/committee work"
+        }
+      ],
+      "preferences": {
+        "preferred_days": [
+          "Tue",
+          "Wed",
+          "Thu"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_PFM_30",
+      "name": "Ms. Komal Rizvi",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "declared_weekly_hours": 12,
+      "available_windows": [],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Wed",
+          "Thu"
+        ],
+        "avoid_slots": [
+          7
+        ],
+        "notes": "Prefers morning core lectures."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_01",
+      "name": "Mr. Farhan Bhatti",
+      "role": "VFM",
+      "max_weekly_hours": 6,
+      "declared_weekly_hours": 6,
+      "available_windows": [
+        {
+          "day": "Fri",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        },
+        {
+          "day": "Wed",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Wed"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_02",
+      "name": "Ms. Iram Sattar",
+      "role": "VFM",
+      "max_weekly_hours": 6,
+      "declared_weekly_hours": 6,
+      "available_windows": [
+        {
+          "day": "Fri",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        },
+        {
+          "day": "Wed",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Wed"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_03",
+      "name": "Mr. Junaid Iqbal",
+      "role": "VFM",
+      "max_weekly_hours": 6,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Fri",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        },
+        {
+          "day": "Tue",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Fri",
+          "Tue"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_04",
+      "name": "Ms. Uzma Khan",
+      "role": "VFM",
+      "max_weekly_hours": 6,
+      "declared_weekly_hours": 6,
+      "available_windows": [
+        {
+          "day": "Mon",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        },
+        {
+          "day": "Wed",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Mon",
+          "Wed"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_05",
+      "name": "Mr. Tariq Javed",
+      "role": "VFM",
+      "max_weekly_hours": 6,
+      "declared_weekly_hours": 6,
+      "available_windows": [
+        {
+          "day": "Mon",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        },
+        {
+          "day": "Thu",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Mon",
+          "Thu"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_06",
+      "name": "Ms. Reena Akram",
+      "role": "VFM",
+      "max_weekly_hours": 3,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Tue",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Tue"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_07",
+      "name": "Dr. Saeed Anwar",
+      "role": "VFM",
+      "max_weekly_hours": 3,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Mon",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Mon"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_08",
+      "name": "Ms. Farah Naz",
+      "role": "VFM",
+      "max_weekly_hours": 3,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Mon",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Mon"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_09",
+      "name": "Mr. Irfan ul Haq",
+      "role": "VFM",
+      "max_weekly_hours": 3,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Wed",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Wed"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    },
+    {
+      "teacher_id": "FAC_VFM_10",
+      "name": "Ms. Nazia Abbasi",
+      "role": "VFM",
+      "max_weekly_hours": 3,
+      "declared_weekly_hours": 3,
+      "available_windows": [
+        {
+          "day": "Tue",
+          "slots": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "reason": "VFM campus window"
+        }
+      ],
+      "unavailable_slots": [],
+      "preferences": {
+        "preferred_days": [
+          "Tue"
+        ],
+        "avoid_slots": [],
+        "notes": "Visiting faculty; on campus only in listed windows."
+      }
+    }
+  ],
+  "courses": [
+    {
+      "course_id": "CSC113",
+      "title": "Programming Fundamentals",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC110",
+      "title": "Information & Communication Technology",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "PHY104",
+      "title": "Applied Physics",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MAT105",
+      "title": "Calculus",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "ENG105",
+      "title": "Functional English",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC210",
+      "title": "Object Oriented Programming",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CEN120",
+      "title": "Digital Logic Design",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MAT109",
+      "title": "Multivariable Calculus",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MGT114",
+      "title": "Principles of Management",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC221",
+      "title": "Data Structures & Algorithms",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CEN222",
+      "title": "Computer Organization & Assembly",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MAT210",
+      "title": "Discrete Structures",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MAT213",
+      "title": "Linear Algebra",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC220",
+      "title": "Database Management Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC320",
+      "title": "Operating Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "SEN210",
+      "title": "Software Engineering",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MAT221",
+      "title": "Probability & Statistics",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC313",
+      "title": "Design & Analysis of Algorithms",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC330",
+      "title": "Computer Networks",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC312",
+      "title": "Theory of Automata",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID310",
+      "title": "Artificial Intelligence",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC321",
+      "title": "Compiler Construction",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC412",
+      "title": "Information Security",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC341",
+      "title": "Parallel & Distributed Computing",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID320",
+      "title": "Machine Learning",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC411",
+      "title": "Human Computer Interaction",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CSC450",
+      "title": "Cloud Computing",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID410",
+      "title": "Deep Learning",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "MGT412",
+      "title": "Entrepreneurship",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "ESC499",
+      "title": "Internship / Final Year Project",
+      "credit_hours": 0,
+      "block_pattern": [],
+      "required_room_type": "none",
+      "category": "non-contact",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "non-contact"
+    },
+    {
+      "course_id": "CSC401",
+      "title": "Software Architecture",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC402",
+      "title": "Distributed Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC403",
+      "title": "Web Engineering",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC404",
+      "title": "Mobile Application Development",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC405",
+      "title": "DevOps & Continuous Delivery",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC406",
+      "title": "Big Data Analytics",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC407",
+      "title": "Blockchain Fundamentals",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC408",
+      "title": "Internet of Things",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC409",
+      "title": "Cybersecurity Ethics",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC410",
+      "title": "Advanced Human Computer Interaction",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC413",
+      "title": "Data Mining",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC414",
+      "title": "Information Retrieval",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC415",
+      "title": "Computer Graphics",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC416",
+      "title": "Virtual Reality",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC417",
+      "title": "Quantum Computing",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC418",
+      "title": "Embedded Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC419",
+      "title": "Network Security",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSC420",
+      "title": "Cloud Architecture",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT111",
+      "title": "Introduction to Information Technology",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT211",
+      "title": "Web Technologies",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT221",
+      "title": "Database Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT311",
+      "title": "Computer Networks",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT312",
+      "title": "Network Administration",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT321",
+      "title": "Information Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT411",
+      "title": "IT Project Management",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT412",
+      "title": "Enterprise Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "CIT413",
+      "title": "Digital Marketing",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT414",
+      "title": "Cloud Infrastructure",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT415",
+      "title": "Data Center Operations",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT416",
+      "title": "IT Service Management",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT417",
+      "title": "E-Commerce Systems",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CIT418",
+      "title": "Knowledge Management",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "AID101",
+      "title": "Introduction to Artificial Intelligence",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 1,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID201",
+      "title": "Data Science Fundamentals",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 2,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID301",
+      "title": "Probability for Artificial Intelligence",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 3,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID311",
+      "title": "Knowledge Representation",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 5,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID312",
+      "title": "Computer Vision",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID313",
+      "title": "Natural Language Processing",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 6,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID314",
+      "title": "Reinforcement Learning",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID315",
+      "title": "Deep Learning Architectures",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core"
+    },
+    {
+      "course_id": "AID316",
+      "title": "AI Ethics & Governance",
+      "credit_hours": 2,
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "AID317",
+      "title": "Statistical Learning",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "AID318",
+      "title": "Explainable AI",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "AID319",
+      "title": "Robotics Foundations",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "AID321",
+      "title": "Generative Models",
+      "credit_hours": 3,
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "category": "theory",
+      "semester": 8,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "elective"
+    },
+    {
+      "course_id": "CSL113",
+      "title": "Programming Fundamentals Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL110",
+      "title": "ICT Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "PHL104",
+      "title": "Applied Physics Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 1,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "hardware"
+    },
+    {
+      "course_id": "ITL111",
+      "title": "Introduction to IT Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 1,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL101",
+      "title": "Introduction to AI Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 1,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL210",
+      "title": "Object Oriented Programming Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CEL120",
+      "title": "Digital Logic Design Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 2,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "hardware"
+    },
+    {
+      "course_id": "ITL211",
+      "title": "Web Technologies Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 2,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL201",
+      "title": "Data Science Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 2,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL221",
+      "title": "Data Structures & Algorithms Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CEL222",
+      "title": "Computer Organization & Assembly Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 3,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "ITL221",
+      "title": "Database Systems Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 3,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL220",
+      "title": "Database Management Systems Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL320",
+      "title": "Operating Systems Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 4,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL330",
+      "title": "Computer Networks Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL310",
+      "title": "Artificial Intelligence Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 5,
+      "programs": [
+        "BSCS",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "ITL311",
+      "title": "Computer Networks Lab (IT)",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 5,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL321",
+      "title": "Compiler Construction Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL341",
+      "title": "Parallel & Distributed Computing Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 6,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "ITL321",
+      "title": "Information Systems Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 6,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL312",
+      "title": "Computer Vision Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 6,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL313",
+      "title": "Natural Language Processing Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 6,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL411",
+      "title": "Human Computer Interaction Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 7,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "ITL411",
+      "title": "IT Project Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 7,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL314",
+      "title": "Reinforcement Learning Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL315",
+      "title": "Deep Learning Architectures Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL317",
+      "title": "Statistical Learning Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 7,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "CSL450",
+      "title": "Cloud Computing Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 8,
+      "programs": [
+        "BSCS",
+        "BSIT",
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "ITL412",
+      "title": "Enterprise Systems Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 8,
+      "programs": [
+        "BSIT"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    },
+    {
+      "course_id": "AIL318",
+      "title": "Explainable AI Lab",
+      "credit_hours": 1,
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "category": "lab",
+      "semester": 8,
+      "programs": [
+        "BSAI"
+      ],
+      "track": "core",
+      "lab_category": "computing"
+    }
+  ],
+  "sections": [
+    {
+      "section_id": "SEC_BSCS_1A",
+      "program": "BSCS",
+      "semester": 1,
+      "label": "BSCS 1A",
+      "student_count": 50,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_1B",
+      "program": "BSCS",
+      "semester": 1,
+      "label": "BSCS 1B",
+      "student_count": 50,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_2A",
+      "program": "BSCS",
+      "semester": 2,
+      "label": "BSCS 2A",
+      "student_count": 45,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_3A",
+      "program": "BSCS",
+      "semester": 3,
+      "label": "BSCS 3A",
+      "student_count": 49,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_3B",
+      "program": "BSCS",
+      "semester": 3,
+      "label": "BSCS 3B",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_4A",
+      "program": "BSCS",
+      "semester": 4,
+      "label": "BSCS 4A",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_5A",
+      "program": "BSCS",
+      "semester": 5,
+      "label": "BSCS 5A",
+      "student_count": 50,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_5B",
+      "program": "BSCS",
+      "semester": 5,
+      "label": "BSCS 5B",
+      "student_count": 45,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_6A",
+      "program": "BSCS",
+      "semester": 6,
+      "label": "BSCS 6A",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSCS_7A",
+      "program": "BSCS",
+      "semester": 7,
+      "label": "BSCS 7A",
+      "student_count": 25,
+      "cohort_type": "senior elective"
+    },
+    {
+      "section_id": "SEC_BSCS_7B",
+      "program": "BSCS",
+      "semester": 7,
+      "label": "BSCS 7B",
+      "student_count": 25,
+      "cohort_type": "senior elective"
+    },
+    {
+      "section_id": "SEC_BSCS_8A",
+      "program": "BSCS",
+      "semester": 8,
+      "label": "BSCS 8A",
+      "student_count": 25,
+      "cohort_type": "senior elective"
+    },
+    {
+      "section_id": "SEC_BSIT_1A",
+      "program": "BSIT",
+      "semester": 1,
+      "label": "BSIT 1A",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSIT_3A",
+      "program": "BSIT",
+      "semester": 3,
+      "label": "BSIT 3A",
+      "student_count": 46,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSIT_5A",
+      "program": "BSIT",
+      "semester": 5,
+      "label": "BSIT 5A",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSIT_7A",
+      "program": "BSIT",
+      "semester": 7,
+      "label": "BSIT 7A",
+      "student_count": 25,
+      "cohort_type": "senior elective"
+    },
+    {
+      "section_id": "SEC_BSAI_1A",
+      "program": "BSAI",
+      "semester": 1,
+      "label": "BSAI 1A",
+      "student_count": 47,
+      "cohort_type": "core"
+    },
+    {
+      "section_id": "SEC_BSAI_3A",
+      "program": "BSAI",
+      "semester": 3,
+      "label": "BSAI 3A",
+      "student_count": 45,
+      "cohort_type": "core"
+    }
+  ],
+  "offerings": [
+    {
+      "offering_id": "OFF_0001",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "CSC110",
+      "teacher_id": "FAC_PFM_06",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0002",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "CSC113",
+      "teacher_id": "FAC_PFM_20",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0003",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "ENG105",
+      "teacher_id": "FAC_PFM_07",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0004",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "MAT105",
+      "teacher_id": "FAC_PFM_07",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0005",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "PHY104",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0006",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "CSL110",
+      "teacher_id": "FAC_PFM_07",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0007",
+      "section_id": "SEC_BSCS_1A",
+      "course_id": "CSL113",
+      "teacher_id": "FAC_PFM_07",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0008",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "CSC110",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0009",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "CSC113",
+      "teacher_id": "FAC_PFM_07",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0010",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "ENG105",
+      "teacher_id": "FAC_VFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0011",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "MAT105",
+      "teacher_id": "FAC_VFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0012",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "CSL110",
+      "teacher_id": "FAC_VFM_06",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0013",
+      "section_id": "SEC_BSCS_1B",
+      "course_id": "CSL113",
+      "teacher_id": "FAC_VFM_07",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 50,
+      "program": "BSCS",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0014",
+      "section_id": "SEC_BSCS_2A",
+      "course_id": "CEN120",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 2
+    },
+    {
+      "offering_id": "OFF_0015",
+      "section_id": "SEC_BSCS_2A",
+      "course_id": "CSC210",
+      "teacher_id": "FAC_VFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 2
+    },
+    {
+      "offering_id": "OFF_0016",
+      "section_id": "SEC_BSCS_2A",
+      "course_id": "MAT109",
+      "teacher_id": "FAC_VFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 2
+    },
+    {
+      "offering_id": "OFF_0017",
+      "section_id": "SEC_BSCS_2A",
+      "course_id": "MGT114",
+      "teacher_id": "FAC_VFM_03",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 2
+    },
+    {
+      "offering_id": "OFF_0019",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "CEN222",
+      "teacher_id": "FAC_VFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0020",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "CSC221",
+      "teacher_id": "FAC_VFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0021",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "MAT210",
+      "teacher_id": "FAC_VFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0022",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "MAT213",
+      "teacher_id": "FAC_VFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0023",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "CEL222",
+      "teacher_id": "FAC_VFM_08",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0024",
+      "section_id": "SEC_BSCS_3A",
+      "course_id": "CSL221",
+      "teacher_id": "FAC_VFM_09",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0025",
+      "section_id": "SEC_BSCS_3B",
+      "course_id": "CEN222",
+      "teacher_id": "FAC_PFM_21",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0026",
+      "section_id": "SEC_BSCS_3B",
+      "course_id": "CSC221",
+      "teacher_id": "FAC_PFM_21",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0027",
+      "section_id": "SEC_BSCS_3B",
+      "course_id": "MAT210",
+      "teacher_id": "FAC_PFM_21",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0028",
+      "section_id": "SEC_BSCS_3B",
+      "course_id": "MAT213",
+      "teacher_id": "FAC_PFM_21",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0029",
+      "section_id": "SEC_BSCS_3B",
+      "course_id": "CEL222",
+      "teacher_id": "FAC_VFM_10",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0030",
+      "section_id": "SEC_BSCS_4A",
+      "course_id": "CSC220",
+      "teacher_id": "FAC_PFM_22",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 4
+    },
+    {
+      "offering_id": "OFF_0031",
+      "section_id": "SEC_BSCS_4A",
+      "course_id": "CSC320",
+      "teacher_id": "FAC_PFM_22",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 4
+    },
+    {
+      "offering_id": "OFF_0032",
+      "section_id": "SEC_BSCS_4A",
+      "course_id": "MAT221",
+      "teacher_id": "FAC_PFM_22",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 4
+    },
+    {
+      "offering_id": "OFF_0033",
+      "section_id": "SEC_BSCS_4A",
+      "course_id": "SEN210",
+      "teacher_id": "FAC_PFM_22",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 4
+    },
+    {
+      "offering_id": "OFF_0034",
+      "section_id": "SEC_BSCS_4A",
+      "course_id": "CSL220",
+      "teacher_id": "FAC_PFM_23",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 4
+    },
+    {
+      "offering_id": "OFF_0035",
+      "section_id": "SEC_BSCS_5A",
+      "course_id": "AID310",
+      "teacher_id": "FAC_PFM_23",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0036",
+      "section_id": "SEC_BSCS_5A",
+      "course_id": "CSC312",
+      "teacher_id": "FAC_PFM_23",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0037",
+      "section_id": "SEC_BSCS_5A",
+      "course_id": "CSC313",
+      "teacher_id": "FAC_PFM_23",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0038",
+      "section_id": "SEC_BSCS_5A",
+      "course_id": "CSC330",
+      "teacher_id": "FAC_PFM_24",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0039",
+      "section_id": "SEC_BSCS_5A",
+      "course_id": "AIL310",
+      "teacher_id": "FAC_PFM_24",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 49,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0040",
+      "section_id": "SEC_BSCS_5B",
+      "course_id": "AID310",
+      "teacher_id": "FAC_PFM_24",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0041",
+      "section_id": "SEC_BSCS_5B",
+      "course_id": "CSC312",
+      "teacher_id": "FAC_PFM_24",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0042",
+      "section_id": "SEC_BSCS_5B",
+      "course_id": "CSC313",
+      "teacher_id": "FAC_PFM_25",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0043",
+      "section_id": "SEC_BSCS_5B",
+      "course_id": "CSC330",
+      "teacher_id": "FAC_PFM_25",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0044",
+      "section_id": "SEC_BSCS_5B",
+      "course_id": "AIL310",
+      "teacher_id": "FAC_PFM_25",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSCS",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0045",
+      "section_id": "SEC_BSCS_6A",
+      "course_id": "AID320",
+      "teacher_id": "FAC_PFM_25",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 6
+    },
+    {
+      "offering_id": "OFF_0046",
+      "section_id": "SEC_BSCS_6A",
+      "course_id": "CSC321",
+      "teacher_id": "FAC_PFM_26",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 6
+    },
+    {
+      "offering_id": "OFF_0047",
+      "section_id": "SEC_BSCS_6A",
+      "course_id": "CSC341",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 6
+    },
+    {
+      "offering_id": "OFF_0048",
+      "section_id": "SEC_BSCS_6A",
+      "course_id": "CSC412",
+      "teacher_id": "FAC_PFM_26",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 6
+    },
+    {
+      "offering_id": "OFF_0049",
+      "section_id": "SEC_BSCS_6A",
+      "course_id": "CSL321",
+      "teacher_id": "FAC_PFM_26",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSCS",
+      "semester": 6
+    },
+    {
+      "offering_id": "OFF_0050",
+      "section_id": "SEC_BSCS_7A",
+      "course_id": "AID410",
+      "teacher_id": "FAC_PFM_26",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0051",
+      "section_id": "SEC_BSCS_7A",
+      "course_id": "CSC411",
+      "teacher_id": "FAC_PFM_27",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0052",
+      "section_id": "SEC_BSCS_7A",
+      "course_id": "CSC450",
+      "teacher_id": "FAC_PFM_27",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0053",
+      "section_id": "SEC_BSCS_7A",
+      "course_id": "CSC401",
+      "teacher_id": "FAC_PFM_27",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0054",
+      "section_id": "SEC_BSCS_7A",
+      "course_id": "CSL411",
+      "teacher_id": "FAC_PFM_27",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0055",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "AID410",
+      "teacher_id": "FAC_PFM_28",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0056",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "CSC411",
+      "teacher_id": "FAC_PFM_28",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0057",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "CSC450",
+      "teacher_id": "FAC_PFM_28",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0058",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "CSC401",
+      "teacher_id": "FAC_PFM_28",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0059",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "CSC402",
+      "teacher_id": "FAC_PFM_29",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0060",
+      "section_id": "SEC_BSCS_7B",
+      "course_id": "CSL411",
+      "teacher_id": "FAC_PFM_29",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0061",
+      "section_id": "SEC_BSCS_8A",
+      "course_id": "MGT412",
+      "teacher_id": "FAC_PFM_29",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 8
+    },
+    {
+      "offering_id": "OFF_0062",
+      "section_id": "SEC_BSCS_8A",
+      "course_id": "CSC404",
+      "teacher_id": "FAC_PFM_29",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 8
+    },
+    {
+      "offering_id": "OFF_0063",
+      "section_id": "SEC_BSCS_8A",
+      "course_id": "CSC405",
+      "teacher_id": "FAC_PFM_30",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 8
+    },
+    {
+      "offering_id": "OFF_0064",
+      "section_id": "SEC_BSCS_8A",
+      "course_id": "CSC406",
+      "teacher_id": "FAC_PFM_30",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 8
+    },
+    {
+      "offering_id": "OFF_0065",
+      "section_id": "SEC_BSCS_8A",
+      "course_id": "CSL450",
+      "teacher_id": "FAC_PFM_30",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSCS",
+      "semester": 8
+    },
+    {
+      "offering_id": "OFF_0066",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "CIT111",
+      "teacher_id": "FAC_PFM_30",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0067",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "CSC110",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0068",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "CSC113",
+      "teacher_id": "FAC_PFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0069",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "ENG105",
+      "teacher_id": "FAC_PFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0070",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "MAT105",
+      "teacher_id": "FAC_PFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0071",
+      "section_id": "SEC_BSIT_1A",
+      "course_id": "CSL110",
+      "teacher_id": "FAC_PFM_01",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0072",
+      "section_id": "SEC_BSIT_3A",
+      "course_id": "CEN222",
+      "teacher_id": "FAC_PFM_01",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 46,
+      "program": "BSIT",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0073",
+      "section_id": "SEC_BSIT_3A",
+      "course_id": "CIT221",
+      "teacher_id": "FAC_PFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 46,
+      "program": "BSIT",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0074",
+      "section_id": "SEC_BSIT_3A",
+      "course_id": "CSC221",
+      "teacher_id": "FAC_PFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 46,
+      "program": "BSIT",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0075",
+      "section_id": "SEC_BSIT_3A",
+      "course_id": "MAT210",
+      "teacher_id": "FAC_PFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 46,
+      "program": "BSIT",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0076",
+      "section_id": "SEC_BSIT_3A",
+      "course_id": "CEL222",
+      "teacher_id": "FAC_PFM_02",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 46,
+      "program": "BSIT",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0077",
+      "section_id": "SEC_BSIT_5A",
+      "course_id": "CIT311",
+      "teacher_id": "FAC_PFM_02",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0078",
+      "section_id": "SEC_BSIT_5A",
+      "course_id": "CSC312",
+      "teacher_id": "FAC_PFM_03",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0079",
+      "section_id": "SEC_BSIT_5A",
+      "course_id": "CSC313",
+      "teacher_id": "FAC_PFM_03",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0080",
+      "section_id": "SEC_BSIT_5A",
+      "course_id": "CSC330",
+      "teacher_id": "FAC_PFM_03",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0081",
+      "section_id": "SEC_BSIT_5A",
+      "course_id": "CSL330",
+      "teacher_id": "FAC_PFM_03",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSIT",
+      "semester": 5
+    },
+    {
+      "offering_id": "OFF_0082",
+      "section_id": "SEC_BSIT_7A",
+      "course_id": "CIT411",
+      "teacher_id": "FAC_PFM_03",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSIT",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0083",
+      "section_id": "SEC_BSIT_7A",
+      "course_id": "CSC411",
+      "teacher_id": "FAC_PFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSIT",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0084",
+      "section_id": "SEC_BSIT_7A",
+      "course_id": "CSC450",
+      "teacher_id": "FAC_PFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSIT",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0085",
+      "section_id": "SEC_BSIT_7A",
+      "course_id": "CIT415",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 25,
+      "program": "BSIT",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0086",
+      "section_id": "SEC_BSIT_7A",
+      "course_id": "CSL411",
+      "teacher_id": "FAC_PFM_04",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 25,
+      "program": "BSIT",
+      "semester": 7
+    },
+    {
+      "offering_id": "OFF_0087",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "AID101",
+      "teacher_id": "FAC_PFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0088",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "CSC110",
+      "teacher_id": "FAC_PFM_08",
+      "block_pattern": [
+        2
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 2,
+      "contact_hours": 2,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0089",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "CSC113",
+      "teacher_id": "FAC_PFM_04",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0090",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "ENG105",
+      "teacher_id": "FAC_PFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0091",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "MAT105",
+      "teacher_id": "FAC_PFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0092",
+      "section_id": "SEC_BSAI_1A",
+      "course_id": "AIL101",
+      "teacher_id": "FAC_PFM_05",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 47,
+      "program": "BSAI",
+      "semester": 1
+    },
+    {
+      "offering_id": "OFF_0093",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "AID301",
+      "teacher_id": "FAC_PFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0094",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "CEN222",
+      "teacher_id": "FAC_PFM_05",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0095",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "CSC221",
+      "teacher_id": "FAC_PFM_06",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0096",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "MAT210",
+      "teacher_id": "FAC_PFM_06",
+      "block_pattern": [
+        2,
+        1
+      ],
+      "required_room_type": "lecture",
+      "credit_hours": 3,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0097",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "CEL222",
+      "teacher_id": "FAC_PFM_06",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    },
+    {
+      "offering_id": "OFF_0098",
+      "section_id": "SEC_BSAI_3A",
+      "course_id": "CSL221",
+      "teacher_id": "FAC_PFM_06",
+      "block_pattern": [
+        3
+      ],
+      "required_room_type": "lab",
+      "credit_hours": 1,
+      "contact_hours": 3,
+      "student_count": 45,
+      "program": "BSAI",
+      "semester": 3
+    }
+  ]
+}

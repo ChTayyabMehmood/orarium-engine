@@ -1,0 +1,100 @@
+{
+  "rooms": [
+    {
+      "room_id": "ROOM_01",
+      "name": "Lecture Hall 01",
+      "type": "lecture",
+      "capacity": 50
+    },
+    {
+      "room_id": "ROOM_02",
+      "name": "Lecture Hall 02",
+      "type": "lecture",
+      "capacity": 50
+    },
+    {
+      "room_id": "LAB_01",
+      "name": "Computing Lab 01",
+      "type": "lab",
+      "capacity": 50
+    },
+    {
+      "room_id": "LAB_02",
+      "name": "Computing Lab 02",
+      "type": "lab",
+      "capacity": 50
+    }
+  ],
+  "teachers": [
+    {
+      "teacher_id": "FAC_001",
+      "name": "Dr. Ayesha Khan",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "max_daily_hours": 4,
+      "preferences": { "avoid_slots": [0], "avoid_days": [] }
+    },
+    {
+      "teacher_id": "FAC_002",
+      "name": "Usman Tariq",
+      "role": "PFM",
+      "max_weekly_hours": 12,
+      "max_daily_hours": 4
+    },
+    {
+      "teacher_id": "FAC_VFM_01",
+      "name": "Bilal Ahmed",
+      "role": "VFM",
+      "max_weekly_hours": 4,
+      "available_windows": [
+        {
+          "day": "Wed",
+          "slots": [0, 1, 2],
+          "reason": "Wed morning campus window"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    { "section_id": "SEC_BSCS_5A", "program": "BSCS", "student_count": 45 },
+    { "section_id": "SEC_BSAI_5A", "program": "BSAI", "student_count": 42 }
+  ],
+  "offerings": [
+    {
+      "offering_id": "OFF_01",
+      "course_code": "CSC_320",
+      "title": "Operating Systems",
+      "section_id": "SEC_BSCS_5A",
+      "teacher_id": "FAC_001",
+      "course_type": "theory",
+      "block_pattern": [2, 1]
+    },
+    {
+      "offering_id": "OFF_02",
+      "course_code": "CSL_320",
+      "title": "Operating Systems Lab",
+      "section_id": "SEC_BSCS_5A",
+      "teacher_id": "FAC_002",
+      "course_type": "lab",
+      "block_pattern": [3]
+    },
+    {
+      "offering_id": "OFF_03",
+      "course_code": "CSC_412",
+      "title": "Artificial Intelligence",
+      "section_id": "SEC_BSAI_5A",
+      "teacher_id": "FAC_VFM_01",
+      "course_type": "theory",
+      "block_pattern": [2]
+    },
+    {
+      "offering_id": "OFF_04",
+      "course_code": "CSL_411",
+      "title": "Artificial Intelligence Lab",
+      "section_id": "SEC_BSAI_5A",
+      "teacher_id": "FAC_002",
+      "course_type": "lab",
+      "block_pattern": [3]
+    }
+  ]
+}

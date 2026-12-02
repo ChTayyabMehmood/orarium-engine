@@ -1,0 +1,71 @@
+"""Regression tests for verifier/evaluator parity and slot-index fixes."""
+
+from __future__ import annotations
+
+from orarium_engine.context import EngineContext
+from orarium_engine.models import (
+    Course,
+    Offering,
+    Placement,
+    Problem,
+    Room,
+    Section,
+    SlotWindow,
+    Teacher,
+    TimeGrid,
+)
+from orarium_engine.verifier import verify_summary
+
+
+def make_problem() -> Problem:
+    grid = TimeGrid(
+        days=["Mon", "Tue", "Wed", "Thu", "Fri"],
+        slots=[{"slot_id": i, "start": f"{8+i:02d}:00", "end": f"{8+i:02d}:55"} for i in range(6)],
+        lab_windows=[[0, 1, 2], [3, 4, 5]],
+        blocked=[],
+    )
+    return Problem(
+        problem_id="parity-test",
+        time_grid=grid,
+        rooms=[Room("R1", "R1", "lecture", capacity=50)],
+        teachers=[Teacher("T1", "T1", preferences={"avoid_day": "Mon"})],
+        sections=[Section("S1", "BSCS", 5, "BSCS-5A", 30, 5)],
+        courses=[Course("C1", "C1", "Course 1", 3, "theory", [1], "lecture",
+                        unavailable_slots=[SlotWindow("Mon", [0], "busy")])],
+        offerings=[Offering("O1", "C1", ["S1"], "T1", [1])],
+        rules={"hard_4day": False, "max_days_per_section": 5},
+    )
+
+
+def test_last_slot_is_dynamic():
+    p = make_problem()
+    ctx = EngineContext(p)
+    assert ctx.last_slot_id == 5
+    place = Placement("O1", 0, "Tue", 5, [5], "R1", 1)
+    result = ctx.evaluate({("O1", 0): place})
+    assert result.components["s7_last_slot_theory"] > 0
+
+
+def test_avoid_day_without_avoid_slots_is_scored():
+    p = make_problem()
+    ctx = EngineContext(p)
+    mon = ctx.evaluate({("O1", 0): Placement("O1", 0, "Mon", 2, [2], "R1", 1)})
+    tue = ctx.evaluate({("O1", 0): Placement("O1", 0, "Tue", 2, [2], "R1", 1)})
+    assert mon.components["s3_teacher_pref"] > tue.components["s3_teacher_pref"]
+
+
+def test_course_unavailability_is_verified_and_delta_matches():
+    p = make_problem()
+    ctx = EngineContext(p)
+    place = Placement("O1", 0, "Mon", 0, [0], "R1", 1)
+    full = ctx.evaluate({("O1", 0): place})
+    state = ctx.build_state({("O1", 0): place})
+    from orarium_engine.models import Placement as P
+    other = P("O1", 0, "Tue", 1, [1], "R1", 1)
+    delta = ctx.evaluate_move({("O1", 0): place}, state, ("O1", 0), place, other)
+    assert full.hard == 1
+    assert delta.hard == 0
+    from orarium_engine.models import Schedule
+    schedule = Schedule("parity-test", [place])
+    assert any(v["type"] == "COURSE_UNAVAILABLE"
+               for v in verify_summary(p, schedule)["violations"])

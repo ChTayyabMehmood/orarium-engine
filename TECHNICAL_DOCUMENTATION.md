@@ -214,7 +214,7 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 
 A standalone converter maps the public ITC-style High School Timetabling XML format to canonical JSON: time IDs become `(day, slot)` pairs, `Class`/`Teacher`/`Room` resources become sections/teachers/rooms, events become offerings, `AvoidUnavailableTimesConstraint` becomes teacher/room `SlotWindow`s, fixed `<Time>` values become `Offering.fixed_time`, and splittable events become several 2-hour blocks. The adapter can read a local file or download a URL. It is intentionally outside `orarium_engine/` so the core remains JSON-only.
 
-Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 180 s, seed 42: initial hard 76, final hard 39, soft 8 899; the independent verifier reports 39 section overlaps. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled. With full multi-resource modelling and stronger exact repair, zero violations should be reachable.
+Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 180 s, seed 42: initial hard 76, final hard 39, soft 8 899; the independent verifier reports 39 section overlaps. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled. ITC-2007 `comp01` and `comp13` independently verify with 0 hard violations; `comp05` now builds successfully (after candidate deduplication in `_place_offering`) and reaches 8 hard violations in 120 s.
 
 ### 5.4 ITC-2007 CTT adapter (`examples/ctt_to_json.py`)
 
@@ -488,7 +488,7 @@ The engine is data-driven, so the same pipeline applies to larger canonical prob
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 16 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests and 2 benchmark-adapter tests. CI runs `ruff check` and `pytest -q` on every push.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 19 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests, 2 benchmark-adapter tests and 3 parity tests for dynamic last-slot handling, `avoid_day` and verifier parity. CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -555,6 +555,9 @@ orarium_engine/
 examples/
   hstt_xml_to_json.py   HSTT XML -> canonical JSON benchmark adapter
   ctt_to_json.py       ITC-2007 .ctt -> canonical JSON adapter
+frontend/             self-contained Timetable Studio (HTML/CSS/JS)
+dataset/              anonymized CCP JSON datasets
+run_frontend.py       local web server for the studio
 tests/
   factories.py     deterministic in-memory problem
   test_engine.py   10 engine regression tests

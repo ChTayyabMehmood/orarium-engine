@@ -233,6 +233,8 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     iterations = 0
     swaps = 0
     kempe = 0
+    hot_keys = set(current_eval.clashing_keys | current_eval.soft_hot)
+    since_refresh = 0
 
     while iterations < options.tabu_iterations:
         if deadline is not None and time.perf_counter() >= deadline:
@@ -242,7 +244,7 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         best_move_eval = None
         best_reverses: list[tuple] = []
 
-        hot = list(current_eval.clashing_keys | current_eval.soft_hot)
+        hot = list(hot_keys)
         for _ in range(options.neighborhood):
             key = rng.choice(hot) if hot and rng.random() < 0.8 else rng.choice(keys)
             changes = None
@@ -272,7 +274,14 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             continue
         for key, _, new in best_changes:
             current[key] = new
-        current_eval = ctx.evaluate(current)       # one full refresh per accepted move
+        # The delta evaluation is already exact for this state. Refresh the
+        # full score/hot sets only periodically instead of every accepted move.
+        current_eval = best_move_eval
+        since_refresh += 1
+        if since_refresh >= 10:
+            current_eval = ctx.evaluate(current)
+            hot_keys = set(current_eval.clashing_keys | current_eval.soft_hot)
+            since_refresh = 0
         for key, old, new in best_changes:
             ctx._state_update(state, key, old, -1)
             ctx._state_update(state, key, new, +1)
@@ -328,7 +337,7 @@ def simulated_annealing(ctx: EngineContext, initial: dict[tuple[str, int], Place
         delta = cand_eval.total - current_eval.total
         if delta <= 0 or rng.random() < math.exp(-delta / max(temp, 0.5)):
             current[key] = cand
-            current_eval = ctx.evaluate(current)
+            current_eval = cand_eval          # exact delta score; no full O(N) scan
             ctx._state_update(state, key, old, -1)
             ctx._state_update(state, key, cand, +1)
             if current_eval.total < best_eval.total:

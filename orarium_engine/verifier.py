@@ -68,6 +68,10 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
         if any((place.day, s) in ctx.blocked for s in place.slots):
             violations.append({"type": "BLOCKED_SLOT", "offering": block.offering_id,
                                "day": place.day, "slots": place.slots})
+        course_unavailable = ctx.course_unavailable.get(offering.course_id, set())
+        if any((place.day, s) in course_unavailable for s in place.slots):
+            violations.append({"type": "COURSE_UNAVAILABLE", "offering": block.offering_id,
+                               "day": place.day, "slots": place.slots})
         if not ctx._teacher_ok(block.teacher_id, place.day, place.slots):
             violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id,
                                "teacher": block.teacher_id, "day": place.day})
@@ -126,7 +130,7 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
 
     for tid, hours in teacher_hours.items():
         teacher = ctx.teachers.get(tid)
-        if teacher and hours > teacher.max_weekly_hours:
+        if teacher and ctx.hard_teacher_cap and hours > teacher.max_weekly_hours:
             violations.append({"type": "TEACHER_WEEKLY_CAP", "teacher": tid,
                                "hours": hours, "cap": teacher.max_weekly_hours})
     for (tid, day), slots in teacher_day.items():
@@ -143,6 +147,24 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
             if len(days) > target:
                 violations.append({"type": "SECTION_DAYS", "section": sid,
                                    "days": sorted(days), "target": target})
+
+    if ctx.hard_gap_cap:
+        for (sid, day), slots in section_day.items():
+            ordered = sorted(slots)
+            if not ordered:
+                continue
+            run = 0
+            for s in range(ordered[0] + 1, ordered[-1]):
+                if s not in slots and (day, s) not in ctx.blocked:
+                    run += 1
+                else:
+                    if run > ctx.gap_target:
+                        violations.append({"type": "SECTION_GAP_CAP", "section": sid,
+                                           "day": day, "gap": run, "target": ctx.gap_target})
+                    run = 0
+            if run > ctx.gap_target:
+                violations.append({"type": "SECTION_GAP_CAP", "section": sid,
+                                   "day": day, "gap": run, "target": ctx.gap_target})
 
     # Course contact-hour audit.
     for o in problem.offerings:

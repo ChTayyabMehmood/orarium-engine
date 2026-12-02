@@ -1,0 +1,241 @@
+/* Lightweight executable checks for the browser-side scheduler and data layer.
+ * Run with: node frontend/tests/engine.test.mjs */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { expandSessions, generateSchedule, repairSchedule, validateSessions, patternFor } from '../js/scheduler.mjs';
+import {
+  normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
+  normalizeScheduleResponse, validateDataset,
+} from '../js/store.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const seed = JSON.parse(fs.readFileSync(join(here, '..', 'data', 'seed.json'), 'utf8'));
+const ds = normalizeDataset(seed);
+
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+test('normalizer keeps SEN 320 theory and lab identities separate', () => {
+  const theory = ds.assignments.find((a) => a.id === 'OFF-BSCS-S8A-SEN320');
+  const lab = ds.assignments.find((a) => a.id === 'OFF-BSCS-S6A-SEN320(Lab)');
+  assert.equal(theory.courseId, 'SEN 320');
+  assert.ok(lab, 'expected a separate SEN 320 lab assignment');
+  assert.equal(lab.courseId, 'SEN 320 (Lab)');
+});
+
+test('normalizer expands to the expected session count', () => {
+  assert.equal(ds.assignments.length, 180);
+  assert.equal(expandSessions(ds).length, 245);
+});
+
+test('import detection distinguishes a single entity list from a full dataset', () => {
+  assert.equal(detectImportKind({ teachers: [{ id: 'T1', name: 'A', role: 'regular' }] }), 'teachers');
+  assert.equal(detectImportKind({ rooms: [{ id: 'R1', name: 'R1', type: 'lab', capacity: 30 }] }), 'rooms');
+  assert.equal(detectImportKind({ courses: [{ id: 'C1', code: 'CS 1', contactHours: 3, type: 'lecture' }] }), 'courses');
+  assert.equal(detectImportKind(seed), 'full');
+});
+
+test('engine problem preserves the full block count and room locks', () => {
+  const engine = compileEngineProblem(ds);
+  assert.equal(engine.offerings.length, 180);
+  assert.equal(engine.offerings.reduce((n, o) => n + o.block_pattern.length, 0), 245);
+  const hardware = engine.courses.filter((c) => ['GSL 113', 'CEL 122'].includes(c.code));
+  assert.ok(hardware.length >= 2);
+  assert.ok(hardware.every((c) => c.required_room_ids.includes('E-L')));
+});
+
+test('solve request is complete and uses the configured seed', () => {
+  const request = compileSolveRequest(ds, { mode: 'mock', timeLimitSec: 45, seed: 7 });
+  assert.equal(request.schema, 'orarium.solve.request.v1');
+  assert.equal(request.assignments.length, 180);
+  assert.equal(request.options.seed, 7);
+  assert.equal(request.options.timeLimitSec, 45);
+});
+
+const generated = generateSchedule(ds, { ...ds.constraints, seed: 42, restarts: 8 });
+
+test('local scheduler places every session with no hard violations', () => {
+  assert.equal(generated.sessions.length, 245);
+  assert.equal(generated.unassigned.length, 0);
+  assert.equal(generated.violations.length, 0);
+});
+
+test('local scheduler respects day limits and daily section load', () => {
+  const sectionDays = new Map();
+  const sectionDayHours = new Map();
+  generated.sessions.forEach((s) => {
+    s.sectionIds.forEach((sid) => {
+      if (!sectionDays.has(sid)) sectionDays.set(sid, new Set());
+      sectionDays.get(sid).add(s.day);
+      const k = `${sid}|${s.day}`;
+      sectionDayHours.set(k, (sectionDayHours.get(k) || 0) + s.duration);
+    });
+  });
+  for (const days of sectionDays.values()) assert.ok(days.size <= ds.constraints.maxDaysPerSection);
+  for (const hours of sectionDayHours.values()) assert.ok(hours <= ds.constraints.maxDailyHours);
+});
+
+test('local scheduler keeps hardware labs in E-L', () => {
+  const hardware = generated.sessions.filter((s) => ['GSL 113', 'CEL 122'].includes(s.courseId));
+  assert.ok(hardware.length > 0);
+  assert.ok(hardware.every((s) => s.roomId === 'E-L'));
+});
+
+test('lunch preference reduces lunch crossings without losing sessions', () => {
+  const lunch = generateSchedule(ds, { ...ds.constraints, seed: 42, restarts: 8, protectLunch: true });
+  assert.equal(lunch.sessions.length, 245);
+  assert.equal(lunch.unassigned.length, 0);
+  assert.equal(lunch.violations.length, 0);
+  const normalCrossings = generated.sessions.filter((s) => s.slots.includes(4)).length;
+  const lunchCrossings = lunch.sessions.filter((s) => s.slots.includes(4)).length;
+  assert.ok(lunchCrossings < normalCrossings, `${lunchCrossings} should be less than ${normalCrossings}`);
+});
+
+test('room-closure repair moves affected sessions out of the room', () => {
+  const repaired = repairSchedule(ds, generated, {
+    type: 'room', id: 'F2', day: 'Tue', slots: [0, 1, 2, 3, 4, 5, 6, 7, 8], reason: 'maintenance',
+  });
+  assert.ok(repaired.moved.length > 0);
+  assert.equal(repaired.unassigned.length, 0);
+  assert.equal(repaired.violations.length, 0);
+  assert.equal(repaired.sessions.filter((s) => s.roomId === 'F2' && s.day === 'Tue').length, 0);
+});
+
+test('teacher and time belong to the offering, not the course', () => {
+  const course = ds.courses.find((c) => c.code === 'CSC 113');
+  assert.ok(course);
+  for (const field of ['teacherId', 'teacher', 'day', 'slots', 'roomId', 'startSlot']) {
+    assert.ok(!(field in course), `course must not own ${field}`);
+  }
+  const offerings = ds.assignments.filter((a) => a.courseId === course.id);
+  assert.ok(offerings.length >= 2, 'expected the same course taught to multiple sections');
+  const teachers = new Set(offerings.map((a) => a.teacherId));
+  assert.ok(teachers.size >= 2, 'expected different teachers for the same course');
+  const sessions = generated.sessions.filter((s) => s.courseId === course.id);
+  assert.ok(sessions.length >= 2);
+  for (const s of sessions) {
+    const offering = offerings.find((a) => a.id === s.assignmentId);
+    assert.ok(offering, 'session must reference an offering');
+    assert.equal(s.offeringId, offering.offeringId);
+    assert.equal(s.teacherId, offering.teacherId);
+    assert.deepEqual([...s.sectionIds].sort(), [...offering.sectionIds].sort());
+  }
+});
+
+test('validator rejects a session whose teacher no longer matches its offering', () => {
+  const original = generated.sessions.find((s) => s.courseId === 'CSC 113');
+  const bad = structuredClone(original);
+  bad.id = `${original.id}-BAD`;
+  bad.teacherId = ds.teachers.find((t) => t.id !== bad.teacherId).id;
+  const violations = validateSessions(ds, [original, bad], ds.constraints).violations;
+  assert.ok(violations.some((v) => v.type === 'OFFERING_TEACHER_MISMATCH'));
+});
+
+test('lab courses are normalised and expanded to one fixed 3-hour block', () => {
+  const normalized = normalizeCourse({ id: 'L1', code: 'CSL 999', title: 'Lab', type: 'lab', contactHours: 2 });
+  assert.equal(normalized.contactHours, 3);
+  assert.equal(normalized.requiredRoomType, 'lab');
+  assert.deepEqual(patternFor(normalized, { blockPattern: [2, 1] }), [3]);
+  const labSessions = generated.sessions.filter((s) => ds.courses.find((c) => c.id === s.courseId)?.type === 'lab');
+  assert.ok(labSessions.length > 0);
+  for (const s of labSessions) {
+    assert.equal(s.duration, 3);
+    assert.equal(s.slots.length, 3);
+    assert.deepEqual(s.slots, [s.startSlot, s.startSlot + 1, s.startSlot + 2]);
+    assert.ok(labWindows(ds.timeGrid).some((w) => w[0] === s.startSlot));
+    assert.equal(ds.rooms.find((r) => r.id === s.roomId)?.type, 'lab');
+  }
+});
+
+function labWindows(grid) {
+  return (grid.labWindows || grid.lab_windows || []).map((w) => w.map(Number));
+}
+
+test('validator rejects split, short or off-window lab blocks', () => {
+  const original = generated.sessions.find((s) => ds.courses.find((c) => c.id === s.courseId)?.type === 'lab');
+  const short = structuredClone(original);
+  short.id = `${original.id}-SHORT`;
+  short.duration = 2;
+  short.slots = [short.startSlot, short.startSlot + 1];
+  const split = structuredClone(original);
+  split.id = `${original.id}-SPLIT`;
+  split.slots = [split.startSlot, split.startSlot + 2, split.startSlot + 3];
+  const offWindow = structuredClone(original);
+  offWindow.id = `${original.id}-OFFWINDOW`;
+  offWindow.startSlot = 4;
+  offWindow.slots = [4, 5, 6];
+  const violations = validateSessions(ds, [short, split, offWindow], ds.constraints).violations;
+  assert.ok(violations.some((v) => v.type === 'LAB_DURATION'));
+  assert.ok(violations.some((v) => v.type === 'NON_CONTIGUOUS'));
+  assert.ok(violations.some((v) => v.type === 'LAB_WINDOW'));
+});
+
+test('solver payloads carry explicit offering IDs and 3-hour lab patterns', () => {
+  const request = compileSolveRequest(ds, stateSettings());
+  const engine = compileEngineProblem(ds);
+  const labCourse = ds.courses.find((c) => c.type === 'lab');
+  const labOffering = ds.assignments.find((a) => a.courseId === labCourse.id);
+  const sentOffering = request.assignments.find((a) => a.id === labOffering.id);
+  assert.equal(sentOffering.offeringId, labOffering.id);
+  assert.deepEqual(sentOffering.blockPattern, [3]);
+  assert.deepEqual(engine.courses.find((c) => c.course_id === labCourse.id).block_pattern, [3]);
+  assert.deepEqual(engine.offerings.find((o) => o.offering_id === labOffering.id).block_pattern, [3]);
+});
+
+function stateSettings() {
+  return { mode: 'mock', timeLimitSec: 30, seed: 42 };
+}
+
+test('stale saved lab data is healed on load instead of blocking generation', () => {
+  const stale = structuredClone(seed);
+  const labCourse = stale.courses.find((c) => c.type === 'lab');
+  const labAssignment = stale.assignments.find((a) => a.courseId === labCourse.id);
+  labCourse.contactHours = 2;
+  labAssignment.blockPattern = [2, 1];
+  const healed = normalizeDataset(stale);
+  assert.equal(healed.courses.find((c) => c.id === labCourse.id).contactHours, 3);
+  assert.deepEqual(healed.assignments.find((a) => a.id === labAssignment.id).blockPattern, [3]);
+  const errors = validateDataset(healed).errors.map((e) => e.message);
+  assert.ok(!errors.some((m) => m.includes('Lab assignment') || m.includes('Lab courses')));
+});
+
+test('API responses cannot reassign an offering’s teacher or sections', () => {
+  const offering = ds.assignments.find((a) => a.courseId === 'CSC 113');
+  const response = {
+    sessions: [{
+      id: 'API-1', offeringId: offering.id, assignmentId: offering.id,
+      courseId: 'WRONG', teacherId: 'WRONG', sectionIds: ['WRONG'],
+      day: 'Mon', startSlot: 0, duration: 3, slots: [0, 1, 2], roomId: null,
+    }],
+  };
+  const normalized = normalizeScheduleResponse(response, ds, 'api');
+  assert.equal(normalized.sessions[0].teacherId, offering.teacherId);
+  assert.equal(normalized.sessions[0].courseId, offering.courseId);
+  assert.deepEqual(normalized.sessions[0].sectionIds, offering.sectionIds);
+});
+
+test('CSV export contains one row per section-session', () => {
+  const csv = exportCSV(ds, {
+    sessions: generated.sessions, violations: [], unassigned: [],
+  });
+  const lines = csv.split('\n');
+  assert.ok(lines.length > generated.sessions.length);
+  assert.equal(lines[0], 'Section,Program,Course code,Course title,Teacher,Room,Day,Start,End,Duration (h),Type');
+});
+
+let failed = 0;
+for (const { name, fn } of tests) {
+  try {
+    fn();
+    console.log(`  ✓ ${name}`);
+  } catch (err) {
+    failed++;
+    console.error(`  ✗ ${name}`);
+    console.error(err);
+  }
+}
+console.log(`\n${tests.length - failed}/${tests.length} frontend checks passed`);
+if (failed) process.exit(1);
