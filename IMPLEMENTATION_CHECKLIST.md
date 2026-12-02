@@ -8,11 +8,12 @@ Continue with department-scale selective regeneration tests, including changed a
 
 ## Latest checkpoint (2026-12-02)
 
-- Browser verified with the built-in isolated example: Python generation placed both required blocks with zero reported conflicts; section and teacher scope selectors chose both matching blocks; a selected locked block survived a no-change regeneration; a named SQLite snapshot restored the dataset, schedule and lock, and the restored lock survived a browser reload. This small example does not establish department-scale correctness or prove a changed placement.
+- Browser verified with the built-in isolated example: Python generation placed both required blocks with zero reported conflicts; section and teacher scope selectors chose both matching blocks; a selected locked block survived a no-change regeneration; a named SQLite snapshot restored the dataset, schedule and lock after a server restart and browser reload. This small example does not establish department-scale correctness or prove a changed placement.
 - The bundled seed's CSC 341 and CSL 341 shared assignments each have combined section strength 75; eligible rooms have placeholder capacities of 50, and its historical schedule places both in undersized rooms. Actual enrollment and resource capacities need confirmation; no capacity or enrollment was altered.
 - Added allocation-specific eligible-room lists to Studio, normalization, Python payloads, solver domains and independent verifier, plus browser preview and validation. Course and allocation restrictions intersect; incompatible or unknown rooms are rejected. Browser checked editor feedback and saving; full browser-to-solver verification remains pending.
 - Current automated results: 50 Python tests passed; 27 frontend checks passed.
 - Existing unrelated uncommitted user changes must remain untouched; the working branch is `codex/university-studio-hardening`.
+- Implementation checkpoint `024e588` pushed to origin; browser restart verification was completed afterward.
 
 ## Departmental model and optimizer
 
