@@ -11,7 +11,8 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import unquote, urlsplit
 
-from .models import Problem
+from .models import Problem, Schedule
+from .regeneration import regenerate
 from .search import SolveOptions, solve
 
 _solve_lock = threading.Lock()
@@ -60,7 +61,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         return super().do_HEAD()
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/solve":
+        path = urlsplit(self.path).path
+        if path not in {"/api/solve", "/api/regenerate"}:
             return self.send_error(HTTPStatus.NOT_FOUND)
         origin = self.headers.get("Origin")
         if not self._local_host():
@@ -76,7 +78,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise TypeError("Request must be a JSON object.")
-            if request.get("schema") != "orarium.solve.request.v1":
+            expected_schema = ("orarium.regenerate.request.v1" if path == "/api/regenerate"
+                               else "orarium.solve.request.v1")
+            if request.get("schema") != expected_schema:
                 raise ValueError("Unsupported request schema.")
             options = request.get("options") or {}
             if not isinstance(options, dict):
@@ -85,13 +89,20 @@ class StudioHandler(SimpleHTTPRequestHandler):
             if not 1 <= seconds <= 300:
                 raise ValueError("Time limit must be between 1 and 300 seconds.")
             problem = Problem.from_dict(request["problem"])
+            if path == "/api/regenerate":
+                schedule = Schedule.from_dict(request["schedule"])
+                selected = {(str(item[0]), int(item[1])) for item in request["selected"]}
+                locked = {(str(item[0]), int(item[1])) for item in request.get("locked", [])}
             solver_options = SolveOptions(seed=int(options.get("seed", 42)), time_limit_sec=seconds,
                                           restarts=1, pattern_variants=1, use_sa=True)
-        except (KeyError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        except (KeyError, IndexError, ValueError, TypeError, json.JSONDecodeError) as exc:
             return self._json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid solve request: {exc}"})
         if not _solve_lock.acquire(blocking=False):
             return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "A solve is already running."})
         try:
+            if path == "/api/regenerate":
+                updated, report = regenerate(problem, schedule, selected, locked, solver_options)
+                return self._json(HTTPStatus.OK, {"schedule": updated.to_dict(), "report": report})
             result = solve(problem, solver_options)
             if result.report["verification"]["hard_violations"]:
                 return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {
@@ -99,7 +110,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     "verification": result.report["verification"],
                 })
             return self._json(HTTPStatus.OK, {"schedule": result.schedule.to_dict(), "report": result.report})
-        except (ValueError, RuntimeError) as exc:
+        except (ValueError, RuntimeError, TimeoutError) as exc:
             return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
         finally:
             _solve_lock.release()

@@ -28,10 +28,10 @@ def server():
     httpd.server_close()
 
 
-def post(server, body, headers=None):
+def post(server, body, headers=None, path="/api/solve"):
     connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
     data = json.dumps(body)
-    connection.request("POST", "/api/solve", data, {"Content-Type": "application/json", **(headers or {})})
+    connection.request("POST", path, data, {"Content-Type": "application/json", **(headers or {})})
     response = connection.getresponse()
     result = response.status, json.loads(response.read())
     connection.close()
@@ -47,6 +47,23 @@ def test_solver_endpoint_returns_verified_python_schedule(server):
     assert result["report"]["status"] == "verified_feasible"
     assert result["schedule"]["solver"]["seed"] == 0
     assert len(result["schedule"]["placements"]) == 1
+
+
+def test_selective_regeneration_endpoint(server):
+    from orarium_engine.models import SlotWindow
+
+    from .test_regeneration import example
+
+    problem, schedule = example()
+    problem.teachers[0].unavailable = [SlotWindow('Tue', [0])]
+    status, result = post(server, {
+        'schema': 'orarium.regenerate.request.v1', 'problem': problem.to_dict(),
+        'schedule': schedule.to_dict(), 'selected': [['O1', 0]], 'locked': [],
+        'options': {'timeLimitSec': 1},
+    }, path='/api/regenerate')
+    assert status == 200, result
+    assert result['report']['verification']['hard_violations'] == 0
+    assert result['schedule']['placements'][1] == schedule.placements[1].to_dict()
 
 
 def test_rejects_cross_origin_and_bad_input(server):

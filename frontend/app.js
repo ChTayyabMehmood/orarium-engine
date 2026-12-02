@@ -881,7 +881,7 @@ function renderTimetable() {
       title: 'Timetable',
       body: 'Read the same week from a section, teacher or room perspective. Lab blocks span their full three-hour window.',
       meta: `<span>${schedule ? `${schedule.sessions.length} blocks` : 'No run yet'}</span><span class="dot"></span><span>${schedule ? sourceLabel(schedule.source) : 'Generate to start'}</span><span class="dot"></span><span>${filtered.length} in this view</span>`,
-      actions: `<button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="run-generate">${icon('arrows-clockwise')} Regenerate</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
+      actions: `<button class="btn btn-ghost" type="button" data-action="export-csv">${icon('file-csv')} CSV</button><button class="btn btn-ghost" type="button" data-action="export-json">${icon('file-js')} JSON</button><button class="btn btn-ghost" type="button" data-action="selective-regenerate">${icon('arrows-clockwise')} Regenerate selection</button><button class="btn btn-primary" type="button" data-action="repair">${icon('wrench')} Re-schedule / repair</button>`,
     })}
     ${!schedule ? emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate the weekly pattern first, then inspect it by section, teacher or room.', action: `<button class="btn btn-primary btn-sm" type="button" data-action="open-generate">${icon('magic-wand')} Generate timetable</button>` }) : `
       ${isScheduleStale() ? `<div class="alert is-warn" style="margin-bottom:10px">${icon('warning')}<div><b>This view is out of date.</b><span>The dataset changed after the last run. Re-generate before exporting.</span></div></div>` : ''}
@@ -1434,6 +1434,10 @@ function openAssignmentDrawer(id, copyFrom = null) {
 /* ------------------------------------------------------------------ */
 async function runGenerate() {
   if (ui.generate.running) return;
+  if (state.schedule?.lockedSessions?.length) {
+    toast('Locked sessions must be preserved', 'error', 'Use selective regeneration or unlock the sessions first.');
+    return;
+  }
   const v = validation();
   if (v.errors.length) {
     toast('Fix the blocking dataset issues first', 'error', [v.errors[0].message, v.errors[0].detail].filter(Boolean).join(' · '));
@@ -1528,8 +1532,76 @@ async function callSolverApi() {
   }
 }
 
+function openSelectiveRegeneration() {
+  const original = state.schedule;
+  if (!original || isScheduleStale() || original.unassigned?.length || original.violations?.length) {
+    toast('A current, complete timetable is required', 'error');
+    return;
+  }
+  const sessions = original.sessions;
+  const courses = new Map(ds().courses.map((c) => [c.id, c]));
+  const savedLocks = new Set(original.lockedSessions || []);
+  openModal({
+    title: 'Regenerate selected sessions',
+    kicker: 'Timetable',
+    wide: true,
+    body: `<p class="modal-copy">Choose sessions to move. Locked and unselected sessions remain fixed. Shared classes affect every section listed.</p>
+      <div class="panel-list">${sessions.map((s, i) => `<div class="panel-list-row"><div><b>${esc(courses.get(s.courseId)?.code || s.courseId)}</b><small>${esc(s.day)} · ${esc(slotTime(ds().timeGrid, s.startSlot).start)} · ${esc((s.sectionIds || []).join(', '))} · ${esc(s.teacherId)} · ${esc(s.roomId || 'Online')}</small></div><label><input type="checkbox" data-select-session="${i}"> Select</label><label><input type="checkbox" data-lock-session="${i}" ${savedLocks.has(s.id) ? 'checked' : ''}> Lock</label></div>`).join('')}</div>
+      <div class="form-error" id="formError"></div>`,
+    footer: `<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-ghost" data-save-locks>Save locks</button><button class="btn btn-primary" data-run-selection>Preview changes</button>`,
+    onMount: (panel) => {
+      panel.querySelector('[data-save-locks]').addEventListener('click', () => {
+        if (state.schedule !== original) { toast('Timetable changed. Open this dialog again.', 'error'); closeOverlay(); return; }
+        const lockedSessions = [...panel.querySelectorAll('[data-lock-session]:checked')].map((e) => sessions[Number(e.dataset.lockSession)].id);
+        setSchedule({ ...original, lockedSessions });
+        closeOverlay(); render(); toast('Session locks saved', 'success');
+      });
+      panel.querySelector('[data-run-selection]').addEventListener('click', async (event) => {
+        const selected = [...panel.querySelectorAll('[data-select-session]:checked')].map((e) => sessions[Number(e.dataset.selectSession)]);
+        const locked = [...panel.querySelectorAll('[data-lock-session]:checked')].map((e) => sessions[Number(e.dataset.lockSession)]);
+        if (!selected.length) { panel.querySelector('#formError').textContent = 'Select at least one session.'; return; }
+        const key = (s) => [s.offeringId || s.assignmentId, Number(s.blockIndex)];
+        const signature = datasetSignature(ds());
+        event.currentTarget.disabled = true;
+        try {
+          const problem = compileEngineProblem(ds());
+          const schedule = { problem_id: problem.problem_id, placements: sessions.map((s) => ({
+            offering_id: s.offeringId || s.assignmentId, block_index: Number(s.blockIndex), day: s.day,
+            start_slot: Number(s.startSlot), slots: s.slots.map(Number), room_id: s.roomId || null, duration: Number(s.duration),
+          })) };
+          const response = await fetch('/api/regenerate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ schema: 'orarium.regenerate.request.v1', problem, schedule,
+              selected: selected.map(key), locked: locked.map(key), options: { timeLimitSec: Number(state.settings.timeLimitSec) || 30, seed: Number(state.settings.seed ?? 42) } }) });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Regeneration failed.');
+          if (datasetSignature(ds()) !== signature || state.schedule !== original) throw new Error('The timetable or data changed during regeneration.');
+          const updated = normalizeScheduleResponse(data, ds(), 'api');
+          updated.lockedSessions = locked.map((s) => s.id);
+          const previous = new Map(sessions.map((s) => [s.id, s]));
+          const changes = updated.sessions.filter((s) => {
+            const old = previous.get(s.id);
+            return old && (old.day !== s.day || old.startSlot !== s.startSlot || old.roomId !== s.roomId);
+          });
+          openModal({ title: 'Review proposed changes', kicker: 'Regeneration', wide: true,
+            body: changes.length ? changes.map((s) => { const old = previous.get(s.id); return `<div class="panel-list-row"><div><b>${esc(courses.get(s.courseId)?.code || s.courseId)}</b><small>${esc(old.day)} ${esc(slotTime(ds().timeGrid, old.startSlot).start)} · ${esc(old.roomId || 'Online')} → ${esc(s.day)} ${esc(slotTime(ds().timeGrid, s.startSlot).start)} · ${esc(s.roomId || 'Online')}</small></div></div>`; }).join('') : '<p class="modal-copy">No placements changed.</p>',
+            footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-accept-selection>Save timetable</button>',
+            onMount: (review) => review.querySelector('[data-accept-selection]').addEventListener('click', () => {
+              if (datasetSignature(ds()) !== signature || state.schedule !== original) { toast('Timetable changed. Run regeneration again.', 'error'); closeOverlay(); return; }
+              setSchedule(updated); closeOverlay(); render(); toast('Timetable saved', 'success', `${changes.length} sessions changed`);
+            }),
+          });
+        } catch (error) {
+          panel.querySelector('#formError').textContent = error.message;
+          event.currentTarget.disabled = false;
+        }
+      });
+    },
+  });
+}
+
 function openRepair() {
   if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
+  if (state.schedule.lockedSessions?.length) { toast('Repair cannot preserve locked sessions yet', 'error', 'Use selective regeneration or unlock the sessions first.'); return; }
   if (isScheduleStale() || (state.schedule.unassigned || []).length || (state.schedule.violations || []).length) {
     toast('Repair needs a current, complete timetable', 'error', 'Resolve existing issues and generate a current timetable first.');
     return;
@@ -1891,6 +1963,7 @@ function handleAction(event) {
     case 'toggle-course-spread': updateConstraints({ hardCourseSpread: ds().constraints.hardCourseSpread === false }); render(); break;
     case 'toggle-fallback': updateSettings({ fallbackMock: !state.settings.fallbackMock }); render(); break;
     case 'run-generate': runGenerate(); break;
+    case 'selective-regenerate': openSelectiveRegeneration(); break;
     case 'sort-table': {
       const view = el.dataset.view;
       const key = el.dataset.key;
