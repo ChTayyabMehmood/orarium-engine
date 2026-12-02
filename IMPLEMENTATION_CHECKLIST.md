@@ -7,7 +7,10 @@ New to the project? Start with [README.md](README.md). Earlier checkpoints are a
 ## Approved decisions
 
 - Default week: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; four teaching days are a soft section preference.
-- Keep the existing frontend and production algorithms, including simulated annealing. No React migration and no GA-versus-SA research; archived work stays under `extra/`.
+- Keep the technology stack and production search algorithms, including simulated annealing. No React migration and no GA-versus-SA research; archived work stays under `extra/`.
+- Product overhaul ([PRODUCT_PLAN.md](PRODUCT_PLAN.md)): one departmental coordinator; English only; remove the browser scheduler.
+- Days with four or fewer teaching hours should start early for student sections, more strongly for one or two hours. Four-day weeks take priority over early starts.
+- Invalid timetables may be edited to correct them but never published. Institutional policies stay configurable.
 
 ## What is left
 
@@ -22,10 +25,42 @@ New to the project? Start with [README.md](README.md). Earlier checkpoints are a
 
 - [ ] Open an exported workbook and import a user-made `.xlsx` in Microsoft Excel or LibreOffice.
 - [ ] Try the Studio and print/PDF on the department's computer, browser and printer.
+- [ ] Match the export layout to departmental samples when supplied.
+- [ ] Time a first-time coordinator on the tasks in [PRODUCT_PLAN.md](PRODUCT_PLAN.md#how-we-will-know-it-worked).
 
 ### Optional, deliberately not built
 
 See [docs/LIMITATIONS.md](docs/LIMITATIONS.md#possible-future-work).
+
+## Product overhaul
+
+### Engine and server
+- [x] Early-start preference for short section days, never worth an extra teaching day.
+- [x] One set of default weights for Studio and engine.
+- [x] Preferred teaching periods for teachers.
+- [x] Server explains problems, marks affected classes and lists where a class can move.
+- [x] Corrective editing of invalid timetables; place new classes without moving the rest.
+- [x] Publishing only after independent verification.
+- [x] Readable Excel layout.
+
+### Studio
+- [x] Remove the browser scheduler and developer settings; split the code into modules.
+- [x] New navigation: Home, Data, Availability, Timetable, History, Settings.
+- [x] Availability painting for teachers, rooms and department closures, with a department view.
+- [x] Data tables with inline and bulk editing; one Excel workbook import and export.
+- [x] Click a class to lock, move, change room or rearrange; multi-select; teacher absent or room closed; undo.
+- [x] Generation panel with automatic checks, presets, progress and option comparison.
+- [x] Quality report with affected sections, teachers and rooms.
+- [x] History page with publish, compare, restore, backup and new semester.
+- [x] Export and print by section, teacher, room and department.
+- [x] Fictional demo data that generates successfully.
+
+### Verification and handover
+- [x] Python, frontend and browser tests cover the new workflows.
+- [x] Documentation matches the new application.
+- [ ] CI passes on the pushed work.
+
+The checklist sections below record earlier milestones; browser-preview and screen names in them describe the previous interface.
 
 ## Departmental model and optimizer
 

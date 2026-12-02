@@ -9,22 +9,30 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 | `GET /api/health` | — | `{"status": "ok"}` |
 | `POST /api/preflight` | `{"problem"}` | `{"status", "issues", "capacity", "blocks"}` |
 | `POST /api/solve` | `{"schema": "orarium.solve.request.v1", "problem", "options", "locked"?}` | `{"schedule", "report"}` |
-| `POST /api/regenerate` | `{"schema": "orarium.regenerate.request.v1", "problem", "schedule", "selected", "locked"?, "options"}` | `{"schedule", "report"}` |
+| `POST /api/regenerate` | `{"schema": "orarium.regenerate.request.v1", "problem", "schedule", "selected", "locked"?, "avoid"?, "options"}` | `{"schedule", "report"}` |
+| `POST /api/check` | `{"problem", "schedule", "baseline"?}` | `{"hard_violations", "violations", "broken", "introduced"?}` |
+| `POST /api/options` | `{"problem", "schedule", "block"}` | `{"duration", "current", "cells": [{"day","start","rooms","reasons"}]}` |
+| `POST /api/publish` | `{"name", "problem", "snapshot": {"dataset","schedule"}}` | `201 {"id"}`; `422` if anything breaks a rule |
 | `POST /api/verify` | `{"schema": "orarium.verify.request.v1", "problem", "schedule"}` | `{"verification"}` |
 | `GET /api/versions` | — | `{"versions": [{"id","name","created","kind","semester"}]}` |
 | `GET /api/versions/{id}` | — | the stored snapshot |
-| `POST /api/versions` | `{"name", "snapshot": {"dataset","schedule"}, "kind"?}` | `201 {"id"}` |
+| `POST /api/versions` | `{"name", "snapshot": {"dataset","schedule"}, "kind"?: "manual" or "auto"}` | `201 {"id"}` |
 | `GET /api/backup` | — | `{"schema": "orarium.backup.v1", "versions": [...]}` |
 | `POST /api/backup` | a backup file | `{"added", "skipped"}` |
 | `POST /api/xlsx/read` | `{"content": base64}` | `{"sheets": [{"name","rows"}]}` |
-| `POST /api/xlsx/write` | `{"sheets": [{"name","rows","headerRows"?}]}` | `{"content": base64}` |
+| `POST /api/xlsx/write` | `{"sheets": [{"name","rows", …layout}]}` | `{"content": base64}` |
 
 Details:
 
 - `options`: `timeLimitSec` (1–300, default 30), `seed` (default 42).
 - `locked` for **solve** is a list of placements to keep: `{"offering_id","block_index","day","start_slot","slots","room_id","duration"}`.
 - `selected` and `locked` for **regenerate** are lists of `[offering_id, block_index]`.
-- A regeneration report includes `changed`, `minimal_change_proven` and `verification`.
+- The schedule sent to **regenerate** may omit blocks; every omitted block must be selected and unlocked.
+- `avoid` lists selected blocks that must leave their current day and start.
+- A regeneration report includes `changed`, `added`, `minimal_change_proven` and `verification`.
+- **check** accepts an invalid timetable. With `baseline`, `introduced` lists findings that are new or worse in `schedule`. Each finding has a plain-language `message`; `broken` lists `[offering_id, block_index]` that take part.
+- Optional workbook layout keys: `headerRows`, `styles` (cell to `title`, `head`, `time`, `lecture`, `lab`, `free` or `closed`), `widths`, `merges`, `pageBreaks`, `freeze`, `landscape`.
+- **publish** verifies the placements in `snapshot.schedule.sessions` against `problem`, whose offerings must match the snapshot's allocations.
 
 ### Errors
 
@@ -43,10 +51,6 @@ Details:
 
 Malformed version, backup and spreadsheet requests are also reported as errors with a message.
 
-### External solvers
-
-The Studio can post the same solve request to another endpoint and accepts `sessions` or `placements` in reply. Every block must be returned once, and an offering's teacher and sections cannot be reassigned. An optional bearer token is sent; the bundled server ignores it.
-
 ## Python
 
 ```python
@@ -58,7 +62,7 @@ assert result.report["status"] == "verified_feasible"
 assert verify_summary(result.problem, result.schedule)["hard_violations"] == 0
 ```
 
-`solve` raises `orarium_engine.diagnostics.SolveFailure` (with `.status` and `.issues`) when it cannot start or finish a schedule. Other entry points: `diagnostics.preflight`, `regeneration.regenerate`, `validate_problem`, `verify`.
+`solve` raises `orarium_engine.diagnostics.SolveFailure` (with `.status` and `.issues`) when it cannot start or finish a schedule. Other entry points: `diagnostics.preflight`, `regeneration.regenerate`, `editing.check`, `editing.placement_options`, `validate_problem`, `verify`.
 
 ## Command line
 

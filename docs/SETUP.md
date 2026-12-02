@@ -35,17 +35,13 @@ Opening `frontend/index.html` directly from disk does not work; browsers block E
 
 | Setting | Where | Default |
 |---|---|---|
-| Days, periods, lab windows, blocked periods | Generate → **Teaching hours** | Mon–Fri, 9 hourly periods 08:30–17:30, windows `[0,1,2]` `[3,4,5]` `[6,7,8]`, nothing blocked |
-| Preferred / maximum section days | Generate → Day policy | 4 preferred; a fifth day is penalised, not forbidden |
-| Section hours per day | Generate | 7 (mandatory) |
-| Teacher hours per day | Dataset `constraints.maxTeacherDailyHours` and each teacher | 5 (mandatory); the lower limit applies |
-| Idle gap target | Generate | 1 period |
-| Separate course days | Generate | On |
-| Lunch preference | Generate | Off |
-| Priorities | Generate → Optimisation priorities | Balanced |
-| Solver endpoint, time limit, seed | Generate / **Settings** | `/api/solve`, 1–300 s |
-
-For official output use **Solver API** mode. **Local preview** is a browser heuristic that is not independently verified by the engine. A new dataset may start in preview mode.
+| Days, periods, lab start times | **Settings → Working week** | Mon–Fri, 9 hourly periods 08:30–17:30, labs start 08:30, 11:30 or 14:30 |
+| Closed periods | **Availability → Department** | None |
+| Section and teacher hours per day, other mandatory rules | **Settings → Mandatory rules** | 7 and 5 |
+| Preferred days, short days, early start, gaps, lunch | **Settings → Student week** | 4 days; days of 4 hours or fewer start by 09:30; lunch off |
+| Priorities | **Settings → Priorities**, or the Generate panel | Balanced |
+| Quality targets | **Settings → Quality targets** | See the page |
+| Generation time and seed | **Settings → Generation** | Quick 30 s, Thorough 120 s |
 
 ### Engine rules
 
@@ -78,7 +74,7 @@ The supported deployment is a single trusted computer:
 
 1. Install as above and start `python3 run_frontend.py`.
 2. Keep the terminal open while working. Only one solve runs at a time.
-3. Back up regularly: term menu → **Versions and backup** → **Download backup**. Store the file elsewhere.
+3. Back up regularly: **History → Download backup**. Store the file elsewhere.
 
 Do not expose the server to a network. It has no authentication, TLS or rate limiting and refuses non-localhost requests by design. A shared or hosted deployment would need those added first.
 
@@ -93,5 +89,6 @@ Pull the new code and run `pip install -e .` again. The version database adds mi
 | "Could not reach the local solver service" | Start `run_frontend.py`; check the port |
 | "A solve is already running" | Wait for the current run |
 | "Proven infeasible" | Fix the listed data; more time will not help |
-| "Search incomplete" or "Time limit reached" | Raise the limit, try another seed, or relax data |
-| Studio shows old data | It is stored per browser and address; restore a version or import a file |
+| "Cannot check: server unavailable" | Restart `run_frontend.py` |
+| "Search incomplete" or "Time limit reached" | Choose Thorough, try another seed, or relax data |
+| Studio shows old data | It is stored per browser and address; restore a version on History or import a file |

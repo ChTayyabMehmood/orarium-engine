@@ -44,22 +44,27 @@ The score is `100000 × hard + Σ weight × units`. Lower is better. Studio prio
 | `s1_gap` | Idle periods in a section's day | 20 | Compact student days |
 | `s12_gap_excess` | Gaps longer than the target | 150 | Compact student days |
 | `s13_fragmentation` | Separate class groups in a day | 40 | Compact student days |
-| `s8_extra_day` | Days beyond the section target (four) | 40 | Preferred section days |
-| `s15_min_days` | Days short of `min_days_per_section` | 20 (code fallback) | Preferred section days |
-| `s3_teacher_pref` | Avoided or non-preferred teacher times | 10 | Teacher preferences |
-| `s17_teacher_idle` | Idle periods in a teacher's day | 6 | Teacher idle periods |
-| `s18_teacher_visits` | Extra campus days (visiting faculty, or "minimise visits") | 10 | Teacher campus visits |
-| `s2_consecutive` | More than three periods in a row | 8 | Balanced load |
-| `s6_teacher_balance` | Uneven teacher days | 12 | Balanced load |
-| `s9_fairness` | Differences between sections of one cohort | 25 | Balanced load |
-| `s4_course_spread` | A course's sessions on adjacent days | 8 | Spread course sessions |
-| `s5_room_switch` | Theory room changes in a section's day | 12 | Room stability |
-| `s11_room_fit` | Unused seats | 1 | Room stability |
-| `s14_room_stability` | Extra rooms for one offering | 8 | Room stability |
+| `s8_extra_day` | Days beyond the section target (four) | 40 | Four-day weeks |
+| `s15_min_days` | Days short of `min_days_per_section` | 20 | Four-day weeks |
+| `s19_early_start` | A short section day starting after the early-start period | 6 | Early start on short days |
+| `s3_teacher_pref` | Avoided or non-preferred teacher times | 10 | Teacher wishes |
+| `s17_teacher_idle` | Idle periods in a teacher's day | 6 | Fewer idle periods |
+| `s18_teacher_visits` | Extra campus days (visiting faculty, or "minimise visits") | 10 | Fewer campus visits |
+| `s2_consecutive` | More than three periods in a row | 8 | Balanced days |
+| `s6_teacher_balance` | Uneven teacher days | 12 | Balanced days |
+| `s9_fairness` | Differences between sections of one cohort | 25 | Balanced days |
+| `s4_course_spread` | A course's sessions on adjacent days | 8 | Spread a course |
+| `s5_room_switch` | Theory room changes in a section's day | 12 | Stable rooms |
+| `s11_room_fit` | Unused seats | 1 | Stable rooms |
+| `s14_room_stability` | Extra rooms for one offering | 8 | Stable rooms |
 | `s7_last_slot_theory` | Theory in the last period | 6 | Avoid last-period theory |
-| `s16_lunch` | Classes across the lunch period, when enabled | 40 (code fallback) | Lunch break |
+| `s16_lunch` | Classes across the lunch period, when enabled | 40 | Lunch break |
 
-`s10_student_pref` has a weight but is not scored. When a Studio priority is changed, the Studio sends its own base weights (see `js/priorities.mjs`), which differ for some terms from `DEFAULT_RULES`; with everything at Normal it sends none.
+`s10_student_pref` has a weight but is not scored. The Studio's base weights equal `DEFAULT_RULES` (a test checks this); with every priority at Normal it sends none.
+
+### Short days start early
+
+A section day with at most `short_day_hours` (4) teaching hours should begin by `early_start_slot` (the second period, 9:30). Each open hour before the first class and from that period costs one unit; days of one or two hours cost two units per hour. A section's total early-start penalty is capped just below `s8_extra_day`, so it never justifies an extra teaching day. After the main search, `polish_early_starts` pulls late short days forward when that lowers the score without adding violations. It is a preference: shared teachers and rooms can make late starts unavoidable.
 
 ## Generation
 
@@ -71,7 +76,7 @@ The score is `100000 × hard + Σ weight × units`. Lower is better. Studio prio
    - **Tabu search** removes conflicts using relocations, swaps and Kempe chains.
    - **Large neighbourhood search** destroys and rebuilds section-days or offerings.
    - **Simulated annealing** (when `use_sa`) accepts some worse moves to escape local optima. The Studio server enables it; the library and command line do not unless asked.
-3. Keeps the best attempt by `(hard, soft)`, rebuilds the metrics and verifies.
+3. Keeps the best attempt by `(hard, soft)`, applies the early-start polish, rebuilds the metrics and verifies.
 
 The library returns a result even if violations remain, with `report["status"] == "violations"`. The server rejects such a result. Callers of the library must check the status.
 
@@ -86,7 +91,13 @@ Runs use a seed, but the time limit also affects the result, so different machin
 3. If that is not exhaustive, Tabu search is used and the result is not claimed minimal.
 4. Unnecessary moves are reverted, and the whole timetable is verified.
 
+The schedule may lack blocks (new allocations); they must be selected. Blocks listed in `avoid` must leave their current day and start.
+
 The input is never modified.
+
+## Editing support
+
+`editing.py` accepts invalid timetables. `check` explains each finding and lists the classes involved; with a baseline it reports only what a change newly breaks. `placement_options` tests every day and start for one block and returns the rooms that introduce nothing new.
 
 ## Pre-flight and failure reasons
 

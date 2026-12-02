@@ -2,37 +2,43 @@
 
 Measured results, unconfirmed university policies and what real department data must provide before a timetable can be accepted. Last updated 2026-12-03.
 
-Everything below was measured on demo, seed or synthetic data. **No official department dataset has been loaded and no advisor has accepted a timetable.**
+Everything below was measured on fictional or synthetic data. **No official department dataset has been loaded and no advisor has accepted a timetable.**
 
 ## Measured results
 
-Machine: AMD Ryzen 5 7430U (12 threads), Python 3.12. The solver was run with one restart, one day pattern and simulated annealing enabled, the same settings the Studio server uses.
+Machine: AMD Ryzen 5 7430U (12 threads), Python 3.12. One restart, one day pattern and simulated annealing, as the Studio server runs it, with a 30 s limit (runs finished in 16–19 s). Each pair differs only in the early-start preference.
 
-### Bundled seed (22 sections, 180 offerings, 245 blocks, 78 teachers, 16 rooms)
+A *short day* is a section day with four or fewer teaching hours. *Late* means its first class starts at 10:30 or later. *Idle* counts empty periods, closed ones included, between a section's first and last class of each day, summed over all days.
 
-As stored, the seed is **proven infeasible**: shared allocations CSC 341 and CSL 341 have a combined section strength of 75, and eligible rooms have a placeholder capacity of 50. For measurement only, attendance of those two allocations was set to 50 in memory. The stored data was not changed.
+### Fictional sample department, `frontend/data/seed.json` (12 sections, 71 allocations, 115 blocks, 28 teachers, 13 rooms)
 
-| Seed | Time (120 s limit) | Hard violations | Soft score | Student gap periods | Sections on 4 days / 5 days |
-|---:|---:|---:|---:|---:|---:|
-| 42 | 66.5 s | 0 | 9093 | 0 | 13 / 9 |
-| 1 | 63.2 s | 0 | 9180 | 2 | 10 / 12 |
-| 7 | 63.2 s | 0 | 9305 | 1 | 13 / 9 |
+| Seed | Early-start preference | Violations | Short days | Late | Starting 12:30 or later | Idle | Sections on 5 days |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 42 | on | 0 | 23 | 0 | 0 | 4 | 0 |
+| 42 | off | 0 | 24 | 10 | 6 | 1 | 0 |
+| 1 | on | 0 | 17 | 2 | 1 | 2 | 0 |
+| 1 | off | 0 | 24 | 10 | 8 | 1 | 0 |
+| 7 | on | 0 | 15 | 2 | 0 | 3 | 0 |
+| 7 | off | 0 | 30 | 16 | 10 | 0 | 0 |
 
-The four-day week is a soft target. At this size, 9 to 12 of 22 sections used the five-day fallback.
+### Synthetic fixture, `tests/fixtures/studio-26-sections.json` (26 sections, 105 blocks)
 
-Closing one room for one occupied period and allowing only the affected block to move was refused as proven infeasible: no free time or room existed without moving a protected session. The coordinator has to widen the scope in that case.
+As stored it is **proven infeasible** (one teacher has six 3-hour labs and a 5-hour daily cap). With that teacher's cap set to 6 in memory:
 
-### 26-section synthetic fixture, `tests/fixtures/studio-26-sections.json` (52 offerings, 105 blocks)
+| Seed | Early-start preference | Violations | Short days | Late | Starting 12:30 or later | Idle | Sections on 5 days |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 42 | on | 0 | 88 | 32 | 17 | 0 | 0 |
+| 42 | off | 0 | 97 | 70 | 43 | 0 | 0 |
+| 1 | on | 0 | 89 | 42 | 24 | 0 | 0 |
+| 1 | off | 0 | 95 | 68 | 44 | 0 | 0 |
+| 7 | on | 0 | 92 | 34 | 16 | 0 | 0 |
+| 7 | off | 0 | 92 | 61 | 37 | 0 | 1 |
 
-As stored, the fixture is **proven infeasible**: one teacher has six 3-hour labs and a 5-hour daily cap, so at most five labs fit in a five-day week. With that teacher's daily cap set to 6 in memory:
+**Reading these:** the preference roughly halves or better the number of late short days without adding fifth days. It can cost a few idle periods. Many late days remain on the fixture, where almost every day is short and teachers and rooms are shared.
 
-- Seeds 1, 2, 3, 42 and 99 all reached zero hard violations, in about 6 s with an 8 s limit and about 16 s with a 30 s limit.
-- Soft score 4386 to 4680; no student gaps; every section stayed within four days except one section in one seed.
-- After a new teacher absence, selective regeneration changed one block (proven minimal) in 0.7 s. With a five-block section scope it changed one block in 1.9 s. Nothing outside the scope moved.
+### `tests/fixtures/synthetic-18-sections.json`
 
-### `tests/fixtures/synthetic-18-sections.json` (18 sections, 97 offerings)
-
-As stored, it is **proven infeasible**: section BSCS 3A needs 18 hours but its visiting faculty windows leave 15. The pre-ITC engine (commit `c9f6723^`) leaves four section clashes on the same data. On a copy with two visiting-faculty windows widened to the full day, both the pre-ITC and current engines reached zero hard violations on seeds 1, 2 and 42. No lost departmental behaviour was found in that comparison. The intentional difference is that the four-day week is now a preference rather than a hard rule.
+As stored it is **proven infeasible**: section BSCS 3A needs 18 hours but its visiting-faculty windows leave 15.
 
 ## What "infeasible" and "incomplete" mean
 
@@ -41,7 +47,7 @@ As stored, it is **proven infeasible**: section BSCS 3A needs 18 hours but its v
 
 ## Policies that still need confirmation
 
-Approved default: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; four teaching days are a soft section preference. Open questions are listed in [LIMITATIONS.md](LIMITATIONS.md#pending-from-the-department).
+Defaults: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; four teaching days are a soft section preference; days of four hours or fewer should start by 9:30. Open questions are listed in [LIMITATIONS.md](LIMITATIONS.md#pending-from-the-department).
 
 ## Needed before real acceptance
 
@@ -50,4 +56,5 @@ Approved default: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; 
 3. Final course, teacher, section and workload allocations.
 4. Teacher availability, commitments and preferences, including visiting-faculty windows.
 5. A pre-flight with no findings, then verified runs on several seeds.
-6. Advisor review of a sample week and confirmation of the rules above.
+6. Departmental sample formats for the exported timetable.
+7. Advisor review of a sample week and confirmation of the rules above.

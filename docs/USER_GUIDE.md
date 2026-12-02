@@ -1,67 +1,97 @@
 # User guide
 
-For the timetable coordinator. Start the Studio with `python3 run_frontend.py`.
+For the timetable coordinator. Start the Studio with `python3 run_frontend.py` and keep that window open.
+
+The menu has **Home**, **Data**, **Availability**, **Timetable**, **History** and **Settings**. Home always shows what to do next. **Undo** (top right, or Ctrl+Z) reverses your last changes.
+
+A new installation opens with a fictional sample department, so you can try everything. To use your own data, follow step 1.
 
 ## 1. Load your data
 
-- **Studio & dataset** (term menu) → **Load my data (replace all)** loads a JSON dataset, or
-- **Delete all data** and enter teachers, rooms, courses, sections and assignments in their pages.
-- **Quick JSON / Import data** also reads CSV or Excel files of teaching allocations and teacher availability. Download the templates there. Errors list the row to fix.
+One term holds the whole department: every program and section is scheduled together.
 
-Check actual student numbers, especially for shared classes, and actual room capacities.
+**With Excel (recommended)**
 
-## 2. Set the week
+1. Click **Import** → **Download workbook**.
+2. Fill in the sheets: `Teachers`, `Rooms`, `Courses`, `Sections`, `Allocations` and, if wanted, `Availability`. The `Help` and `Periods` sheets explain the values.
+3. Choose **Replace all records with the workbook** (first load) or **Add new records and update existing ones** (later changes), then choose the file.
+4. Every mistake is listed with its sheet and row. Nothing is imported until the whole file is correct.
 
-**Generate → Teaching hours**: confirm days, periods and approved lab windows, and add closed periods such as prayer or events. The default is Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM, with nothing closed.
+An **allocation** says which teacher teaches which course to which section or sections. The program chooses day, time and room; it does not choose teachers.
+
+**By hand:** the **Data** page has a tab for each kind of record. Numbers can be changed directly in the table; select several rows to change or delete them together. Allocations can be grouped by section or teacher to see weekly hours.
+
+The semester menu (under the logo) renames the term, starts empty records, or reloads the sample.
+
+## 2. Set the rules
+
+On **Settings**: working days, first class time and number of one-hour periods, lab start times, mandatory rules, the student week (preferred days, short days, lunch), priorities and quality targets. The default is Monday–Friday, nine periods from 8:30 AM to 5:30 PM.
 
 ## 3. Record availability
 
-- **Teachers:** unavailable periods are mandatory; "avoid" and "prefer" settings are wishes. Lab-only and theory-only limits are supported.
-- **Rooms:** mark closed periods in the room editor.
-- **Assignments:** optionally restrict rooms, or set the weekly session pattern (it must add up to the contact hours).
+On **Availability** choose a teacher, pick a brush and drag over the week.
 
-Fix any problems listed on **Overview**.
+| Brush | Meaning |
+|---|---|
+| Cannot | Mandatory: never scheduled there |
+| Prefer not | A wish to avoid |
+| Prefer | A wish for these periods |
+| Clear | Free |
+
+Click a day or time heading to fill the whole line. **Applies to** limits a grid to labs or theory. Shortcuts: *Mornings only*, *Clear this grid*, *Copy from* another teacher. The list warns when a teacher has less open time than allocated hours.
+
+**Rooms** and **Department** work the same way. Department closures (prayer, events) apply to everyone; the table below shows when few teachers or rooms are free.
 
 ## 4. Generate
 
-1. On **Generate**, choose **Solver API**.
-2. Press **Check feasibility**. Fix anything listed as an obstacle.
-3. Choose a priority preset (Balanced, Student-first, Teacher-first) or adjust individual priorities.
-4. Set a time limit (allow a few minutes for a large department) and generate.
+On **Home** or **Timetable** press **Generate**. The panel lists data problems with a **Fix** link and checks that a timetable is possible. Choose:
 
-If it fails, the message says whether the data is wrong, no timetable can exist, or the search simply ran out. Your previous timetable is kept.
+- **Priority:** Balanced, Students first or Teachers first.
+- **Time:** Quick or Thorough.
+- Optionally **3 options** to compare side by side.
+
+Locked classes stay in place. A version of the previous work is saved first. If generation fails, the message says why and your timetable is unchanged.
 
 ## 5. Review
 
-Open **Timetable** and view by section, teacher or room. The run summary shows quality measures (lower is better), including sections that needed a fifth day.
+**Timetable → Week** shows one section, teacher or room. **Quality** answers questions such as *Do short days start early?* with Good, Fair or Poor and lists who is affected; click a name to open that timetable.
 
-## 6. Change without starting over
+A short day (four hours or fewer) should start by 9:30. This is a wish: a four-day week is more important, and a shared teacher or room can make a late start unavoidable.
 
-| Need | Action |
+## 6. Change the timetable
+
+Click a class:
+
+| Action | Result |
 |---|---|
-| Keep sessions where they are | **Regenerate selection** → tick Lock → save locks |
-| Move part of the week | **Regenerate selection** → choose sections, teachers or sessions → preview → apply |
-| Move one session | **Edit session** → preview → save |
-| Teacher absent or room closed | **Re-schedule / repair** → review moved sessions → apply |
+| **Lock** | It cannot be moved until unlocked |
+| **Move** | Green times are possible; point at a red time to see why not |
+| **Change room** | Lists suitable rooms that are free |
+| **Find another time** | The class gets a new time; others shift only if needed |
 
-Only selected, unlocked sessions can move. If it cannot be done, widen the selection or remove locks; nothing changes until you apply. After editing data, use **Regenerate selection**; broken sessions are pre-selected.
+Select several classes with Ctrl-click or Shift-click, by clicking a day name, or with **Select all shown**, then **Rearrange selection** or lock them. Preview the changes before accepting.
 
-## 7. Publish
+**Teacher absent / room closed:** choose who and when, preview the moves, accept. The unavailable time is recorded; remove it on Availability when it is over.
 
-On **Timetable**: **Excel**, **CSV**, **JSON**, or print (choose by section, teacher or room, then print or save as PDF).
+**New allocations after generation:** the timetable shows them as *not placed*. **Place them** keeps the existing classes where they are.
 
-## 8. Versions and backup
+**Problems:** if data changes break the timetable, the **Problems** tab explains each one. Correct classes by hand or press **Fix automatically**. A change is allowed only if it creates no new problem.
 
-Term menu → **Versions and backup**:
+If something cannot be done, the program says so and changes nothing. Select more classes or remove locks.
 
-- save a named version (work is also saved automatically),
-- start a new semester,
-- compare two versions,
-- restore one (the current work is saved first),
-- download a backup file, or restore one.
+## 7. Publish and share
 
-Download a backup after each approved timetable and keep it somewhere else.
+**Publish** saves a permanent version after the engine checks every mandatory rule. A timetable with problems or unplaced classes cannot be published or exported.
 
-## Before publishing officially
+**Export** gives:
 
-Use only Solver API results, check that no violations or unplaced sessions are shown, and have the advisor review the week.
+- an Excel workbook with a department master sheet, timetables by section, teacher and room, a class list and a summary;
+- print or **Save as PDF** by department, section, teacher or room.
+
+Files are labelled *Draft* or *Published*. On a phone the timetable is read-only; make changes on a computer.
+
+## 8. History, backup and new semester
+
+**History** lists versions (saved automatically and by you). You can compare two, restore one, download a backup file and restore it, or start a **New semester** (the current one is saved first; allocations can be copied or emptied).
+
+Download a backup after every published timetable and keep it somewhere else.

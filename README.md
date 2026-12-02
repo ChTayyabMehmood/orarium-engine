@@ -16,21 +16,21 @@ pip install -e .
 python3 run_frontend.py
 ```
 
-The Studio opens at <http://127.0.0.1:8000/frontend/> with a demo dataset. To produce a timetable from your own data, follow the [user guide](docs/USER_GUIDE.md).
-
-> The bundled demo dataset cannot be scheduled as stored: two shared classes have 75 students and eligible rooms hold 50. The Studio's feasibility check reports this. See [acceptance notes](docs/ACCEPTANCE.md).
+The Studio opens at <http://127.0.0.1:8000/frontend/> with a fictional sample department and its timetable. To use your own data, follow the [user guide](docs/USER_GUIDE.md).
 
 ## Default week
 
-Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer four teaching days; a fifth is allowed. Lab windows, closed periods and priorities are editable.
+Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer four teaching days (a fifth is allowed), and days of four hours or fewer prefer to start by 9:30. All policies are editable.
 
 ## What it does
 
-- Generates a complete weekly timetable and verifies it independently.
-- Says why generation failed: invalid input, proven infeasible, illegal lock, timeout or incomplete search.
-- Locks sessions, regenerates a selection with as few moves as possible, validates manual edits and repairs closures or absences. A failed change leaves the timetable untouched.
-- Saves versions per semester, compares and restores them, and writes backup files.
-- Imports allocations and teacher availability from CSV or `.xlsx`; exports Excel, CSV, JSON and print/PDF.
+- Loads a whole department from one Excel workbook, with errors reported by sheet and row.
+- Records availability by painting a week for each teacher, room or the department.
+- Generates a complete timetable for all sections together and verifies it independently; says why when it cannot.
+- Lets the coordinator click a class to lock, move or change its room, rearrange a selection, and handle an absent teacher or closed room, with preview and undo.
+- Reports quality as plain questions with the affected sections and teachers.
+- Publishes only valid timetables; exports Excel and print/PDF by department, section, teacher or room.
+- Keeps versions per semester, compares and restores them, and writes backup files.
 
 ## Folder structure
 
@@ -58,6 +58,7 @@ run_frontend.py   Starts the Studio and the local solver
 | [Limitations and next steps](docs/LIMITATIONS.md) | Known gaps, pending department decisions, future work |
 | [Acceptance notes](docs/ACCEPTANCE.md) | Measured results and requirements for real acceptance |
 | [Product scope](docs/PRODUCT.md) | Users, purpose and non-goals |
+| [Product plan](PRODUCT_PLAN.md) | The approved redesign and its reasons |
 
 ## Checks
 

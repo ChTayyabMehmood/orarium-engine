@@ -7,18 +7,19 @@ pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
 ```
 
-Browser workflows also need `pip install playwright` and an installed Chrome or Chromium; without them they are skipped. Node-dependent Python tests are skipped without Node. A full run takes about two minutes. Solver tests are time-bounded, so a very slow machine can make them fail.
+Browser workflows also need `pip install playwright` and an installed Chrome or Chromium; without them they are skipped. Node-dependent Python tests are skipped without Node. A full run takes a few minutes. Solver tests are time-bounded, so a very slow machine can make them fail.
 
 | File | Covers |
 |---|---|
 | `tests/test_engine.py`, `test_university_rules.py` | Solving and departmental rules |
 | `tests/test_verifier_rules.py` | The verifier rejects deliberate rule breaches |
 | `tests/test_incremental.py`, `test_parity.py` | Incremental and full scoring agree |
+| `tests/test_editing.py` | Early starts, explanations, legal places, missing and "another time" regeneration, publish refusal, workbook layout, shared weights |
 | `tests/test_regeneration.py`, `test_workflows.py` | Locks, regeneration, pre-flight, versions, spreadsheets, API |
 | `tests/test_studio_server.py`, `test_history.py` | HTTP service and version storage |
 | `tests/test_allocation_integrity.py`, `test_studio_dataset.py` | Allocations survive compilation, conversion and solving |
-| `tests/test_browser.py` | Generate, lock, regenerate, edit, repair, import, export, print, versions, restart recovery |
-| `frontend/tests/engine.test.mjs` | Normalisation, validation, preview scheduler, imports, exports |
+| `tests/test_browser.py` | Generate, lock, move, undo, rearrange, correct and publish, absence and closure, data editing, availability painting, settings, workbook import, export, print, history, recovery, phone layout |
+| `frontend/tests/engine.test.mjs` | Normalisation, sample data, availability, imports, quality, exports, undo |
 | `extra/tests/` | Archived research and adapters |
 
 Tests redirect the version database to a temporary folder (`tests/conftest.py`), so they do not touch real saved work.
@@ -29,4 +30,4 @@ Tests redirect the version database to a temporary folder (`tests/conftest.py`),
 
 ## Not covered by tests
 
-Real department data; files opened in Microsoft Excel or LibreOffice; physical printing; browsers other than Chrome/Chromium.
+Real department data; files opened in Microsoft Excel or LibreOffice; physical printing; browsers other than Chrome/Chromium; screen readers.

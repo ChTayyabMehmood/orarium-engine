@@ -4,18 +4,21 @@
 
 | Area | Limitation |
 |---|---|
-| Acceptance | Verified on demo and synthetic data only |
-| Deployment | One local user; no authentication or concurrent editing; one solve at a time |
+| Acceptance | Verified on fictional and synthetic data only |
+| Deployment | One local coordinator; no accounts or concurrent editing; one solve at a time |
+| Teaching | Teachers are not assigned automatically: allocations are input. One teacher per allocation; no course precedence |
 | Pre-flight | Checks necessary conditions only; some impossible data is reported just as incomplete search |
-| Optimality | Results are feasible and improved, not proven optimal; large instances often use the five-day fallback |
+| Optimality | Results are feasible and improved, not proven optimal; large instances often use a fifth day |
+| Early starts | A preference; shared teachers and rooms can force late short days |
 | Reproducibility | Results depend on seed, time limit and machine speed |
-| Browser preview | A heuristic fallback; not authoritative and does not apply priority weights |
+| Find another time | Only classes sharing the teacher or a section may shift to make room |
 | Fixed times | Only the first block of an allocation can be pinned |
-| Teaching | One teacher per allocation; no course precedence |
-| Events | Blocked periods apply to everyone; no section-specific events |
+| Events | Closed periods apply to everyone; no section-specific events |
 | Buildings | Room changes are scored; travel between buildings is not |
-| Students | Section preferred days are stored but not scored (`s10_student_pref`) |
-| Import | Spreadsheets cover allocations and availability only |
+| Periods | The Studio edits one-hour back-to-back periods; other timings are kept from imported data but cannot be edited there |
+| Workbook | Room and department closures are painted in the Studio, not imported |
+| Phone | Reading only; editing is designed for a laptop or desktop |
+| Language | English only |
 | Duplication | The Studio-to-engine mapping is implemented in JavaScript and, for the command line, in Python |
 | Server | The library returns schedules with violations marked in the report; callers must check |
 
@@ -23,11 +26,12 @@
 
 | Question | Current behaviour |
 |---|---|
-| Are teacher weekly and daily caps mandatory? | Yes in the Studio |
+| Are teacher weekly and daily caps mandatory? | Yes (switchable) |
 | Which lab windows are approved? Which periods are closed? Is there a lunch rule? | Three default windows; nothing closed; lunch preference off |
-| Must a course's sessions fall on different days? | Yes (can be switched off) |
-| May theory use the last period? | Yes, with a penalty |
-| Should periods read as 60 minutes? | The Studio default is 08:30–09:30 etc.; the demo and fixture list 55-minute classes |
+| Must a course's sessions fall on different days? | Yes (switchable) |
+| May theory use the last period? | Yes, with a penalty (switchable) |
+| Should periods read as 60 minutes? | Yes, 08:30–09:30 etc. |
+| What layout must the exported timetable follow? | A general readable layout until samples are supplied |
 | Are section-specific events, co-teachers or precedence needed? | Not supported |
 
 Real acceptance also needs actual enrollment, room capacities, allocations and teacher availability, a clean pre-flight, runs on several seeds and the advisor's sign-off. See [ACCEPTANCE.md](ACCEPTANCE.md).
@@ -36,8 +40,9 @@ Real acceptance also needs actual enrollment, room capacities, allocations and t
 
 Only if the department asks for it:
 
-1. Spreadsheet import for courses, teachers, rooms and sections.
-2. Section-specific events, co-teachers and precedence.
-3. Building-movement and student-preference scoring.
-4. Authentication and hosting, if several people must use it.
-5. Splitting `frontend/app.js` and `context.py`, and generating the command-line conversion from one source.
+1. Export layouts that match departmental samples.
+2. Automatic assignment of teachers to courses.
+3. Section-specific events, co-teachers and precedence.
+4. Building-movement scoring.
+5. Accounts and hosting, if several people must use it.
+6. Splitting `context.py`, and generating the command-line conversion from one source.

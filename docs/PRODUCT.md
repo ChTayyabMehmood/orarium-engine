@@ -6,7 +6,7 @@ Orarium produces the weekly timetable for **one university department**: mandato
 
 | User | Need |
 |---|---|
-| Timetable coordinator (operator) | Collect data, generate, review, change, publish |
+| One departmental timetable coordinator (operator) | Collect data, generate, review, change, publish |
 | Department head or advisor | Confirm rules and approve the timetable |
 | Teachers and students | Read their timetables |
 
