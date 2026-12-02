@@ -75,6 +75,13 @@ def test_invalid_input_is_explained():
     assert any("unknown teacher" in message for message in validate_problem(problem))
 
 
+def test_empty_scheduled_offering_is_rejected():
+    from orarium_engine.models import Offering
+    problem = make_problem()
+    problem.offerings.append(Offering("empty", "C1", ["S1"], "T1", []))
+    assert any("empty has no schedulable blocks" in error for error in validate_problem(problem))
+
+
 def test_teacher_specific_daily_cap():
     problem = make_problem()
     problem.offerings[0].block_pattern = [2]

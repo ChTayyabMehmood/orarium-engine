@@ -75,6 +75,8 @@ def validate_problem(problem: Problem) -> list[str]:
         if any(not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in offering.block_pattern):
             errors.append(f"{label} has an invalid block duration")
         course = courses.get(offering.course_id)
+        if course and course.mode != "unscheduled" and not offering.block_pattern:
+            errors.append(f"{label} has no schedulable blocks")
         if course and course.mode != "unscheduled" and course.required_weekly_slots is not None:
             if not isinstance(course.required_weekly_slots, int) or course.required_weekly_slots <= 0:
                 errors.append(f"course {course.course_id} has invalid required weekly slots")

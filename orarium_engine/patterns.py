@@ -71,7 +71,7 @@ def assign_patterns(problem: Problem, seed: int = 42, variant: int = 0,
     DAYS = list(problem.time_grid.days)
     if not DAYS:
         raise ValueError("time grid must contain at least one day")
-    if not problem.rules.get("hard_4day", True):
+    if not problem.rules.get("hard_4day", False):
         for section in problem.sections:
             section.active_days = list(DAYS)
         return {section.section_id: list(section.active_days) for section in problem.sections}

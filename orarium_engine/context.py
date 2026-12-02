@@ -91,7 +91,7 @@ class EngineContext:
             (b.day, s) for b in problem.time_grid.blocked for s in b.slots
         }
         self.lab_windows = [tuple(w) for w in problem.time_grid.lab_windows]
-        self.hard_4day = bool(self.rules.get("hard_4day", True))
+        self.hard_4day = bool(self.rules.get("hard_4day", False))
         self.hard_teacher_cap = bool(self.rules.get("hard_teacher_weekly_cap", True))
         self.hard_teacher_daily = bool(self.rules.get("hard_teacher_daily_cap", False))
         self.max_daily = int(self.rules.get("max_daily_hours", 5))

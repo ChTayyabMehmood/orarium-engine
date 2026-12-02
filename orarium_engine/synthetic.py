@@ -108,7 +108,7 @@ def import_synthetic_problem(path: str | Path) -> Problem:
         ))
     rules = copy.deepcopy(DEFAULT_RULES)
     rules["max_days_per_section"] = 4
-    rules["hard_4day"] = True
+    rules["hard_4day"] = False
     return Problem(
         problem_id=data.get("metadata", {}).get("dataset_name", Path(path).stem),
         time_grid=TimeGrid(

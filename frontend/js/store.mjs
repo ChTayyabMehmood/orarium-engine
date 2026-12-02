@@ -899,8 +899,8 @@ export function normalizeScheduleResponse(data, ds = state.dataset, source = 'ap
   if ((data?.report?.verification?.hard_violations || 0) > 0) {
     violations.push({ type: 'ENGINE_VERIFICATION', count: data.report.verification.hard_violations });
   }
-  // API implementations may omit `unassigned`; independently compare the
-  // returned session durations with the expected offering blocks.
+  // Session identity matters for locking and selective regeneration. Compare
+  // by offering and block index, not merely by a multiset of durations.
   const remaining = new Map();
   ds.assignments.forEach((a) => {
     const course = ds.courses.find((c) => c.id === a.courseId);
@@ -908,13 +908,14 @@ export function normalizeScheduleResponse(data, ds = state.dataset, source = 'ap
   });
   sessions.forEach((session) => {
     const expected = remaining.get(session.offeringId || session.assignmentId);
-    const index = expected?.indexOf(session.duration) ?? -1;
-    if (index < 0) violations.push({ type: 'UNEXPECTED_BLOCK', session: session.id });
-    else expected.splice(index, 1);
+    const index = Number(session.blockIndex);
+    if (!Number.isInteger(index) || index < 0 || !expected || expected[index] !== session.duration) {
+      violations.push({ type: 'UNEXPECTED_BLOCK', session: session.id });
+    } else expected[index] = null;
   });
   const missing = [];
   remaining.forEach((durations, offeringId) => durations.forEach((duration, i) => {
-    missing.push({ id: `${offeringId}::missing-${i}`, assignmentId: offeringId, duration });
+    if (duration !== null) missing.push({ id: `${offeringId}::${i}`, assignmentId: offeringId, duration });
   }));
   return {
     schema: 'orarium.schedule.v1',

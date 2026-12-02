@@ -1422,7 +1422,9 @@ function openAssignmentDrawer(id, copyFrom = null) {
         ...(existing || {}),
         id: editing ? existing.id : `A-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
         courseId, teacherId, sectionIds: [...new Set(sectionIds)], studentCount, roomLock,
-        kind: course?.type || 'lecture', blockPattern: [], shared: sectionIds.length > 1,
+        kind: course?.type || 'lecture',
+        blockPattern: source?.courseId === courseId ? [...(source.blockPattern || [])] : [],
+        shared: sectionIds.length > 1,
         notes: String(data.get('notes') || '').trim(),
       };
       upsertAssignment(assignment);
@@ -1475,14 +1477,16 @@ async function runGenerate() {
     if (datasetSignature(ds()) !== runDatasetSignature) {
       throw new Error('The dataset changed during the solve. Generate again with the latest data.');
     }
-    setSchedule(schedule);
     ui.generate.result = schedule;
     ui.generate.source = schedule.source;
     const conflicts = (schedule.violations || []).length;
     const unplaced = (schedule.unassigned || []).length;
-    if (conflicts) toast(`${conflicts} hard-constraint findings`, 'error', 'Open the timetable and use repair to resolve them.');
-    else if (unplaced) toast(`${unplaced} sessions could not be placed`, 'error', 'Relax the day policy or repair the affected assignments.');
-    else toast('Timetable generated', 'success', `${schedule.sessions.length} sessions · ${schedule.stats?.gaps ?? 0} idle gaps`);
+    if (conflicts || unplaced) {
+      toast('Timetable was not saved', 'error', `${conflicts} hard findings · ${unplaced} unplaced sessions. The previous timetable is preserved.`);
+    } else {
+      setSchedule(schedule);
+      toast('Timetable generated', 'success', `${schedule.sessions.length} sessions · ${schedule.stats?.gaps ?? 0} idle gaps`);
+    }
   } catch (err) {
     console.error(err);
     toast('Generation failed', 'error', err.message || 'Unknown error');
@@ -1626,6 +1630,19 @@ function openSelectiveRegeneration() {
           if (!response.ok) throw new Error(data.error || 'Regeneration failed.');
           if (datasetSignature(ds()) !== signature || state.schedule !== original) throw new Error('The timetable or data changed during regeneration.');
           const updated = normalizeScheduleResponse(data, ds(), 'api');
+          if (updated.violations.length || updated.unassigned.length) throw new Error('The proposed timetable failed validation; the original was preserved.');
+          const selectedKeys = new Set(selected.map((s) => JSON.stringify(key(s))));
+          const lockedKeys = new Set(locked.map((s) => JSON.stringify(key(s))));
+          const byKey = new Map(updated.sessions.map((s) => [JSON.stringify(key(s)), s]));
+          for (const old of sessions) {
+            const id = JSON.stringify(key(old));
+            const next = byKey.get(id);
+            if (!next) throw new Error('A session is missing from the proposed timetable.');
+            if ((!selectedKeys.has(id) || lockedKeys.has(id)) &&
+                (old.day !== next.day || old.startSlot !== next.startSlot || old.roomId !== next.roomId || old.duration !== next.duration)) {
+              throw new Error('A protected session changed; the proposed timetable was rejected.');
+            }
+          }
           updated.lockedSessions = locked.map((s) => s.id);
           const previous = new Map(sessions.map((s) => [s.id, s]));
           const changes = updated.sessions.filter((s) => {

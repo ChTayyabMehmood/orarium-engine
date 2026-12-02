@@ -309,6 +309,19 @@ test('API responses cannot reassign an offering’s teacher or sections', () => 
   assert.ok(normalized.unassigned.length > 0, 'missing API sessions must be reported');
 });
 
+test('API response must preserve each unique block index', () => {
+  const data = structuredClone(ds);
+  const assignment = data.assignments.find((a) => patternFor(data.courses.find((c) => c.id === a.courseId), a).length > 1);
+  data.assignments = [assignment];
+  assignment.blockPattern = [1, 1];
+  const session = expandSessions(data)[0];
+  Object.assign(session, { day: 'Mon', startSlot: 0, slots: [0], roomId: data.rooms.find((r) => r.type === 'lecture').id });
+  const duplicate = { ...session, id: 'duplicate', day: 'Tue' };
+  const result = normalizeScheduleResponse({ sessions: [session, duplicate] }, data);
+  assert.ok(result.violations.some((v) => v.type === 'UNEXPECTED_BLOCK'));
+  assert.equal(result.unassigned.length, 1);
+});
+
 test('CSV export contains one row per section-session', () => {
   const csv = exportCSV(ds, {
     sessions: generated.sessions, violations: [], unassigned: [],
