@@ -36,6 +36,7 @@ class SolveOptions:
     neighborhood: int = 12
     tabu_tenure: int = 20
     lns_iterations: int = 20000
+    construct_restarts: int = 10
     sa_iterations: int = 600
     sa_initial_temp: float = 80.0
     use_sa: bool = False
@@ -485,7 +486,7 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
 
             initial = ctx.construct(
                 seed=options.seed + restart * 997 + variant * 13,
-                max_restarts=10,
+                max_restarts=options.construct_restarts,
             )
             if initial is None:
                 attempts.append({"attempt": attempt_no, "variant": variant, "restart": restart,

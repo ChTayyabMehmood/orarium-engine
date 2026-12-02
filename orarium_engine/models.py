@@ -142,11 +142,14 @@ class Course:
     excluded_room_ids: list[str] = field(default_factory=list)
     lab_category: str = ""
     mode: str = "physical"           # physical | online | unscheduled
+    unavailable_slots: list[SlotWindow] = field(default_factory=list)
 
     # --- PHASE 06 · def to_dict: engine stage marker ---
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        d["unavailable_slots"] = [u.to_dict() for u in self.unavailable_slots]
+        return d
 
 
 @dataclass
@@ -243,7 +246,12 @@ class Problem:
                 for t in data["teachers"]
             ],
             sections=[Section(**s) for s in data["sections"]],
-            courses=[Course(**c) for c in data["courses"]],
+            courses=[
+                Course(**{**c, "unavailable_slots": [
+                    SlotWindow(**u) for u in c.get("unavailable_slots", [])
+                ]})
+                for c in data["courses"]
+            ],
             offerings=[Offering(**o) for o in data["offerings"]],
             rules=data.get("rules", {}),
             source=data.get("source", {}),

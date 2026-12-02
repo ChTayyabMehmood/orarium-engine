@@ -216,7 +216,11 @@ A standalone converter maps the public ITC-style High School Timetabling XML for
 
 Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 180 s, seed 42: initial hard 76, final hard 39, soft 8 899; the independent verifier reports 39 section overlaps. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled. With full multi-resource modelling and stronger exact repair, zero violations should be reachable.
 
-### 5.4 Four-day pattern layer (`patterns.py:68`)
+### 5.4 ITC-2007 CTT adapter (`examples/ctt_to_json.py`)
+
+`.ctt` instances map directly onto the canonical model: courses carry their assigned teacher and minimum-day pattern, curricula become conflicting sections, room capacities are preserved, and `UNAVAILABILITY_CONSTRAINTS` become `Course.unavailable_slots` (enforced in `_build_domain`). `comp01`, `comp13` and `ToyExample` independently verify with 0 hard violations.
+
+### 5.5 Four-day pattern layer (`patterns.py:68`)
 
 Before slot scheduling, each section receives an active-day mask:
 
@@ -484,7 +488,7 @@ The engine is data-driven, so the same pipeline applies to larger canonical prob
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 15 dataset-free tests: 10 engine tests (feasibility, room types, four-day rule, windows, capacity, determinism, verifier sensitivity, JSON round-trips), 4 delta-evaluation/search tests and 1 converter test. CI runs `ruff check` and `pytest -q` on every push.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 16 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests and 2 benchmark-adapter tests. CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -550,6 +554,7 @@ orarium_engine/
   cli.py           command-line interface
 examples/
   hstt_xml_to_json.py   HSTT XML -> canonical JSON benchmark adapter
+  ctt_to_json.py       ITC-2007 .ctt -> canonical JSON adapter
 tests/
   factories.py     deterministic in-memory problem
   test_engine.py   10 engine regression tests

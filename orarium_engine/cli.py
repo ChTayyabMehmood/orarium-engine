@@ -48,6 +48,7 @@ def cmd_solve(args) -> None:
         tabu_iterations=args.tabu,
         neighborhood=args.neighborhood,
         lns_iterations=args.lns,
+        construct_restarts=args.construct_restarts,
         use_sa=args.sa,
         verbose=args.verbose,
     )
@@ -176,6 +177,7 @@ def main() -> None:
     p_solve.add_argument("--tabu", type=int, default=400)
     p_solve.add_argument("--neighborhood", type=int, default=10)
     p_solve.add_argument("--lns", type=int, default=20000)
+    p_solve.add_argument("--construct-restarts", type=int, default=10)
     p_solve.add_argument("--gap-target", type=int, default=1, help="maximum acceptable idle gap in slots")
     p_solve.add_argument("--hard-gap-cap", action="store_true", help="treat gaps above target as hard violations")
     p_solve.add_argument("--sa", action="store_true")

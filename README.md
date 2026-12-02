@@ -108,6 +108,10 @@ python -m orarium_engine.cli verify --problem bghs98.json --schedule bghs98_sche
 | Instance | Blocks | Initial hard | Final hard | Soft | Runtime | Verified |
 |---|---:|---:|---:|---:|---:|---|
 | AU-BG-98 (BGHS98) | 777 | 76 | 39 | 8 899 | 180 s | 39 section overlaps |
+| ITC-2007 ToyExample | 13 | — | 0 | 180 | 16 s | 0 |
+| ITC-2007 comp01 | 106 | — | 0 | 7 740 | 60 s | 0 |
+| ITC-2007 comp13 | 230 | — | 0 | 18 916 | 90 s | 0 |
+| ITC-2007 comp05 | 149 | — | *construction failed* | — | — | 3-block courses with heavy curriculum overlap |
 
 The benchmark exposed a fairness-metric O(sections²) bottleneck; after caching
 per-section-day statistics, delta evaluation dropped from 5.6 ms to 0.8 ms on
@@ -121,6 +125,23 @@ their first resource, split events are approximated with 2-hour blocks, and
 workload/spread preferences are not modelled. The engine therefore does not yet
 reach zero hard violations on this full benchmark; it is a stress test, not a
 claimed optimal result.
+
+### ITC-2007 curriculum timetabling
+
+[`examples/ctt_to_json.py`](examples/ctt_to_json.py) converts the standard
+`.ctt` format from [Docheinstein/itc2007-cct](https://github.com/Docheinstein/itc2007-cct/tree/master/datasets):
+
+```bash
+python examples/ctt_to_json.py comp01.ctt --out comp01.json
+python -m orarium_engine.cli solve --problem comp01.json --out comp01_schedule.json --time 60
+python -m orarium_engine.cli verify --problem comp01.json --schedule comp01_schedule.json
+```
+
+Courses in a curriculum become conflicting sections, the assigned teacher comes
+from the file, unavailability constraints become `Course.unavailable_slots`, and
+long courses are split across their minimum number of distinct days.
+`comp01`, `comp13` and the toy instance verify with **0 hard violations**;
+`comp05` needs a more flexible initial construction for its 3-day courses.
 
 ## CLI
 

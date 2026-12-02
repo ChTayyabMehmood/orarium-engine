@@ -222,6 +222,11 @@ class EngineContext:
             starts = list(range(len(self.slot_ids) - block.duration + 1))
 
         out: list[Placement] = []
+        offering = self.offering_map.get(block.offering_id)
+        course = self.courses[offering.course_id] if offering is not None else None
+        unavailable_slots = {
+            (w.day, s) for w in (course.unavailable_slots if course else []) for s in w.slots
+        }
         slot8_allowed = bool(self.rules.get("slot8_theory_allowed", True))
         for day in self.days:
             if day not in allowed_days:
@@ -231,6 +236,8 @@ class EngineContext:
                 if any(s not in self.slot_ids for s in slots):
                     continue
                 if any((day, s) in self.blocked for s in slots):
+                    continue
+                if any((day, s) in unavailable_slots for s in slots):
                     continue
                 if block.course_type == "theory" and not slot8_allowed and 8 in slots:
                     continue
