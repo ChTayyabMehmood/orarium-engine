@@ -171,6 +171,10 @@ node frontend/tests/engine.test.mjs   # 18 frontend checks
 bundled demo seed and loads your file in its place, clearing the old timetable. It uses
 `importJSON(raw, 'full', 'replace')`, so only full studio datasets are accepted.
 
+**Studio & dataset → Delete all data** clears every teacher, room, course, section,
+assignment and the generated timetable in one confirmed action, leaving an empty studio
+ready for a fresh dataset (default time grid and constraints are kept).
+
 The studio emits a canonical solve payload; the Python engine remains the authoritative
 solver (`orarium_engine.cli solve`).
 

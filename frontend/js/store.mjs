@@ -182,6 +182,20 @@ export function resetState() {
   return loadState();
 }
 
+export function clearDataset() {
+  state.dataset = normalizeDataset({
+    schema: SCHEMA,
+    meta: { name: 'Untitled term', term: '', institution: '' },
+    timeGrid: clone(DEFAULT_TIME_GRID),
+    teachers: [], rooms: [], courses: [], sections: [], assignments: [],
+    constraints: clone(DEFAULT_CONSTRAINTS),
+  });
+  state.schedule = null;
+  state.source = 'empty';
+  state.loadedAt = new Date().toISOString();
+  persist();
+}
+
 export function markDirty() {
   persist();
 }

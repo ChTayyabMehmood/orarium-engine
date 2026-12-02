@@ -2,7 +2,7 @@
  * Vanilla ES modules, no build step. */
 
 import {
-  state, loadState, resetState, persist, validateDataset, scheduleViolations, scheduleSummary,
+  state, loadState, resetState, clearDataset, persist, validateDataset, scheduleViolations, scheduleSummary,
   assignedHoursByTeacher, assignedHoursBySection, assignmentCountByCourse, roomCandidatesFor,
   upsertEntity, deleteEntity, upsertAssignment, deleteAssignment, setSchedule,
   updateSettings, updateConstraints, compileSolveRequest, compileEngineProblem,
@@ -1814,6 +1814,7 @@ function openTermMenu() {
       <button class="btn btn-primary btn-sm" type="button" data-action="load-my-data">${icon('upload-simple')} Load my data (replace all)</button>
       <div class="alert is-warn" style="margin-top:8px">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
       <button class="btn btn-danger btn-sm" type="button" data-action="reset-demo">${icon('arrow-counter-clockwise')} Reset to demo seed</button>
+      <button class="btn btn-danger btn-sm" type="button" data-action="delete-all" style="margin-top:6px">${icon('trash')} Delete all data</button>
     </div>`,
   });
 }
@@ -1874,6 +1875,7 @@ function handleAction(event) {
     case 'print': window.print(); break;
     case 'reset-demo': resetDemo(); break;
     case 'load-my-data': loadMyData(); break;
+    case 'delete-all': deleteAllData(); break;
     default: break;
   }
 }
@@ -1944,6 +1946,24 @@ function exportStudioCSV() {
   if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
   downloadFile('orarium-timetable.csv', exportCSV(ds(), state.schedule), 'text/csv');
   toast('CSV exported', 'success');
+}
+
+async function deleteAllData() {
+  const ok = await confirmDialog({
+    title: 'Delete all data?',
+    message: 'Every teacher, room, course, section, assignment and the generated timetable will be removed. This cannot be undone.',
+    confirmLabel: 'Delete everything',
+    kind: 'danger',
+  });
+  if (!ok) return;
+  clearDataset();
+  ui.generate.result = null;
+  ui.generate.log = [];
+  ui.import.raw = '';
+  closeOverlay();
+  toast('All data deleted', 'success', 'Empty studio ready — load your own dataset');
+  go('overview');
+  render();
 }
 
 async function loadMyData() {
