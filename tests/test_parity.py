@@ -46,6 +46,20 @@ def test_last_slot_is_dynamic():
     assert result.components["s7_last_slot_theory"] > 0
 
 
+def test_allocation_room_restriction_applies_to_domain_and_verifier():
+    from orarium_engine.models import Schedule
+    p = make_problem()
+    p.rooms.append(Room("R2", "R2", "lecture", capacity=50))
+    p.offerings[0].required_room_ids = ["R2"]
+    ctx = EngineContext(p)
+    assert ctx.domains[("O1", 0)]
+    assert {place.room_id for place in ctx.domains[("O1", 0)]} == {"R2"}
+    wrong = Schedule(p.problem_id, [Placement("O1", 0, "Tue", 0, [0], "R1", 1)])
+    assert any(v["type"] == "OFFERING_ROOM_LOCK" for v in verify_summary(p, wrong)["violations"])
+    p.courses[0].required_room_ids = ["R1"]
+    assert not EngineContext(p).domains[("O1", 0)]
+
+
 def test_avoid_day_without_avoid_slots_is_scored():
     p = make_problem()
     ctx = EngineContext(p)

@@ -15,18 +15,13 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
-import socketserver
 import threading
 import webbrowser
 from pathlib import Path
 
+from orarium_engine.studio_server import StudioHandler
+
 ROOT = Path(__file__).resolve().parent
-
-
-class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, fmt: str, *args) -> None:
-        # Keep the terminal readable; the browser console is the useful place.
-        pass
 
 
 def main() -> None:
@@ -36,8 +31,10 @@ def main() -> None:
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
     args = parser.parse_args()
 
-    handler = functools.partial(QuietHandler, directory=str(ROOT))
-    with socketserver.TCPServer((args.host, args.port), handler) as server:
+    if args.host not in {"127.0.0.1", "localhost"}:
+        parser.error("This local-only server must bind to localhost.")
+    handler = functools.partial(StudioHandler, directory=str(ROOT))
+    with http.server.ThreadingHTTPServer((args.host, args.port), handler) as server:
         url = f"http://{args.host}:{args.port}/frontend/"
         print(f"ORARIUM running at {url}")
         print("Press Ctrl+C to stop.")

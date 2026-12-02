@@ -27,6 +27,7 @@ from .models import (
 )
 from .search import SolveOptions, solve
 from .synthetic import import_synthetic_problem
+from .validation import validate_problem
 from .verifier import verify, verify_summary
 
 __all__ = [
@@ -44,6 +45,7 @@ __all__ = [
     "TimeGrid",
     "import_synthetic_problem",
     "solve",
+    "validate_problem",
     "verify",
     "verify_summary",
 ]

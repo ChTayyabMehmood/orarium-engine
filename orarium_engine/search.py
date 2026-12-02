@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import copy
 import math
 import random
 import time
@@ -52,6 +53,11 @@ class SolveResult:
     report: dict = field(default_factory=dict)
 
 
+def _rank(evaluation: EvalResult) -> tuple[int, int]:
+    """Always prefer fewer hard violations before optimizing preferences."""
+    return evaluation.hard, evaluation.soft
+
+
 # --- PHASE 11 · def _copy_placements: engine stage marker ---
 
 
@@ -62,17 +68,18 @@ def _copy_placements(placements: dict[tuple[str, int], Placement]) -> dict[tuple
 # --- PHASE 11 · def _other_day: engine stage marker ---
 
 
-def _other_day(ctx: EngineContext, placements: dict, key: tuple[str, int]) -> str | None:
+def _other_days(ctx: EngineContext, placements: dict, key: tuple[str, int]) -> set[str]:
     block = ctx.block_map[key]
-    if block.pattern_len <= 1:
-        return None
+    if not ctx.hard_distinct_course_days or block.pattern_len <= 1:
+        return set()
+    days = set()
     for other in ctx.offering_blocks[block.offering_id]:
         if other.key == key:
             continue
         p = placements.get(other.key)
         if p is not None:
-            return p.day
-    return None
+            days.add(p.day)
+    return days
 
 
 # --- PHASE 11 · def _random_candidate: engine stage marker ---
@@ -84,7 +91,7 @@ def _random_candidate(ctx: EngineContext, placements: dict, key: tuple[str, int]
     if len(domain) <= 1:
         return None
     current = placements.get(key)
-    forbidden = _other_day(ctx, placements, key)
+    forbidden = _other_days(ctx, placements, key)
     for _ in range(8):
         cand = rng.choice(domain)
         if current is not None and (
@@ -92,7 +99,7 @@ def _random_candidate(ctx: EngineContext, placements: dict, key: tuple[str, int]
             and cand.room_id == current.room_id
         ):
             continue
-        if forbidden is not None and cand.day == forbidden:
+        if cand.day in forbidden:
             continue
         return cand
     return None
@@ -119,9 +126,9 @@ def _swap_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
             continue
         if sig_q not in ctx.domain_signatures[key]:
             continue
-        if _other_day(ctx, current, key) == q.day:
+        if q.day in _other_days(ctx, current, key):
             continue
-        if _other_day(ctx, current, other) == p.day:
+        if p.day in _other_days(ctx, current, other):
             continue
         options_list.append(other)
     if not options_list:
@@ -191,7 +198,7 @@ def _kempe_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
         q = current[other]
         alt = next((x for x in ctx.domains[other]
                     if x.day == p.day and x.start_slot == p.start_slot
-                    and _other_day(ctx, current, other) != p.day), None)
+                    and p.day not in _other_days(ctx, current, other)), None)
         if alt is None:
             continue
         changes.append((other, q, alt))
@@ -209,7 +216,7 @@ def _kempe_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
             q = current[other]
             alt = next((x for x in ctx.domains[other]
                         if x.day == cand.day and x.start_slot == cand.start_slot
-                        and _other_day(ctx, current, other) != cand.day), None)
+                        and cand.day not in _other_days(ctx, current, other)), None)
             if alt is None:
                 continue
             changes.append((other, q, alt))
@@ -220,7 +227,8 @@ def _kempe_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
 
 
 def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
-                options: SolveOptions, deadline: float | None = None) -> tuple[dict, EvalResult, dict]:
+                options: SolveOptions, deadline: float | None = None,
+                original: dict[tuple[str, int], Placement] | None = None) -> tuple[dict, EvalResult, dict]:
     rng = random.Random(options.seed)
     current = _copy_placements(initial)
     current_eval = ctx.evaluate(current)
@@ -235,6 +243,13 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     kempe = 0
     hot_keys = set(current_eval.clashing_keys | current_eval.soft_hot)
     since_refresh = 0
+    current_changes = sum(current[k] != original[k] for k in current) if original is not None else 0
+    best_changes_count = current_changes
+
+    def rank(evaluation: EvalResult, changes: int) -> tuple:
+        if original is None:
+            return _rank(evaluation)
+        return evaluation.hard, changes, evaluation.soft
 
     while iterations < options.tabu_iterations:
         if deadline is not None and time.perf_counter() >= deadline:
@@ -243,8 +258,9 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         best_changes = None
         best_move_eval = None
         best_reverses: list[tuple] = []
+        best_move_changes_count = 0
 
-        hot = list(hot_keys)
+        hot = sorted(hot_keys)
         for _ in range(options.neighborhood):
             key = rng.choice(hot) if hot and rng.random() < 0.8 else rng.choice(keys)
             changes = None
@@ -260,15 +276,20 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
                 changes = [(key, current[key], cand)]
 
             cand_eval = ctx.evaluate_moves(current, state, changes)
+            candidate_changes_count = current_changes
+            if original is not None:
+                candidate_changes_count += sum(int(new != original[k]) - int(old != original[k])
+                                               for k, old, new in changes)
             move_sigs = [(k, new.day, new.start_slot, new.room_id) for k, _, new in changes]
             reverses = [(k, old.day, old.start_slot, old.room_id) for k, old, _ in changes]
             # Tabu stores vacated positions; aspiration may override.
-            if any(sig in tabu_set for sig in move_sigs) and cand_eval.total >= best_eval.total:
+            if any(sig in tabu_set for sig in move_sigs) and rank(cand_eval, candidate_changes_count) >= rank(best_eval, best_changes_count):
                 continue
-            if best_move_eval is None or cand_eval.total < best_move_eval.total:
+            if best_move_eval is None or rank(cand_eval, candidate_changes_count) < rank(best_move_eval, best_move_changes_count):
                 best_changes = changes
                 best_move_eval = cand_eval
                 best_reverses = reverses
+                best_move_changes_count = candidate_changes_count
 
         if best_changes is None or best_move_eval is None:
             continue
@@ -277,6 +298,7 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         # The delta evaluation is already exact for this state. Refresh the
         # full score/hot sets only periodically instead of every accepted move.
         current_eval = best_move_eval
+        current_changes = best_move_changes_count
         since_refresh += 1
         if since_refresh >= 10:
             current_eval = ctx.evaluate(current)
@@ -296,9 +318,10 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             tabu_queue.append(reverse)
             tabu_set.add(reverse)
 
-        if current_eval.total < best_eval.total:
+        if rank(current_eval, current_changes) < rank(best_eval, best_changes_count):
             best = _copy_placements(current)
             best_eval = current_eval
+            best_changes_count = current_changes
             if options.verbose:
                 print(f"    tabu {iterations}: cost={best_eval.total} hard={best_eval.hard} soft={best_eval.soft}")
 
@@ -334,13 +357,15 @@ def simulated_annealing(ctx: EngineContext, initial: dict[tuple[str, int], Place
             continue
         old = current[key]
         cand_eval = ctx.evaluate_move(current, state, key, old, cand)
-        delta = cand_eval.total - current_eval.total
-        if delta <= 0 or rng.random() < math.exp(-delta / max(temp, 0.5)):
+        delta = cand_eval.soft - current_eval.soft
+        if (cand_eval.hard < current_eval.hard or
+                (cand_eval.hard == current_eval.hard and
+                 (delta <= 0 or rng.random() < math.exp(-delta / max(temp, 0.5))))):
             current[key] = cand
             current_eval = cand_eval          # exact delta score; no full O(N) scan
             ctx._state_update(state, key, old, -1)
             ctx._state_update(state, key, cand, +1)
-            if current_eval.total < best_eval.total:
+            if _rank(current_eval) < _rank(best_eval):
                 best = _copy_placements(current)
                 best_eval = current_eval
         temp = max(0.5, temp * 0.997)
@@ -373,7 +398,7 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         # Choose a section-day or a small set of offerings to destroy. Prefer
         # section-days with gaps, and while hard conflicts remain also target
         # the section-days involved in overlaps.
-        hot_days = list(current_eval.hot_section_days)
+        hot_days = sorted(current_eval.hot_section_days)
         if current_eval.hard and current_eval.clashing_keys:
             clash_days: set[tuple[str, str]] = set()
             for key in current_eval.clashing_keys:
@@ -381,7 +406,7 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
                 block = ctx.block_map.get(key)
                 if place is not None and block is not None:
                     clash_days.update((sid, place.day) for sid in block.section_ids)
-            hot_days = list(set(hot_days) | clash_days)
+            hot_days = sorted(set(hot_days) | clash_days)
         use_section_day = bool(hot_days and rng.random() < 0.75) or rng.random() < 0.6
         if use_section_day:
             if hot_days and rng.random() < 0.75:
@@ -431,10 +456,10 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             continue
 
         cand_eval = ctx.evaluate(new_placements)
-        if cand_eval.total < current_eval.total or rng.random() < 0.02:
+        if _rank(cand_eval) < _rank(current_eval) or (cand_eval.hard <= current_eval.hard and rng.random() < 0.02):
             current = new_placements
             current_eval = cand_eval
-            if current_eval.total < best_eval.total:
+            if _rank(current_eval) < _rank(best_eval):
                 best = _copy_placements(current)
                 best_eval = current_eval
                 if options.verbose:
@@ -456,7 +481,9 @@ def _schedule(ctx: EngineContext, placements: dict[tuple[str, int], Placement],
         problem_id=ctx.p.problem_id,
         placements=ordered,
         solver={
-            "algorithm": "hybrid-tabu-lns" + ("-sa" if options.use_sa else ""),
+            "algorithm": "hybrid-tabu-lns" + (
+                "-sa" if (stats.get("winning_attempt", {}).get("sa") or {}).get("iterations", 0) > 0 else ""
+            ),
             "seed": options.seed,
             "stats": stats,
         },
@@ -468,6 +495,18 @@ def _schedule(ctx: EngineContext, placements: dict[tuple[str, int], Placement],
 
 def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
     options = options or SolveOptions()
+    from .validation import validate_problem
+    errors = validate_problem(problem)
+    if errors:
+        raise ValueError("Invalid timetable problem: " + "; ".join(errors))
+    if not math.isfinite(options.time_limit_sec) or options.time_limit_sec <= 0:
+        raise ValueError("time_limit_sec must be finite and positive")
+    if options.tabu_tenure <= 0 or options.neighborhood <= 0 or options.construct_restarts <= 0:
+        raise ValueError("tabu tenure, neighborhood and construction restarts must be positive")
+    if min(options.tabu_iterations, options.lns_iterations, options.sa_iterations) < 0:
+        raise ValueError("search iteration counts cannot be negative")
+    # Pattern selection is search state and must not mutate the caller's input.
+    problem = copy.deepcopy(problem)
     start = time.perf_counter()
     deadline = start + options.time_limit_sec
     best: tuple[dict, EvalResult, Problem, dict] | None = None
@@ -486,7 +525,11 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             attempt_no += 1
             # Reset/assign the 4-day patterns for this attempt.
             assign_patterns(problem, seed=options.seed + restart * 997, variant=variant)
-            ctx = EngineContext(problem)
+            try:
+                ctx = EngineContext(problem, deadline=deadline)
+            except TimeoutError:
+                attempts.append({"attempt": attempt_no, "error": "domain_time_limit"})
+                break
             pre = ctx.precheck()
             if pre["empty_domains"]:
                 attempts.append({"attempt": attempt_no, "variant": variant, "restart": restart,
@@ -496,6 +539,7 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             initial = ctx.construct(
                 seed=options.seed + restart * 997 + variant * 13,
                 max_restarts=options.construct_restarts,
+                deadline=deadline,
             )
             if initial is None:
                 attempts.append({"attempt": attempt_no, "variant": variant, "restart": restart,
@@ -531,7 +575,7 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 )
                 tabu_stats["hard_fix_iterations"] = fix_stats["iterations"]
 
-            use_sa = options.use_sa and tabu_eval.hard == 0
+            use_sa = options.use_sa
             if use_sa:
                 lns_deadline = min(attempt_deadline, time.perf_counter() + 0.45 * budget)
             else:
@@ -544,7 +588,7 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 sa_placements, sa_eval, sa_stats = simulated_annealing(
                     ctx, lns_placements, options, attempt_deadline
                 )
-                if sa_eval.total < chosen_eval.total:
+                if _rank(sa_eval) < _rank(chosen_eval):
                     chosen_placements, chosen_eval = sa_placements, sa_eval
 
             attempts.append({
@@ -559,17 +603,20 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 "chosen": {"total": chosen_eval.total, "hard": chosen_eval.hard, "soft": chosen_eval.soft},
                 "precheck": pre,
             })
-            if best is None or chosen_eval.total < best[1].total:
+            if best is None or _rank(chosen_eval) < _rank(best[1]):
                 best = (chosen_placements, chosen_eval, ctx, {"attempt": attempt_no,
                                                               "variant": variant,
                                                               "restart": restart,
-                                                              "attempts": attempts[-1]})
+                                                              "winning_attempt": attempts[-1]})
                 best_patterns = {s.section_id: list(s.active_days) for s in problem.sections}
         if time.perf_counter() >= deadline:
             break
 
     if best is None:
-        raise RuntimeError("No feasible construction found; see attempts: " + repr(attempts))
+        empty = {key for attempt in attempts for key in attempt.get("precheck", {}).get("empty_domains", {})}
+        detail = (" No eligible time or room for: " + ", ".join(f"{oid} block {index}" for oid, index in sorted(empty)[:10])
+                  + ". Check room capacity and availability windows.") if empty else " Check availability, capacity, and the time limit."
+        raise RuntimeError("No complete starting schedule was found within the available search." + detail)
 
     # Restore the patterns belonging to the winning variant.
     if best_patterns is not None:
@@ -578,17 +625,23 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 section.active_days = list(best_patterns[section.section_id])
 
     placements, evaluation, ctx, stats = best
+    # Incremental scores omit detailed metrics; rebuild them for the final result.
+    evaluation = ctx.evaluate(placements)
     schedule = _schedule(ctx, placements, options, {
         "elapsed_sec": round(time.perf_counter() - start, 3),
         "attempts": attempts,
         **stats,
     })
     schedule.metrics = evaluation.to_dict()
+    from .verifier import verify_summary
+    verification = verify_summary(problem, schedule)
     report = {
         "elapsed_sec": round(time.perf_counter() - start, 3),
         "attempts": attempts,
         "precheck": ctx.precheck(),
         "evaluation": evaluation.to_dict(),
+        "verification": verification,
+        "status": "verified_feasible" if verification["hard_violations"] == 0 else "violations",
         "patterns": {s.section_id: list(s.active_days) for s in problem.sections},
     }
     return SolveResult(schedule=schedule, evaluation=evaluation, problem=problem, report=report)

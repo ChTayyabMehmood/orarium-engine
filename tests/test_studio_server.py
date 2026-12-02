@@ -1,0 +1,147 @@
+"""End-to-end tests for the local Studio-to-engine HTTP bridge."""
+
+import functools
+import http.client
+import json
+import shutil
+import subprocess
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from orarium_engine.studio_server import StudioHandler
+
+from .test_parity import make_problem
+
+
+@pytest.fixture
+def server():
+    handler = functools.partial(StudioHandler, directory=str(Path(__file__).resolve().parents[1]))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield httpd
+    httpd.shutdown()
+    thread.join()
+    httpd.server_close()
+
+
+def post(server, body, headers=None, path="/api/solve"):
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+    data = json.dumps(body)
+    connection.request("POST", path, data, {"Content-Type": "application/json", **(headers or {})})
+    response = connection.getresponse()
+    result = response.status, json.loads(response.read())
+    connection.close()
+    return result
+
+
+def test_solver_endpoint_returns_verified_python_schedule(server):
+    problem = make_problem()
+    request = {"schema": "orarium.solve.request.v1", "problem": problem.to_dict(),
+               "options": {"timeLimitSec": 1, "seed": 0}}
+    status, result = post(server, request)
+    assert status == 200
+    assert result["report"]["status"] == "verified_feasible"
+    assert result["schedule"]["solver"]["seed"] == 0
+    assert len(result["schedule"]["placements"]) == 1
+
+
+def test_selective_regeneration_endpoint(server):
+    from orarium_engine.models import SlotWindow
+
+    from .test_regeneration import example
+
+    problem, schedule = example()
+    problem.teachers[0].unavailable = [SlotWindow('Tue', [0])]
+    status, result = post(server, {
+        'schema': 'orarium.regenerate.request.v1', 'problem': problem.to_dict(),
+        'schedule': schedule.to_dict(), 'selected': [['O1', 0]], 'locked': [],
+        'options': {'timeLimitSec': 1},
+    }, path='/api/regenerate')
+    assert status == 200, result
+    assert result['report']['verification']['hard_violations'] == 0
+    assert result['schedule']['placements'][1] == schedule.placements[1].to_dict()
+
+
+def test_verify_endpoint_checks_the_entire_manual_edit(server):
+    from .test_regeneration import example
+    problem, schedule = example()
+    schedule.placements[1].day = schedule.placements[0].day
+    status, result = post(server, {'schema': 'orarium.verify.request.v1',
+                                  'problem': problem.to_dict(), 'schedule': schedule.to_dict()},
+                          path='/api/verify')
+    assert status == 200
+    assert result['verification']['hard_violations'] > 0
+    assert 'TEACHER_OVERLAP' in result['verification']['by_type']
+
+
+def test_rejects_cross_origin_and_bad_input(server):
+    assert post(server, {}, {"Origin": "https://example.com"})[0] == 403
+    assert post(server, {})[0] == 400
+
+
+def test_versions_endpoint(server, tmp_path, monkeypatch):
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path))
+    status, data = post(server, {'name': 'Fall', 'snapshot': {'dataset': {'name': 'CS'}, 'schedule': None}},
+                        path='/api/versions')
+    assert status == 201
+    connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+    connection.request('GET', f"/api/versions/{data['id']}")
+    response = connection.getresponse()
+    assert response.status == 200
+    assert json.loads(response.read())['dataset']['name'] == 'CS'
+    connection.close()
+
+
+def test_infeasible_room_capacity_returns_explanation(server):
+    problem = make_problem()
+    problem.sections[0].student_count = 500
+    request = {"schema": "orarium.solve.request.v1", "problem": problem.to_dict(),
+               "options": {"timeLimitSec": 1}}
+    status, result = post(server, request)
+    assert status == 422
+    assert "No complete starting schedule" in result["error"]
+
+
+def test_server_does_not_serve_repository_files(server):
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    connection.request("GET", "/frontend/%2e%2e/pyproject.toml")
+    assert connection.getresponse().status == 404
+    connection.close()
+
+
+def test_rejects_nonlocal_host_and_malformed_json_shape(server):
+    assert post(server, [], {})[0] == 400
+    assert post(server, {}, {"Host": "attacker.example"})[0] == 403
+    connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    connection.request("HEAD", "/README.md")
+    assert connection.getresponse().status == 404
+    connection.close()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is required for the Studio contract test")
+def test_actual_frontend_payload_round_trips_through_solver(server):
+    root = Path(__file__).resolve().parents[1]
+    script = """
+      import { normalizeDataset, compileSolveRequest } from './frontend/js/store.mjs';
+      const data = normalizeDataset({
+        meta: {name: 'Contract test'},
+        timeGrid: {days: ['Mon','Tue','Wed'], slots: [0,1,2,3].map(i => ({id:i,start:'08:00',end:'09:00'})), labWindows: [[0,1,2]], blocked: []},
+        teachers: [{id:'T',name:'Teacher',maxWeeklyHours:10,maxDailyHours:3,soft:{preferDays:['Tue']}}],
+        rooms: [{id:'R',name:'Room',type:'lecture',capacity:40}],
+        courses: [{id:'C',code:'C',type:'lecture',contactHours:3,requiredRoomType:'lecture'}],
+        sections: [{id:'S',label:'S',program:'CS',semester:1,strength:20,targetDays:3}],
+        assignments: [{id:'A',courseId:'C',teacherId:'T',sectionIds:['S']}],
+        constraints: {maxDaysPerSection:3,minDaysPerSection:1,maxDailyHours:3,maxTeacherDailyHours:3,enforceFourDay:true}
+      });
+      console.log(JSON.stringify(compileSolveRequest(data,{mode:'api',timeLimitSec:1,seed:0})));
+    """
+    process = subprocess.run(["node", "--input-type=module", "-e", script], cwd=root,
+                             text=True, capture_output=True, check=True, timeout=10)
+    status, result = post(server, json.loads(process.stdout))
+    assert status == 200, result
+    assert result["report"]["verification"]["hard_violations"] == 0
+    assert len(result["schedule"]["placements"]) == 2

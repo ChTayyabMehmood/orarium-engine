@@ -98,17 +98,19 @@ def import_synthetic_problem(path: str | Path) -> Problem:
     for o in data["offerings"]:
         pattern = list(o.get("block_pattern", []))
         if not pattern:
-            continue
+            raise ValueError(f"Offering {o.get('offering_id', '<unknown>')} has no schedulable blocks")
         offerings.append(Offering(
             offering_id=o["offering_id"],
             course_id=o["course_id"],
             section_ids=[o["section_id"]],
             teacher_id=o["teacher_id"],
             block_pattern=pattern,
+            student_count=o.get("student_count"),
+            required_room_ids=list(o.get("required_room_ids", [])),
         ))
     rules = copy.deepcopy(DEFAULT_RULES)
     rules["max_days_per_section"] = 4
-    rules["hard_4day"] = True
+    rules["hard_4day"] = False
     return Problem(
         problem_id=data.get("metadata", {}).get("dataset_name", Path(path).stem),
         time_grid=TimeGrid(

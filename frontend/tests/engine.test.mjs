@@ -5,18 +5,74 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { expandSessions, generateSchedule, repairSchedule, validateSessions, patternFor } from '../js/scheduler.mjs';
+import { expandSessions, generateSchedule, repairSchedule, repairPreservesScope, validateSessions, patternFor } from '../js/scheduler.mjs';
+import { parseAssignmentCSV } from '../js/csv.mjs';
+import { parseTeachingGrid } from '../js/grid.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
-  normalizeScheduleResponse, validateDataset,
+  normalizeScheduleResponse, validateDataset, datasetSignature, importJSON, state, DEFAULT_TIME_GRID,
 } from '../js/store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const seed = JSON.parse(fs.readFileSync(join(here, '..', 'data', 'seed.json'), 'utf8'));
 const ds = normalizeDataset(seed);
+// The seed has no enrollment counts for shared electives. For the generation
+// fixture, use explicit test-only estimates; real users must enter actual counts.
+ds.assignments.filter((a) => a.sectionIds.length > 1).forEach((a) => {
+  a.studentCount = Math.max(...a.sectionIds.map((sid) => ds.sections.find((s) => s.id === sid).strength));
+});
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
+
+test('assignment CSV handles quoted fields and reports invalid rows', () => {
+  const input = 'id,courseId,teacherId,sectionIds,studentCount,roomLock\r\nA1,"CS, 101",T1,S1|S2,35,R1|R2\r\n';
+  const [row] = parseAssignmentCSV(input);
+  assert.equal(row.courseId, 'CS, 101');
+  assert.deepEqual(row.sectionIds, ['S1', 'S2']);
+  assert.deepEqual(row.roomLock, ['R1', 'R2']);
+  assert.throws(() => parseAssignmentCSV(input + 'A1,C,T,S,3,R\n'), /duplicate assignment ID/);
+  assert.throws(() => parseAssignmentCSV('id,courseId,teacherId,sectionIds\nA1,"unfinished,T,S'), /Unclosed/);
+  assert.throws(() => parseAssignmentCSV('id,courseId,teacherId,sectionIds,studentCount\nA1,C,T,S,0'), /positive/);
+});
+
+test('assignment CSV merge rejects broken relationships without changing state', () => {
+  globalThis.localStorage ||= { setItem() {} };
+  const previous = state.dataset;
+  state.dataset = structuredClone(ds);
+  const assignment = state.dataset.assignments[0];
+  const course = state.dataset.courses.find((c) => c.id === assignment.courseId);
+  assignment.blockPattern = patternFor(course, assignment);
+  const line = `${assignment.id},${assignment.courseId},${assignment.teacherId},${assignment.sectionIds.join('|')},,\n`;
+  const rows = parseAssignmentCSV(`id,courseId,teacherId,sectionIds,studentCount,roomLock\n${line}`);
+  assert.equal(importJSON(rows, 'assignments', 'merge').ok, true);
+  assert.deepEqual(state.dataset.assignments.find((a) => a.id === assignment.id).blockPattern, assignment.blockPattern);
+  const before = JSON.stringify(state.dataset);
+  rows[0].teacherId = 'missing';
+  assert.equal(importJSON(rows, 'assignments', 'merge').ok, false);
+  assert.equal(JSON.stringify(state.dataset), before);
+  state.dataset = previous;
+});
+
+test('default teaching periods are one hour with no assumed blocked windows', () => {
+  assert.deepEqual(DEFAULT_TIME_GRID.blocked, []);
+  assert.equal(DEFAULT_TIME_GRID.slots[0].start, '08:30');
+  assert.equal(DEFAULT_TIME_GRID.slots.at(-1).end, '17:30');
+  for (const slot of DEFAULT_TIME_GRID.slots) {
+    const minutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    assert.equal(minutes(slot.end) - minutes(slot.start), 60);
+  }
+});
+
+test('teaching grid parses approved windows and rejects invalid periods', () => {
+  const input = { daysText: 'Mon,Tue,Fri', periodsText: '08:30-09:30\n09:30-10:30\n10:30-11:30', labsText: '1|2|3', blockedText: 'Fri,2|3,Prayer' };
+  const grid = parseTeachingGrid(input);
+  assert.deepEqual(grid.labWindows, [[0, 1, 2]]);
+  assert.deepEqual(grid.blocked, [{day:'Fri', slots:[1,2], reason:'Prayer'}]);
+  assert.throws(() => parseTeachingGrid({...input, periodsText:'08:30-09:00'}), /one hour/);
+  assert.throws(() => parseTeachingGrid({...input, labsText:'1|3|2'}), /consecutive/);
+  assert.throws(() => parseTeachingGrid({...input, blockedText:'Wed,1,Meeting'}), /Blocked window/);
+});
 
 test('normalizer keeps SEN 320 theory and lab identities separate', () => {
   const theory = ds.assignments.find((a) => a.id === 'OFF-BSCS-S8A-SEN320');
@@ -38,6 +94,15 @@ test('import detection distinguishes a single entity list from a full dataset', 
   assert.equal(detectImportKind(seed), 'full');
 });
 
+test('normalization keeps incomplete assignments visible as validation errors', () => {
+  const data = structuredClone(seed);
+  data.assignments.push({ id: 'broken', courseId: 'CSC 113', sectionIds: [] });
+  const normalized = normalizeDataset(data);
+  assert.ok(normalized.assignments.some((a) => a.id === 'broken'));
+  assert.ok(validateDataset(normalized).errors.some((error) => error.message.includes('missing teacher')));
+  assert.ok(validateDataset(normalized).errors.some((error) => error.message.includes('no sections')));
+});
+
 test('engine problem preserves the full block count and room locks', () => {
   const engine = compileEngineProblem(ds);
   assert.equal(engine.offerings.length, 180);
@@ -53,6 +118,88 @@ test('solve request is complete and uses the configured seed', () => {
   assert.equal(request.assignments.length, 180);
   assert.equal(request.options.seed, 7);
   assert.equal(request.options.timeLimitSec, 45);
+});
+
+test('shared attendance is preserved for the engine and checked against room capacity', () => {
+  const shared = ds.assignments.find((a) => a.sectionIds.length > 1);
+  const engine = compileEngineProblem(ds);
+  assert.equal(engine.offerings.find((o) => o.offering_id === shared.id).student_count, shared.studentCount);
+  const copy = structuredClone(ds);
+  const target = copy.assignments.find((a) => a.id === shared.id);
+  target.studentCount = 10000;
+  assert.ok(validateDataset(copy).errors.some((e) => e.message.includes('No eligible room')));
+});
+
+test('allocation room restrictions survive normalization and constrain preview and engine', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments.find((a) => a.sectionIds.length === 1 && copy.courses.find((c) => c.id === a.courseId).type === 'lecture');
+  const allowed = copy.rooms.find((r) => r.type === 'lecture' && r.capacity >= copy.sections.find((s) => s.id === assignment.sectionIds[0]).strength);
+  const other = copy.rooms.find((r) => r.type === 'lecture' && r.id !== allowed.id);
+  assignment.roomLock = [allowed.id];
+  const normalized = normalizeDataset(copy);
+  assert.deepEqual(normalized.assignments.find((a) => a.id === assignment.id).roomLock, [allowed.id]);
+  assert.deepEqual(compileEngineProblem(normalized).offerings.find((o) => o.offering_id === assignment.id).required_room_ids, [allowed.id]);
+  const session = expandSessions(normalized).find((s) => s.assignmentId === assignment.id);
+  Object.assign(session, { day: 'Tue', startSlot: 0, slots: Array.from({ length: session.duration }, (_, i) => i), roomId: other.id });
+  assert.ok(validateSessions(normalized, [session], normalized.constraints).violations.some((v) => v.type === 'OFFERING_ROOM_LOCK'));
+});
+
+test('empty allocation room restrictions preserve older timetable signatures', () => {
+  const legacy = structuredClone(ds);
+  legacy.assignments.forEach((a) => delete a.roomLock);
+  const normalized = normalizeDataset(legacy);
+  assert.equal(datasetSignature(legacy), datasetSignature(normalized));
+  normalized.assignments[0].roomLock = [normalized.rooms[0].id];
+  assert.notEqual(datasetSignature(legacy), datasetSignature(normalized));
+});
+
+test('pinned sessions are preserved and unsupported constraints are reported', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments[0];
+  assignment.pinned = { day: 'Mon', slot: 0 };
+  assert.deepEqual(compileEngineProblem(copy).offerings[0].fixed_time, ['Mon', 0]);
+  const session = expandSessions(copy).find((s) => s.assignmentId === assignment.id && s.blockIndex === 0);
+  session.day = 'Tue'; session.startSlot = 0; session.slots = Array.from({ length: session.duration }, (_, i) => i);
+  assert.ok(validateSessions(copy, [session], copy.constraints).violations.some((v) => v.type === 'FIXED_TIME'));
+  assignment.coTeacherIds = ['another'];
+  assert.ok(validateDataset(copy).errors.some((e) => e.message.includes('Co-teachers')));
+});
+
+test('imported teacher availability reaches both preview validation and Python payload', () => {
+  const copy = structuredClone(ds);
+  const teacher = copy.teachers[0];
+  teacher.availableWindows = [{ day: 'Tue', slots: [0, 1], reason: 'Campus' }];
+  const expected = expandSessions(copy).find((s) => s.teacherId === teacher.id);
+  assert.ok(expected);
+  expected.day = 'Mon'; expected.startSlot = 0;
+  expected.slots = Array.from({ length: expected.duration }, (_, i) => i);
+  assert.ok(validateSessions(copy, [expected], copy.constraints).violations.some((v) => v.type === 'TEACHER_UNAVAILABLE'));
+  assert.deepEqual(compileEngineProblem(copy).teachers.find((t) => t.teacher_id === teacher.id).available_windows[0].slots, [0, 1]);
+});
+
+test('lab-only days reach the engine and preview validation without blocking theory', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments.find((a) => copy.courses.find((c) => c.id === a.courseId).type === 'lab');
+  const teacher = copy.teachers.find((t) => t.id === assignment.teacherId);
+  teacher.labUnavailableDays = ['Mon'];
+  teacher.soft.avoidLabDays = ['Tue'];
+  const normalized = normalizeDataset(copy);
+  const payload = compileEngineProblem(normalized).teachers.find((t) => t.teacher_id === teacher.id);
+  assert.deepEqual(payload.preferences.lab_unavailable_days, ['Mon']);
+  assert.deepEqual(payload.preferences.avoid_lab_days, ['Tue']);
+  const session = expandSessions(normalized).find((s) => s.assignmentId === assignment.id);
+  Object.assign(session, { day: 'Mon', startSlot: 0, slots: [0, 1, 2], roomId: normalized.rooms.find((r) => r.type === 'lab').id });
+  assert.ok(validateSessions(normalized, [session], normalized.constraints).violations.some((v) => v.type === 'TEACHER_LAB_UNAVAILABLE'));
+});
+
+test('same-day course sessions can be configured as a preference', () => {
+  const offering = ds.assignments.find((a) => patternFor(ds.courses.find((c) => c.id === a.courseId), a).length > 1);
+  const sessions = expandSessions(ds).filter((s) => s.assignmentId === offering.id).slice(0, 2);
+  sessions.forEach((s, i) => {
+    s.day = 'Tue'; s.startSlot = i * 3; s.slots = Array.from({ length: s.duration }, (_, n) => s.startSlot + n);
+  });
+  assert.ok(validateSessions(ds, sessions, { ...ds.constraints, hardCourseSpread: true }).violations.some((v) => v.type === 'SPLIT_DAYS'));
+  assert.ok(!validateSessions(ds, sessions, { ...ds.constraints, hardCourseSpread: false }).violations.some((v) => v.type === 'SPLIT_DAYS'));
 });
 
 const generated = generateSchedule(ds, { ...ds.constraints, seed: 42, restarts: 8 });
@@ -95,13 +242,19 @@ test('lunch preference reduces lunch crossings without losing sessions', () => {
 });
 
 test('room-closure repair moves affected sessions out of the room', () => {
-  const repaired = repairSchedule(ds, generated, {
+  const disruption = {
     type: 'room', id: 'F2', day: 'Tue', slots: [0, 1, 2, 3, 4, 5, 6, 7, 8], reason: 'maintenance',
-  });
+  };
+  const repaired = repairSchedule(ds, generated, disruption);
   assert.ok(repaired.moved.length > 0);
   assert.equal(repaired.unassigned.length, 0);
   assert.equal(repaired.violations.length, 0);
   assert.equal(repaired.sessions.filter((s) => s.roomId === 'F2' && s.day === 'Tue').length, 0);
+  assert.ok(repairPreservesScope(generated.sessions, repaired.sessions, disruption));
+  const altered = structuredClone(repaired.sessions);
+  const protectedSession = altered.find((s) => !(s.roomId === 'F2' && s.day === 'Tue') && !repaired.moved.some((m) => m.id === s.id));
+  protectedSession.day = protectedSession.day === 'Mon' ? 'Wed' : 'Mon';
+  assert.equal(repairPreservesScope(generated.sessions, altered, disruption), false);
 });
 
 test('teacher and time belong to the offering, not the course', () => {
@@ -215,6 +368,20 @@ test('API responses cannot reassign an offering’s teacher or sections', () => 
   assert.equal(normalized.sessions[0].teacherId, offering.teacherId);
   assert.equal(normalized.sessions[0].courseId, offering.courseId);
   assert.deepEqual(normalized.sessions[0].sectionIds, offering.sectionIds);
+  assert.ok(normalized.unassigned.length > 0, 'missing API sessions must be reported');
+});
+
+test('API response must preserve each unique block index', () => {
+  const data = structuredClone(ds);
+  const assignment = data.assignments.find((a) => patternFor(data.courses.find((c) => c.id === a.courseId), a).length > 1);
+  data.assignments = [assignment];
+  assignment.blockPattern = [1, 1];
+  const session = expandSessions(data)[0];
+  Object.assign(session, { day: 'Mon', startSlot: 0, slots: [0], roomId: data.rooms.find((r) => r.type === 'lecture').id });
+  const duplicate = { ...session, id: 'duplicate', day: 'Tue' };
+  const result = normalizeScheduleResponse({ sessions: [session, duplicate] }, data);
+  assert.ok(result.violations.some((v) => v.type === 'UNEXPECTED_BLOCK'));
+  assert.equal(result.unassigned.length, 1);
 });
 
 test('CSV export contains one row per section-session', () => {
@@ -224,6 +391,13 @@ test('CSV export contains one row per section-session', () => {
   const lines = csv.split('\n');
   assert.ok(lines.length > generated.sessions.length);
   assert.equal(lines[0], 'Section,Program,Course code,Course title,Teacher,Room,Day,Start,End,Duration (h),Type');
+});
+
+test('CSV export neutralizes spreadsheet formulas in names', () => {
+  const copy = structuredClone(ds);
+  const first = generated.sessions[0];
+  copy.teachers.find((t) => t.id === first.teacherId).name = '=1+1';
+  assert.ok(exportCSV(copy, { sessions: [first] }).includes("'=1+1"));
 });
 
 let failed = 0;

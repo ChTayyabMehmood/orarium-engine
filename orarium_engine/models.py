@@ -143,6 +143,7 @@ class Course:
     lab_category: str = ""
     mode: str = "physical"           # physical | online | unscheduled
     unavailable_slots: list[SlotWindow] = field(default_factory=list)
+    required_weekly_slots: int | None = None  # contact periods; separate from academic credit hours
 
     # --- PHASE 06 · def to_dict: engine stage marker ---
 
@@ -164,7 +165,9 @@ class Offering:
     shared_group: str = ""
     original_placements: list[dict] = field(default_factory=list)
     out_of_scope: bool = False
-    fixed_time: list = field(default_factory=list)   # optional [day, start_slot] from benchmark data
+    fixed_time: list = field(default_factory=list)   # optional [day, start_slot] for the first block
+    student_count: int | None = None  # explicit enrolment, especially for shared electives
+    required_room_ids: list[str] = field(default_factory=list)  # additional allocation-specific restriction
 
     # --- PHASE 06 · def to_dict: engine stage marker ---
 
@@ -326,7 +329,7 @@ class Schedule:
 
 DEFAULT_RULES: dict[str, Any] = {
     "max_days_per_section": 4,
-    "hard_4day": True,
+    "hard_4day": False,
     "hard_teacher_weekly_cap": True,
     "hard_teacher_daily_cap": False,
     "max_daily_hours": 5,

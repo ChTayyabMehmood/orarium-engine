@@ -1,0 +1,228 @@
+{
+  "date": "2026-12-02",
+  "dataset": "orarium-synthetic-fall2026-26sections.json",
+  "runs": 10,
+  "seeds": "42-51",
+  "evaluations_per_run": 100,
+  "population_size": 12,
+  "scaling_default_mutation": 0.08,
+  "results": {
+    "sections_6": {
+      "offerings": 13,
+      "blocks": 25,
+      "summary": {
+        "ga": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 587.3,
+            "stdev": 30.962522148200037
+          },
+          "runtime_sec": {
+            "mean": 0.05197980280063348,
+            "stdev": 0.0011030300166008382
+          }
+        },
+        "sa": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 592.2,
+            "stdev": 37.069903935372935
+          },
+          "runtime_sec": {
+            "mean": 0.05050852410349762,
+            "stdev": 0.0012922953679897352
+          }
+        }
+      }
+    },
+    "sections_13": {
+      "offerings": 26,
+      "blocks": 54,
+      "summary": {
+        "ga": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 1546,
+            "stdev": 92.16531041798994
+          },
+          "runtime_sec": {
+            "mean": 0.11400466189807049,
+            "stdev": 0.005231313857771702
+          }
+        },
+        "sa": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 1546,
+            "stdev": 92.16531041798994
+          },
+          "runtime_sec": {
+            "mean": 0.11182710530265468,
+            "stdev": 0.011654798704543471
+          }
+        }
+      }
+    },
+    "sections_26": {
+      "offerings": 52,
+      "blocks": 105,
+      "summary": {
+        "ga": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 3341.7,
+            "stdev": 150.8848346698015
+          },
+          "runtime_sec": {
+            "mean": 0.22663012980046915,
+            "stdev": 0.010693165254546886
+          }
+        },
+        "sa": {
+          "runs": 10,
+          "verified_feasible": 10,
+          "hard": {
+            "mean": 0,
+            "stdev": 0.0
+          },
+          "soft": {
+            "mean": 3340.1,
+            "stdev": 150.97347081155976
+          },
+          "runtime_sec": {
+            "mean": 0.22271714269736548,
+            "stdev": 0.010170688161092708
+          }
+        }
+      }
+    },
+    "mutation_0.0": {
+      "ga": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3341.7,
+          "stdev": 150.8848346698015
+        },
+        "runtime_sec": {
+          "mean": 0.22525913529971148,
+          "stdev": 0.004659951135752471
+        }
+      },
+      "sa": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3340.1,
+          "stdev": 150.97347081155976
+        },
+        "runtime_sec": {
+          "mean": 0.22017706210026516,
+          "stdev": 0.005074770778215979
+        }
+      }
+    },
+    "mutation_0.08": {
+      "ga": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3341.7,
+          "stdev": 150.8848346698015
+        },
+        "runtime_sec": {
+          "mean": 0.23002675889874807,
+          "stdev": 0.00767080264834762
+        }
+      },
+      "sa": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3340.1,
+          "stdev": 150.97347081155976
+        },
+        "runtime_sec": {
+          "mean": 0.22097307919757442,
+          "stdev": 0.005964691336621888
+        }
+      }
+    },
+    "mutation_0.3": {
+      "ga": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3341.7,
+          "stdev": 150.8848346698015
+        },
+        "runtime_sec": {
+          "mean": 0.23270475100143811,
+          "stdev": 0.007104811447336063
+        }
+      },
+      "sa": {
+        "runs": 10,
+        "verified_feasible": 10,
+        "hard": {
+          "mean": 0,
+          "stdev": 0.0
+        },
+        "soft": {
+          "mean": 3340.1,
+          "stdev": 150.97347081155976
+        },
+        "runtime_sec": {
+          "mean": 0.22260914319922448,
+          "stdev": 0.004426074278283512
+        }
+      }
+    }
+  },
+  "algorithm_version": "d3c072c (random initial GA population)"
+}

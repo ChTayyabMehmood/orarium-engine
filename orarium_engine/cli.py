@@ -17,10 +17,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from .baseline import build_baseline_schedule
-from .benchmark import benchmark
 from .metrics import build_report
 from .models import Problem, Schedule
-from .scenarios import run_scenarios
 from .search import SolveOptions, solve
 from .synthetic import import_synthetic_problem
 from .verifier import verify_summary
@@ -84,26 +82,6 @@ def cmd_baseline(args) -> None:
     print(f"Wrote {out}")
 
 
-def cmd_benchmark(args) -> None:
-    problem = Problem.load(args.problem)
-    results = benchmark(problem, seconds_per_method=args.seconds, seed=args.seed)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(results, indent=2))
-    print(f"Wrote {out}")
-
-
-def cmd_scenarios(args) -> None:
-    problem = Problem.load(args.problem)
-    results = run_scenarios(problem)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(results, indent=2))
-    print(f"Wrote {out}")
-
-
 def cmd_export(args) -> None:
     problem = Problem.load(args.problem)
     schedule = Schedule.load(args.schedule)
@@ -148,7 +126,9 @@ def cmd_export(args) -> None:
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows({key: "'" + value if isinstance(value, str)
+                              and value.lstrip().startswith(("=", "+", "-", "@")) else value
+                              for key, value in row.items()} for row in rows)
 
     (outdir / "section_grids.json").write_text(
         json.dumps({sid: {d: dict(v) for d, v in days.items()} for sid, days in grids.items()},
@@ -199,18 +179,6 @@ def main() -> None:
     p_export.add_argument("--schedule", default="engine_output/real_schedule.json")
     p_export.add_argument("--outdir", default="engine_output/export")
     p_export.set_defaults(func=cmd_export)
-
-    p_bench = sub.add_parser("benchmark", help="Compare greedy, SA, Tabu, and hybrid")
-    p_bench.add_argument("--problem", default="engine_output/real_problem.json")
-    p_bench.add_argument("--out", default="engine_output/algorithm_comparison.json")
-    p_bench.add_argument("--seconds", type=float, default=12.0)
-    p_bench.add_argument("--seed", type=int, default=42)
-    p_bench.set_defaults(func=cmd_benchmark)
-
-    p_scen = sub.add_parser("scenarios", help="Run room/section/teacher change scenarios")
-    p_scen.add_argument("--problem", default="engine_output/real_problem.json")
-    p_scen.add_argument("--out", default="engine_output/scenarios.json")
-    p_scen.set_defaults(func=cmd_scenarios)
 
     args = parser.parse_args()
     args.func(args)

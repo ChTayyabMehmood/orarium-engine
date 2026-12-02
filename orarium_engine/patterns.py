@@ -23,7 +23,7 @@ from __future__ import annotations
 import random
 from collections import defaultdict
 
-from .models import DAYS, Problem
+from .models import Problem
 
 # --- PHASE 09 · def teacher_day_lock: engine stage marker ---
 
@@ -44,9 +44,10 @@ def teacher_day_lock(problem: Problem, teacher_id: str) -> set[str]:
 def day_shortfall(problem: Problem, offering, active_days: set[str]) -> int:
     """How many distinct teaching days are missing for this offering."""
     teacher_days = teacher_day_lock(problem, offering.teacher_id)
-    available = teacher_days if teacher_days else set(DAYS)
-    need = max(1, len(offering.block_pattern))
-    return max(0, need - len(available & active_days))
+    available = teacher_days if teacher_days else set(problem.time_grid.days)
+    need = max(1, len(offering.block_pattern)) if problem.rules.get("hard_distinct_course_days", True) else 1
+    missing_fixed = bool(offering.fixed_time and offering.fixed_time[0] not in active_days)
+    return max(0, need - len(available & active_days)) + int(missing_fixed)
 
 
 # --- PHASE 09 · def _current_days: engine stage marker ---
@@ -67,11 +68,18 @@ def _current_days(problem: Problem) -> dict[str, set[str]]:
 def assign_patterns(problem: Problem, seed: int = 42, variant: int = 0,
                     respect_current: bool = True) -> dict[str, list[str]]:
     rng = random.Random(seed + variant * 7919)
+    DAYS = list(problem.time_grid.days)
+    if not DAYS:
+        raise ValueError("time grid must contain at least one day")
+    if not problem.rules.get("hard_4day", False):
+        for section in problem.sections:
+            section.active_days = list(DAYS)
+        return {section.section_id: list(section.active_days) for section in problem.sections}
     current = _current_days(problem)
     course_map = problem.course_map
 
     for s in problem.sections:
-        target = max(1, min(5, s.target_days))
+        target = max(1, min(len(DAYS), s.target_days))
         if target >= len(DAYS):
             # No day needs to be freed; keeping all days also preserves
             # benchmark events with fixed times on any day.
@@ -148,6 +156,14 @@ def assign_patterns(problem: Problem, seed: int = 42, variant: int = 0,
                     and any(p["day"] == d for p in o.original_placements)
                 )
             active = sorted(active, key=lambda d: (-load[d], DAYS.index(d)))[:target]
+        required = {o.fixed_time[0] for o in problem.offerings
+                    if s.section_id in o.section_ids and o.fixed_time and o.fixed_time[0] in DAYS}
+        for day in sorted(required - set(active), key=DAYS.index):
+            removable = next((d for d in reversed(active) if d not in required), None)
+            if removable is None:
+                break
+            active.remove(removable)
+            active.append(day)
         s.active_days = sorted(active, key=DAYS.index)
 
     # Align shared (multi-section) offerings: all attendees need a common day.

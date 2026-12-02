@@ -16,10 +16,10 @@ python -m orarium_engine.cli verify --problem problem.json --schedule schedule.j
 Or from Python:
 
 ```python
-from orarium_engine import Problem, solve, verify
+from orarium_engine import Problem, solve, verify_summary
 problem = Problem.load("problem.json")
 result = solve(problem, time_limit_sec=60)
-assert verify(problem, result.schedule)["hard_violations"] == 0
+assert verify_summary(problem, result.schedule)["hard_violations"] == 0
 ```
 
 ## Architecture
@@ -53,10 +53,19 @@ Search and judgement are separate programs: `verifier.py` re-derives every hard 
 Only `Problem`, `solve`, `verify`, the model types and the CLI are public. Everything else is internal.
 
 ```python
-from orarium_engine import Problem, solve, verify, SolveOptions
+from orarium_engine import Problem, solve, verify_summary, SolveOptions
 result = solve(problem, SolveOptions(seed=42, time_limit_sec=60, use_sa=True))
-report = verify(problem, result.schedule)   # {"hard_violations": 0, "by_type": {}, ...}
+report = verify_summary(problem, result.schedule)   # {"hard_violations": 0, "by_type": {}, ...}
 ```
+
+`result.report["status"]` is `verified_feasible` only when the verifier finds
+no hard violations; otherwise it is `violations`. The full verification summary
+is in `result.report["verification"]`. Use `validate_problem(problem)` to
+check structural input before solving. For a shared offering, capacity defaults
+to the sum of its section sizes; set `student_count` on the offering when the
+actual enrollment differs (for example, an elective shared across sections).
+Teacher daily limits apply when `hard_teacher_daily_cap` is enabled; each
+teacher's own cap and the configured global cap both apply.
 
 ## Input format
 
@@ -164,7 +173,7 @@ export, and a **Repair** flow for teacher unavailability or room closure.
 
 ```bash
 python3 run_frontend.py           # http://127.0.0.1:8000/frontend/
-node frontend/tests/engine.test.mjs   # 18 frontend checks
+node frontend/tests/engine.test.mjs
 ```
 
 **Studio & dataset → Load my data (replace all)** opens a JSON file picker, deletes the
@@ -175,8 +184,10 @@ bundled demo seed and loads your file in its place, clearing the old timetable. 
 assignment and the generated timetable in one confirmed action, leaving an empty studio
 ready for a fresh dataset (default time grid and constraints are kept).
 
-The studio emits a canonical solve payload; the Python engine remains the authoritative
-solver (`orarium_engine.cli solve`).
+The launcher serves the frontend and a local-only Python solver endpoint. New
+Studio sessions default to the API; existing saved settings are preserved. The
+browser scheduler remains available as a preview and for local repair. The
+local service is designed for a single trusted computer, not public deployment.
 
 ## Datasets
 
@@ -218,7 +229,7 @@ python -m orarium_engine.cli verify --problem stress_problem.json \
   --schedule stress_schedule.json
 ```
 
-Result on the 26-section stress instance (105 blocks, 15 teachers, 12 rooms):
+Historical result before the latest capacity and verification changes on the 26-section stress instance (105 blocks, 15 teachers, 12 rooms):
 **hard = 0, soft = 2 159, verified = 0**, runtime 50.8 s. Co-teacher and
 `mustPrecede` annotations are recorded as diagnostics in `Problem.source` but are
 not enforced by the current core model.
@@ -235,11 +246,12 @@ ruff check orarium_engine tests
 pytest -q
 ```
 
-All 14 tests run without any external dataset; CI runs them on every push.
+CI runs the Python tests and the frontend checks on every push.
 
 ## Repository scope
 
-This repository contains the engine only: canonical model, adapters, solver, verifier, CLI and tests. Datasets and the product UI belong to separate repositories that depend on this package.
+This repository contains the canonical engine, adapters, verifier, CLI, local
+Studio, example datasets, and tests.
 
 ## License
 

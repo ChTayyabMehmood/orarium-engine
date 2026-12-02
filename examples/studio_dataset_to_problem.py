@@ -43,9 +43,6 @@ def convert(data: dict) -> Problem:
     blocked = _windows(grid.get("blocked", []))
 
     constraints = data.get("constraints", {})
-    if constraints.get("protectLunch") and constraints.get("lunchSlot") is not None:
-        lunch = int(constraints["lunchSlot"])
-        blocked.extend(SlotWindow(day, [lunch], "Protected lunch break") for day in days)
 
     def clean(item: dict, cls) -> dict:
         names = {f.name for f in fields(cls)}
@@ -82,6 +79,8 @@ def convert(data: dict) -> Problem:
             "avoid_days": list(soft.get("avoidDays", []) or []),
             "preferred_days": list(soft.get("preferDays", []) or []),
             "preferred_slots": list(soft.get("preferredSlots", []) or []),
+            "lab_unavailable_days": list(t.get("labUnavailableDays", []) or []),
+            "avoid_lab_days": list(soft.get("avoidLabDays", []) or []),
         }
         item = {
             "teacher_id": t["id"], "name": t.get("name", t["id"]),
@@ -104,22 +103,29 @@ def convert(data: dict) -> Problem:
         ))
 
     assignments = data.get("assignments", [])
-    pattern_by_course: dict[str, list[int]] = {}
-    for a in assignments:
-        pattern_by_course[a["courseId"]] = list(a.get("blockPattern", [2, 1]))
+    def default_pattern(course):
+        if course.get("type") == "lab":
+            return [3]
+        hours = int(course.get("contactHours", 3))
+        if hours <= 0:
+            raise ValueError(f"Course {course['id']} needs positive contact hours")
+        return [2] * (hours // 2) + ([1] if hours % 2 else [])
+
+    course_data = {c["id"]: c for c in data.get("courses", [])}
 
     courses = []
     for c in data.get("courses", []):
         ctype = "lab" if c.get("type") == "lab" else "theory"
-        pattern = list(pattern_by_course.get(c["id"], [3] if ctype == "lab" else [2, 1]))
+        pattern = default_pattern(c)
         courses.append(Course(
             course_id=c["id"], code=c.get("code", c["id"]),
             title=c.get("title", c["id"]),
-            credit_hours=int(c.get("contactHours", sum(pattern))),
+            credit_hours=int(c.get("creditHours", c.get("contactHours", sum(pattern)))),
             course_type=ctype, block_pattern=pattern,
             required_room_type=c.get("requiredRoomType", "lab" if ctype == "lab" else "lecture"),
             required_room_ids=list(c.get("roomLock", []) or []),
             required_features=list(c.get("requiredFeatures", []) or []),
+            required_weekly_slots=int(c.get("contactHours", sum(pattern))),
             mode=c.get("mode", "physical"),
         ))
 
@@ -131,7 +137,9 @@ def convert(data: dict) -> Problem:
         offerings.append(Offering(
             offering_id=a.get("offeringId", a["id"]), course_id=a["courseId"],
             section_ids=list(a.get("sectionIds", [])), teacher_id=a["teacherId"],
-            block_pattern=list(a.get("blockPattern", [2, 1])), fixed_time=fixed,
+            block_pattern=list(a.get("blockPattern") or default_pattern(course_data[a["courseId"]])), fixed_time=fixed,
+            student_count=a.get("studentCount"),
+            required_room_ids=list(a.get("roomLock", []) or []),
         ))
         for extra in a.get("coTeacherIds", []) or []:
             diagnostics.append({"offering": a["id"], "unsupported": "co-teacher", "value": extra})
@@ -146,10 +154,14 @@ def convert(data: dict) -> Problem:
             teacher_map[o.teacher_id].qualified_courses.append(course.course_id)
 
     rules = dict(DEFAULT_RULES)
-    rules["hard_4day"] = bool(constraints.get("enforceFourDay", True))
+    # Four days is a departmental preference, including for older imports
+    # that stored enforceFourDay as a hard policy.
+    rules["hard_4day"] = False
     rules["max_days_per_section"] = int(constraints.get("maxDaysPerSection", 4))
     rules["gap_target_slots"] = int(constraints.get("gapTarget", 1))
     rules["last_slot_id"] = last_slot
+    rules["lunch_preference_slot"] = (int(constraints.get("lunchSlot", 4))
+                                     if constraints.get("protectLunch") else None)
 
     return Problem(
         problem_id=meta.get("name", "studio-dataset"),
