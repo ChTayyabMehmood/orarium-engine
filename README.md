@@ -107,11 +107,14 @@ python -m orarium_engine.cli verify --problem bghs98.json --schedule bghs98_sche
 
 | Instance | Blocks | Initial hard | Final hard | Soft | Runtime | Verified |
 |---|---:|---:|---:|---:|---:|---|
-| AU-BG-98 (BGHS98) | 777 | 76 | 43 | 7 258 | 120 s | 41 section overlaps + 2 split-day violations |
+| AU-BG-98 (BGHS98) | 777 | 76 | 39 | 8 899 | 180 s | 39 section overlaps |
 
 The benchmark exposed a fairness-metric O(sections²) bottleneck; after caching
 per-section-day statistics, delta evaluation dropped from 5.6 ms to 0.8 ms on
-this instance (full evaluation: 23.8 ms), a **30× speedup** in candidate scoring.
+this instance (full evaluation: 23.8 ms), a **30× speedup**. Tabu now mixes
+single-block moves with pairwise swaps and bounded Kempe chains, and greedy
+restarts prioritise offerings that previously failed; together these reduced
+verified hard violations from 43 to 39 at the same instance.
 
 **Known adapter limitations:** events with multiple teachers/rooms are reduced to
 their first resource, split events are approximated with 2-hour blocks, and

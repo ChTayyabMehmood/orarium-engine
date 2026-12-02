@@ -342,5 +342,6 @@ DEFAULT_RULES: dict[str, Any] = {
         "s11_room_fit": 1,
         "s12_gap_excess": 150,      # penalise any gap longer than gap_target_slots
         "s13_fragmentation": 40,    # penalise each extra class-group on a section-day
+        "s14_room_stability": 8,    # extra rooms used by one offering across the week
     },
 }

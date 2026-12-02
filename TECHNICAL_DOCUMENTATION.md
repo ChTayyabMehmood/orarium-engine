@@ -113,6 +113,7 @@ The soft terms and their configured weights (`models.py:319`, `DEFAULT_RULES`) a
 | `s11_room_fit` | wasted room capacity `max(0, capacity − students)` | 1 |
 | `s12_gap_excess` | gaps longer than `gap_target_slots` (default 1) | 150 |
 | `s13_fragmentation` | extra class groups per section-day | 40 |
+| `s14_room_stability` | extra rooms used by one offering across the week | 8 |
 
 `s4_course_spread` penalises consecutive-day placements of split courses. `s10_student_pref` remains declared but unscored and is listed in the roadmap (Section 14).
 
@@ -213,7 +214,7 @@ Alternative configurations: `hard_4day`, `hard_teacher_weekly_cap`, `hard_teache
 
 A standalone converter maps the public ITC-style High School Timetabling XML format to canonical JSON: time IDs become `(day, slot)` pairs, `Class`/`Teacher`/`Room` resources become sections/teachers/rooms, events become offerings, `AvoidUnavailableTimesConstraint` becomes teacher/room `SlotWindow`s, fixed `<Time>` values become `Offering.fixed_time`, and splittable events become several 2-hour blocks. The adapter can read a local file or download a URL. It is intentionally outside `orarium_engine/` so the core remains JSON-only.
 
-Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 120 s, seed 42: initial hard 76, final hard 43, soft 7 258; the independent verifier reports 41 section overlaps and 2 split-day violations. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled.
+Results on `AustraliaBGHS98.xml` (387 events → 777 blocks, 273 sections, 436 teachers, 45 rooms), 180 s, seed 42: initial hard 76, final hard 39, soft 8 899; the independent verifier reports 39 section overlaps. The instance is a stress test rather than a solved benchmark: multi-teacher/multi-room events are reduced to their first resource and workload/spread preferences are not modelled. With full multi-resource modelling and stronger exact repair, zero violations should be reachable.
 
 ### 5.4 Four-day pattern layer (`patterns.py:68`)
 
@@ -363,7 +364,9 @@ is_tabu = move_sig in tabu_set
 
 This was corrected from an earlier implementation that tested the position being left, which failed to prevent `A → B → A` cycles. Aspiration still permits a tabu move that beats the global best.
 
-**Throughput.** Candidate moves are scored with `EngineContext.evaluate_move()`, which updates reference-counted occupancy state in O(1) and recomputes the objective from that state instead of rescanning every placement. One full evaluation is still performed after each accepted move to refresh hot sets and reports.
+**Move operators.** The neighbourhood mixes three move types: single-block relocation (55%), pairwise swap of two mutually legal placements (25%), and a bounded **Kempe chain** (20%) that moves a clashing block, the blocks it displaces at the destination, and the blocks displaced by those in one atomic multi-block move. All are scored through `EngineContext.evaluate_moves()`, which updates reference-counted state and restores it afterwards; one full evaluation is performed after each accepted move to refresh hot sets.
+
+**Throughput.** Cached per-section-day gap/fragmentation/consecutive statistics make a delta score O(1) state updates plus O(sections) fairness aggregation. `construct()` also uses a squeaky-wheel restart: offerings that failed an earlier restart gain priority on the next one.
 
 ### 9.2 Large Neighbourhood Search — soft optimisation
 
@@ -409,7 +412,7 @@ while iterations < cap and time < deadline:
 return best
 ```
 
-**Time budget.** `solve()` now partitions each attempt explicitly: Tabu 30%, an extra repair slice of up to 25% of the remainder when hard conflicts remain, then LNS 60% of what is left and SA the remaining 40% (only when hard = 0). SA has its own `sa_iterations` cap and an initial temperature scaled to the soft penalty (`max(sa_initial_temp, 0.1 × soft)`), so it no longer exits on iteration zero or accepts nothing when soft scores are large.
+**Time budget.** `solve()` partitions each attempt explicitly: Tabu 35%, an extra repair slice of 10% when hard conflicts remain, LNS 45%, and SA 20% (only when hard = 0). SA has its own `sa_iterations` cap and an initial temperature scaled to the soft penalty (`max(sa_initial_temp, 0.1 × soft)`).
 
 ### 9.4 Orchestration (`solve`, `search.py:315`)
 
@@ -419,7 +422,7 @@ For `variant ∈ [0, pattern_variants)` and `restart ∈ [0, restarts)`:
 2. A fresh `EngineContext` rebuilds domains; `precheck()` skips attempts with empty domains.
 3. `construct()` produces a starting schedule.
 4. The attempt deadline is `t₀ + T · attempt_no / total_attempts`.
-5. Tabu receives 35% of the remaining time. If hard violations remain, a second Tabu pass receives 30% of the new remainder.
+5. Tabu receives 35% of the attempt budget. If hard violations remain, a second Tabu pass receives another 10%.
 6. LNS receives the rest.
 7. SA runs only if enabled (currently without available time — Section 9.3).
 8. The best attempt by evaluator score is retained, together with its pattern mask; the winning patterns are restored onto `problem` before returning.

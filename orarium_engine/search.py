@@ -100,6 +100,124 @@ def _random_candidate(ctx: EngineContext, placements: dict, key: tuple[str, int]
 # --- PHASE 11 · def tabu_search: engine stage marker ---
 
 
+def _swap_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
+                    keys: list[tuple[str, int]], rng: random.Random
+                    ) -> list[tuple[tuple[str, int], Placement, Placement]] | None:
+    """Swap two blocks whose placements are legal in each other's domains."""
+    p = current[key]
+    sig_p = (p.day, p.start_slot, p.room_id)
+    options_list: list[tuple[str, int]] = []
+    for other in rng.sample(keys, min(40, len(keys))):
+        if other == key:
+            continue
+        q = current[other]
+        sig_q = (q.day, q.start_slot, q.room_id)
+        if sig_q == sig_p:
+            continue
+        if sig_p not in ctx.domain_signatures[other]:
+            continue
+        if sig_q not in ctx.domain_signatures[key]:
+            continue
+        if _other_day(ctx, current, key) == q.day:
+            continue
+        if _other_day(ctx, current, other) == p.day:
+            continue
+        options_list.append(other)
+    if not options_list:
+        return None
+    other = rng.choice(options_list)
+    q = current[other]
+    new_p = Placement(p.offering_id, p.block_index, q.day, q.start_slot,
+                      list(range(q.start_slot, q.start_slot + p.duration)),
+                      q.room_id, p.duration)
+    new_q = Placement(q.offering_id, q.block_index, p.day, p.start_slot,
+                      list(range(p.start_slot, p.start_slot + q.duration)),
+                      p.room_id, q.duration)
+    return [(key, p, new_p), (other, q, new_q)]
+
+
+def _conflicting_keys(ctx: EngineContext, current: dict, anchor_key: tuple[str, int],
+                      anchor: Placement, day: str, slots: list[int],
+                      limit: int = 6) -> list[tuple[str, int]]:
+    """Blocks at ``day`` that share a teacher, room or section with ``anchor``."""
+    block = ctx.block_map[anchor_key]
+    wanted = set(slots)
+    hits: list[tuple[str, int]] = []
+    for key, place in current.items():
+        if key == anchor_key or place.day != day or not wanted & set(place.slots):
+            continue
+        other = ctx.block_map[key]
+        if (other.teacher_id == block.teacher_id
+                or (place.room_id is not None and place.room_id == anchor.room_id)
+                or set(other.section_ids) & set(block.section_ids)):
+            hits.append(key)
+            if len(hits) >= limit:
+                break
+    return hits
+
+
+def _kempe_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
+                     rng: random.Random) -> list[tuple[tuple[str, int], Placement, Placement]] | None:
+    """Move a clashing block and the chain of blocks that then become clashing."""
+    p = current[key]
+    block = ctx.block_map[key]
+    current_sig = (p.day, p.start_slot, p.room_id)
+    targets: list[Placement] = []
+    for other_key, q in current.items():
+        if other_key == key:
+            continue
+        other = ctx.block_map[other_key]
+        if not (other.teacher_id == block.teacher_id
+                or (q.room_id is not None and q.room_id == p.room_id)
+                or set(other.section_ids) & set(block.section_ids)):
+            continue
+        sig = (q.day, q.start_slot, q.room_id)
+        if sig == current_sig or sig not in ctx.domain_signatures[key]:
+            continue
+        targets.append(next(x for x in ctx.domains[key]
+                            if (x.day, x.start_slot, x.room_id) == sig))
+    if not targets:
+        return None
+    cand = rng.choice(targets)
+    changes = [(key, p, cand)]
+    used = {key}
+    first_wave: list[tuple[str, int]] = []
+
+    # A conflicting block at the destination moves back to the origin time.
+    for other in _conflicting_keys(ctx, current, key, cand, cand.day, cand.slots):
+        if other in used:
+            continue
+        q = current[other]
+        alt = next((x for x in ctx.domains[other]
+                    if x.day == p.day and x.start_slot == p.start_slot
+                    and _other_day(ctx, current, other) != p.day), None)
+        if alt is None:
+            continue
+        changes.append((other, q, alt))
+        used.add(other)
+        first_wave.append(other)
+        if len(changes) >= 6:
+            return changes
+
+    # Blocks that now conflict at the origin time move to the destination.
+    for anchor_key in first_wave:
+        anchor = current[anchor_key]
+        for other in _conflicting_keys(ctx, current, anchor_key, anchor, p.day, p.slots):
+            if other in used:
+                continue
+            q = current[other]
+            alt = next((x for x in ctx.domains[other]
+                        if x.day == cand.day and x.start_slot == cand.start_slot
+                        and _other_day(ctx, current, other) != cand.day), None)
+            if alt is None:
+                continue
+            changes.append((other, q, alt))
+            used.add(other)
+            if len(changes) >= 8:
+                return changes
+    return changes if len(changes) > 1 else None
+
+
 def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
                 options: SolveOptions, deadline: float | None = None) -> tuple[dict, EvalResult, dict]:
     rng = random.Random(options.seed)
@@ -112,57 +230,61 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     tabu_set: set[tuple] = set()
     keys = list(current.keys())
     iterations = 0
+    swaps = 0
+    kempe = 0
 
     while iterations < options.tabu_iterations:
         if deadline is not None and time.perf_counter() >= deadline:
             break
         iterations += 1
-        best_move = None
+        best_changes = None
         best_move_eval = None
-        best_reverse = None
+        best_reverses: list[tuple] = []
 
         hot = list(current_eval.clashing_keys | current_eval.soft_hot)
         for _ in range(options.neighborhood):
             key = rng.choice(hot) if hot and rng.random() < 0.8 else rng.choice(keys)
-            seen: set[tuple] = set()
-            tries = 5 if hot else 2
-            for _ in range(tries):
+            changes = None
+            roll = rng.random()
+            if roll < 0.20:
+                changes = _kempe_candidate(ctx, current, key, rng)
+            elif roll < 0.45:
+                changes = _swap_candidate(ctx, current, key, keys, rng)
+            if changes is None:
                 cand = _random_candidate(ctx, current, key, rng)
                 if cand is None:
-                    break
-                sig = (cand.day, cand.start_slot, cand.room_id)
-                if sig in seen:
                     continue
-                seen.add(sig)
-                old = current[key]
-                cand_eval = ctx.evaluate_move(current, state, key, old, cand)
+                changes = [(key, current[key], cand)]
 
-                # Tabu stores vacated positions; a move is forbidden when its
-                # destination is one of them (aspiration may still override).
-                move_sig = (key, cand.day, cand.start_slot, cand.room_id)
-                reverse = (key, old.day, old.start_slot, old.room_id)
-                is_tabu = move_sig in tabu_set
-                if is_tabu and cand_eval.total >= best_eval.total:
-                    continue
-                if best_move_eval is None or cand_eval.total < best_move_eval.total:
-                    best_move = (key, cand)
-                    best_move_eval = cand_eval
-                    best_reverse = reverse
+            cand_eval = ctx.evaluate_moves(current, state, changes)
+            move_sigs = [(k, new.day, new.start_slot, new.room_id) for k, _, new in changes]
+            reverses = [(k, old.day, old.start_slot, old.room_id) for k, old, _ in changes]
+            # Tabu stores vacated positions; aspiration may override.
+            if any(sig in tabu_set for sig in move_sigs) and cand_eval.total >= best_eval.total:
+                continue
+            if best_move_eval is None or cand_eval.total < best_move_eval.total:
+                best_changes = changes
+                best_move_eval = cand_eval
+                best_reverses = reverses
 
-        if best_move is None or best_move_eval is None:
+        if best_changes is None or best_move_eval is None:
             continue
-        key, cand = best_move
-        old = current[key]
-        current[key] = cand
+        for key, _, new in best_changes:
+            current[key] = new
         current_eval = ctx.evaluate(current)       # one full refresh per accepted move
-        ctx._state_update(state, key, old, -1)
-        ctx._state_update(state, key, cand, +1)
+        for key, old, new in best_changes:
+            ctx._state_update(state, key, old, -1)
+            ctx._state_update(state, key, new, +1)
+        if len(best_changes) > 2:
+            kempe += 1
+        elif len(best_changes) > 1:
+            swaps += 1
 
-        if best_reverse is not None:
+        for reverse in best_reverses:
             if len(tabu_queue) == options.tabu_tenure:
                 tabu_set.discard(tabu_queue.popleft())
-            tabu_queue.append(best_reverse)
-            tabu_set.add(best_reverse)
+            tabu_queue.append(reverse)
+            tabu_set.add(reverse)
 
         if current_eval.total < best_eval.total:
             best = _copy_placements(current)
@@ -170,7 +292,9 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             if options.verbose:
                 print(f"    tabu {iterations}: cost={best_eval.total} hard={best_eval.hard} soft={best_eval.soft}")
 
-    return best, best_eval, {"iterations": iterations, "algorithm": "tabu"}
+    return best, best_eval, {
+        "iterations": iterations, "algorithm": "tabu", "swaps": swaps, "kempe_chains": kempe,
+    }
 
 
 # --- PHASE 11 · def simulated_annealing: engine stage marker ---
@@ -382,28 +506,26 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 attempt_deadline = min(deadline, attempt_start + 3.0)
             budget = max(0.0, attempt_deadline - attempt_start)
 
-            # Explicit phase budget. Tabu repairs hard conflicts, LNS improves
-            # soft quality, and SA gets a real slice instead of an expired one.
-            tabu_deadline = min(attempt_deadline, attempt_start + 0.30 * budget)
+            # Explicit 35% Tabu / 45% LNS / 20% SA budget. A small extra Tabu
+            # repair slice is taken from the LNS share when hard conflicts remain.
+            tabu_deadline = min(attempt_deadline, attempt_start + 0.35 * budget)
             tabu_placements, tabu_eval, tabu_stats = tabu_search(ctx, initial, options, tabu_deadline)
-            # Feasibility first: if hard conflicts remain, spend another slice
-            # on Tabu before any soft optimisation.
             if tabu_eval.hard > 0:
                 fix_now = time.perf_counter()
                 fix_deadline = min(
                     attempt_deadline,
-                    fix_now + 0.25 * max(0.0, attempt_deadline - fix_now),
+                    fix_now + 0.10 * budget,
                 )
                 tabu_placements, tabu_eval, fix_stats = tabu_search(
                     ctx, tabu_placements, options, fix_deadline
                 )
                 tabu_stats["hard_fix_iterations"] = fix_stats["iterations"]
 
-            remaining = max(0.0, attempt_deadline - time.perf_counter())
             use_sa = options.use_sa and tabu_eval.hard == 0
-            lns_deadline = (
-                time.perf_counter() + 0.60 * remaining if use_sa else attempt_deadline
-            )
+            if use_sa:
+                lns_deadline = min(attempt_deadline, time.perf_counter() + 0.45 * budget)
+            else:
+                lns_deadline = attempt_deadline
             lns_placements, lns_eval, lns_stats = lns(ctx, tabu_placements, options, lns_deadline)
             chosen_placements, chosen_eval = lns_placements, lns_eval
             sa_eval = None

@@ -160,8 +160,12 @@ class EngineContext:
                 self.offering_blocks[o.offering_id].append(block)
 
         self.domains: dict[tuple[str, int], list[Placement]] = {}
+        self.domain_signatures: dict[tuple[str, int], set[tuple]] = {}
         for block in self.blocks:
             self.domains[block.key] = self._build_domain(block)
+            self.domain_signatures[block.key] = {
+                (p.day, p.start_slot, p.room_id) for p in self.domains[block.key]
+            }
 
     # ------------------------------------------------------------------
     # Hard eligibility
@@ -254,7 +258,10 @@ class EngineContext:
     # Construction
     # ------------------------------------------------------------------
     # --- PHASE 10 · def _offering_order: engine stage marker ---
-    def _offering_order(self, rng: random.Random) -> list[Offering]:
+    def _offering_order(self, rng: random.Random,
+                        fail_count: dict[str, int] | None = None) -> list[Offering]:
+        fail_count = fail_count or {}
+
         # --- PHASE 10 · def difficulty: engine stage marker ---
         def difficulty(o: Offering) -> tuple:
             blocks = self.offering_blocks.get(o.offering_id, [])
@@ -271,6 +278,7 @@ class EngineContext:
                 0 if locked else 1,
                 min_domain,
                 -sum(b.duration for b in blocks),
+                -fail_count.get(o.offering_id, 0),
                 o.offering_id,
             )
 
@@ -433,14 +441,18 @@ class EngineContext:
     # --- PHASE 10 · def construct: engine stage marker ---
 
     def construct(self, seed: int = 42, max_restarts: int = 30) -> dict[tuple[str, int], Placement] | None:
+        fail_count: dict[str, int] = {}
         for attempt in range(max_restarts):
             rng = random.Random(seed + attempt * 101)
             occ = self._new_occ()
             placements: dict[tuple[str, int], Placement] = {}
             ok = True
-            for offering in self._offering_order(rng):
+            # "Squeaky wheel": offerings that failed an earlier restart are
+            # placed first on the next attempt.
+            for offering in self._offering_order(rng, fail_count):
                 placed = self._place_offering(offering, occ, rng)
                 if placed is None:
+                    fail_count[offering.offering_id] = fail_count.get(offering.offering_id, 0) + 1
                     ok = False
                     break
                 for block, place in zip(
@@ -740,11 +752,14 @@ class EngineContext:
                     s4 += 1
 
         s11 = 0
+        offering_rooms: dict[str, set[str]] = defaultdict(set)
         for key, place in placements.items():
             if place.room_id is not None:
                 block = self.block_map[key]
                 room = self.rooms[place.room_id]
                 s11 += max(0, room.capacity - block.student_count)
+                offering_rooms[block.offering_id].add(place.room_id)
+        s14 = sum(max(0, len(rooms) - 1) for rooms in offering_rooms.values())
 
         components = {
             "s1_gap": s1 * w.get("s1_gap", 15),
@@ -759,6 +774,7 @@ class EngineContext:
             "s11_room_fit": s11 * w.get("s11_room_fit", 2),
             "s12_gap_excess": gap_excess * w.get("s12_gap_excess", 120),
             "s13_fragmentation": fragmentation * w.get("s13_fragmentation", 60),
+            "s14_room_stability": s14 * w.get("s14_room_stability", 8),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
@@ -829,6 +845,9 @@ class EngineContext:
             "total_s2_sec": 0,
             "total_s2_teacher": 0,
             "total_s5": 0,
+            "offering_room_count": Counter(),
+            "offering_rooms": defaultdict(set),
+            "total_s14": 0,
             "hard_overlap": 0,
             "s3": 0,
             "s7": 0,
@@ -947,6 +966,23 @@ class EngineContext:
                          (tid, day), slots, sign)
         self._update_td_stats(st, tid, day)
         st["teacher_hours"][tid] += sign * len(slots)
+
+        if rid is not None:
+            oid = block.offering_id
+            room_key = (oid, rid)
+            room_count = st["offering_room_count"][room_key]
+            before_rooms = len(st["offering_rooms"].get(oid, ()))
+            if sign > 0:
+                st["offering_room_count"][room_key] = room_count + 1
+                if room_count == 0:
+                    st["offering_rooms"][oid].add(rid)
+            elif room_count <= 1:
+                st["offering_room_count"].pop(room_key, None)
+                st["offering_rooms"][oid].discard(rid)
+            else:
+                st["offering_room_count"][room_key] = room_count - 1
+            st["total_s14"] += (max(0, len(st["offering_rooms"].get(oid, ())) - 1)
+                                - max(0, before_rooms - 1))
 
         offering_day = (block.offering_id, day)
         count = st["offering_day_count"][offering_day]
@@ -1134,25 +1170,34 @@ class EngineContext:
             "s11_room_fit": s11 * w.get("s11_room_fit", 2),
             "s12_gap_excess": gap_excess * w.get("s12_gap_excess", 120),
             "s13_fragmentation": fragmentation * w.get("s13_fragmentation", 60),
+            "s14_room_stability": st["total_s14"] * w.get("s14_room_stability", 8),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
         return EvalResult(total=total, hard=hard, soft=soft, components=components)
 
+    # --- PHASE 10 · def evaluate_moves: engine stage marker ---
+    def evaluate_moves(self, placements: dict[tuple[str, int], Placement], state: dict,
+                       changes: list[tuple[tuple[str, int], Placement, Placement]]) -> EvalResult:
+        """Score several simultaneous block moves without copying the schedule.
+
+        Each change is ``(key, old_placement, new_placement)``. The state is
+        restored exactly, so many candidate moves can share one baseline.
+        """
+        for key, old, new in changes:
+            self._state_update(state, key, old, -1)
+            self._state_update(state, key, new, +1)
+        result = self._score_state(state, len(placements))
+        for key, old, new in reversed(changes):
+            self._state_update(state, key, new, -1)
+            self._state_update(state, key, old, +1)
+        return result
+
     # --- PHASE 10 · def evaluate_move: engine stage marker ---
     def evaluate_move(self, placements: dict[tuple[str, int], Placement], state: dict,
                       key: tuple[str, int], old: Placement, new: Placement) -> EvalResult:
-        """Score a one-block move in O(1) state updates + O(section-days) scoring.
-
-        The state is left exactly as it was, so many candidates can be tried
-        against the same baseline without copying the schedule.
-        """
-        self._state_update(state, key, old, -1)
-        self._state_update(state, key, new, +1)
-        result = self._score_state(state, len(placements))
-        self._state_update(state, key, new, -1)
-        self._state_update(state, key, old, +1)
-        return result
+        """Score a one-block move."""
+        return self.evaluate_moves(placements, state, [(key, old, new)])
 
     # ------------------------------------------------------------------
     # --- PHASE 10 · def precheck: engine stage marker ---
