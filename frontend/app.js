@@ -1358,6 +1358,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
         </div>
         <div class="field"><label>Sections <span class="req">*</span></label><div class="check-list-grid">${sortedSections.map((s) => `<label class="check-card"><input type="checkbox" name="sections" value="${attr(s.id)}" ${a.sectionIds.includes(s.id) ? 'checked' : ''} /><span class="check-card-copy"><b>${esc(s.label)}</b><small>${esc(s.program)} · ${num(s.strength)} students</small></span></label>`).join('')}</div><small>Select multiple sections for a shared class. The same course can be assigned again to a different teacher for other sections.</small></div>
         <div class="field"><label for="aStudentCount">Expected attendance</label><input id="aStudentCount" name="studentCount" type="number" min="1" step="1" value="${attr(a.studentCount ?? '')}" placeholder="Sum of selected section sizes" /><small>Optional. For a shared elective, enter the actual total enrollment. Leave blank when all selected sections attend.</small></div>
+        <div class="field"><label for="aRooms">Eligible rooms for this assignment</label><select id="aRooms" name="roomLock" multiple size="5">${ds().rooms.map((r) => `<option value="${attr(r.id)}" ${(a.roomLock || []).includes(r.id) ? 'selected' : ''}>${esc(r.name)} · ${esc(r.type)} · ${num(r.capacity)} seats</option>`).join('')}</select><small>Leave empty to allow all rooms compatible with the course. Selected rooms must also satisfy the course restrictions.</small></div>
         <div class="field"><label for="aNotes">Notes</label><textarea id="aNotes" name="notes" placeholder="Optional note for the department…">${esc(a.notes || '')}</textarea></div>
         <div id="assignmentValidation"></div>
         <div class="form-error" id="formError"></div>
@@ -1371,6 +1372,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
       const teacherSelect = panel.querySelector('#aTeacher');
       const notes = panel.querySelector('#aNotes');
       const attendance = panel.querySelector('#aStudentCount');
+      const rooms = panel.querySelector('#aRooms');
       const validate = () => {
         const courseId = courseSelect.value;
         const teacherId = teacherSelect.value;
@@ -1383,7 +1385,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
         if (duplicate) issues.push({ level: 'error', text: `This course is already assigned to ${duplicate.sectionIds.filter((sid) => sectionIds.includes(sid)).map((sid) => ds().sections.find((s) => s.id === sid)?.label || sid).join(', ')}.` });
         if (course && sectionIds.length) {
           const expected = attendance.value ? Number(attendance.value) : null;
-          const candidates = roomCandidatesFor(ds(), course, sectionIds, expected);
+          const candidates = roomCandidatesFor(ds(), course, sectionIds, expected, [...rooms.selectedOptions].map((o) => o.value));
           if (!candidates.length) issues.push({ level: 'error', text: `No eligible ${course.requiredRoomType} room can accommodate this attendance and the required features.` });
         }
         if (course && teacher) {
@@ -1400,6 +1402,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
       courseSelect.addEventListener('change', validate);
       teacherSelect.addEventListener('change', validate);
       attendance.addEventListener('input', validate);
+      rooms.addEventListener('change', validate);
       panel.querySelectorAll('input[name="sections"]').forEach((x) => x.addEventListener('change', validate));
       validate();
     },
@@ -1408,16 +1411,17 @@ function openAssignmentDrawer(id, copyFrom = null) {
       const teacherId = String(data.get('teacherId') || '');
       const sectionIds = data.getAll('sections').map(String);
       const studentCount = data.get('studentCount') ? Number(data.get('studentCount')) : null;
+      const roomLock = data.getAll('roomLock').map(String);
       if (!courseId || !teacherId || !sectionIds.length) { showFormError('Choose a course, a teacher and at least one section.'); return; }
       const duplicate = ds().assignments.find((x) => x.id !== (editing ? a.id : '__new__') && x.courseId === courseId && x.sectionIds.some((sid) => sectionIds.includes(sid)));
       if (duplicate) { showFormError('This course is already assigned to one of the selected sections.'); return; }
       const course = ds().courses.find((c) => c.id === courseId);
       if (studentCount !== null && (!Number.isInteger(studentCount) || studentCount < 1)) { showFormError('Expected attendance must be a positive whole number.'); return; }
-      if (!roomCandidatesFor(ds(), course, sectionIds, studentCount).length) { showFormError('No eligible room can seat this class with the required room features.'); return; }
+      if (!roomCandidatesFor(ds(), course, sectionIds, studentCount, roomLock).length) { showFormError('No eligible room can seat this class with the required room features.'); return; }
       const assignment = {
         ...(existing || {}),
         id: editing ? existing.id : `A-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-        courseId, teacherId, sectionIds: [...new Set(sectionIds)], studentCount,
+        courseId, teacherId, sectionIds: [...new Set(sectionIds)], studentCount, roomLock,
         kind: course?.type || 'lecture', blockPattern: [], shared: sectionIds.length > 1,
         notes: String(data.get('notes') || '').trim(),
       };

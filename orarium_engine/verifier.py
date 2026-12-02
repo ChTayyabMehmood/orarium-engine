@@ -107,6 +107,9 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
                 if block.required_room_ids and room.room_id not in block.required_room_ids:
                     violations.append({"type": "ROOM_LOCK", "offering": block.offering_id,
                                        "room": room.room_id, "allowed": list(block.required_room_ids)})
+                if block.offering_room_ids and room.room_id not in block.offering_room_ids:
+                    violations.append({"type": "OFFERING_ROOM_LOCK", "offering": block.offering_id,
+                                       "room": room.room_id, "allowed": list(block.offering_room_ids)})
                 if room.room_id in block.excluded_room_ids:
                     violations.append({"type": "EXCLUDED_ROOM", "offering": block.offering_id,
                                        "room": room.room_id})

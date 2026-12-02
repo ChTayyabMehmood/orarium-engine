@@ -104,7 +104,13 @@ export function datasetSignature(ds = state.dataset) {
   if (!ds) return '';
   return simpleHash(JSON.stringify({
     teachers: ds.teachers, rooms: ds.rooms, courses: ds.courses,
-    sections: ds.sections, assignments: ds.assignments,
+    sections: ds.sections, assignments: ds.assignments.map((assignment) => {
+      // Empty allocation restrictions have the same meaning as older saved
+      // datasets that predate this field; keep their timetable signatures valid.
+      if (assignment.roomLock?.length) return assignment;
+      const { roomLock, ...legacyAssignment } = assignment;
+      return legacyAssignment;
+    }),
     constraints: ds.constraints, timeGrid: ds.timeGrid,
   }));
 }
@@ -368,6 +374,7 @@ export function normalizeAssignment(a = {}) {
     teacherId: str(pick(a, 'teacherId', 'teacher', 'teacher_id', 'teacherName')),
     sectionIds,
     studentCount: pick(a, 'studentCount', 'student_count') == null ? null : num(pick(a, 'studentCount', 'student_count')),
+    roomLock: arr(pick(a, 'roomLock', 'requiredRoomIds', 'required_room_ids')).map(String),
     coTeacherIds: arr(a.coTeacherIds || a.co_teacher_ids).map(String),
     mustPrecede: a.mustPrecede || a.must_precede || null,
     pinned: a.pinned || (a.fixed_time?.length === 2 ? { day: a.fixed_time[0], slot: a.fixed_time[1] } : null),
@@ -459,12 +466,13 @@ export function assignmentCountByCourse(ds = state.dataset) {
   return map;
 }
 
-export function roomCandidatesFor(ds, course, sectionIds, studentCount = null) {
+export function roomCandidatesFor(ds, course, sectionIds, studentCount = null, roomLock = []) {
   if (!course || course.mode === 'online' || course.requiredRoomType === 'none') return [null];
   const strength = studentCount ?? sectionIds.reduce((sum, sid) => sum + (ds.sections.find((s) => s.id === sid)?.strength || 0), 0);
   return ds.rooms.filter((r) => r.type === course.requiredRoomType
     && Number(r.capacity) >= strength
     && (!(course.roomLock || []).length || course.roomLock.includes(r.id))
+    && (!roomLock.length || roomLock.includes(r.id))
     && (course.requiredFeatures || []).every((f) => (r.features || []).includes(f)));
 }
 
@@ -504,6 +512,7 @@ export function validateDataset(ds = state.dataset) {
     if (!a.id || assignmentIds.has(a.id)) err('Duplicate or missing assignment ID', a.id);
     assignmentIds.add(a.id);
     if (a.studentCount != null && (!Number.isInteger(a.studentCount) || a.studentCount < 1)) err('Assignment attendance must be a positive whole number', a.id);
+    if ((a.roomLock || []).some((id) => !roomIds.has(id))) err('Assignment references a missing eligible room', a.id);
     if (a.coTeacherIds?.length) err('Co-teachers are not yet supported by the solver', a.id);
     if (a.mustPrecede) err('Course precedence is not yet supported by the solver', a.id);
     if (a.pinned && (!ds.timeGrid.days.includes(a.pinned.day) || !ds.timeGrid.slots.some((slot) => slotId(slot) === Number(a.pinned.slot)))) err('Assignment has an invalid pinned time', a.id);
@@ -519,7 +528,7 @@ export function validateDataset(ds = state.dataset) {
     const course = ds.courses.find((c) => c.id === a.courseId);
     if (course) {
       const need = a.studentCount ?? a.sectionIds.reduce((sum, sid) => sum + (ds.sections.find((s) => s.id === sid)?.strength || 0), 0);
-      const candidates = roomCandidatesFor(ds, course, a.sectionIds, a.studentCount);
+      const candidates = roomCandidatesFor(ds, course, a.sectionIds, a.studentCount, a.roomLock || []);
       if (!candidates.length) err('No eligible room can host this assignment', `${course.code} · strength ${need}`);
       if (course.requiredRoomType !== 'none' && course.mode !== 'online') {
         const maxCap = Math.max(0, ...ds.rooms.filter((r) => r.type === course.requiredRoomType).map((r) => Number(r.capacity) || 0));
@@ -818,6 +827,7 @@ export function compileEngineProblem(ds = state.dataset) {
       offering_id: a.id, course_id: a.courseId, section_ids: a.sectionIds, teacher_id: a.teacherId,
       block_pattern: patternFor(courseMap.get(a.courseId) || {}, a), elective_group: a.electiveGroup || '',
       student_count: a.studentCount ?? null,
+      required_room_ids: a.roomLock || [],
       fixed_time: a.pinned ? [a.pinned.day, Number(a.pinned.slot)] : [],
       shared_group: a.shared ? a.id : '', original_placements: [], out_of_scope: false,
     })),

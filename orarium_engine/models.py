@@ -167,6 +167,7 @@ class Offering:
     out_of_scope: bool = False
     fixed_time: list = field(default_factory=list)   # optional [day, start_slot] for the first block
     student_count: int | None = None  # explicit enrolment, especially for shared electives
+    required_room_ids: list[str] = field(default_factory=list)  # additional allocation-specific restriction
 
     # --- PHASE 06 · def to_dict: engine stage marker ---
 

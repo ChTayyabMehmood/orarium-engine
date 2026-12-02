@@ -189,15 +189,17 @@ function blockedSlots(dataset) {
   return set;
 }
 
-function roomCandidates(dataset, course, sectionIds, roomsById, sectionsById, studentCount = null) {
+function roomCandidates(dataset, course, sectionIds, roomsById, sectionsById, studentCount = null, assignmentId = null) {
   if (course.mode === 'online' || course.requiredRoomType === 'none') return [null];
   const strength = studentCount ?? sectionIds.reduce((sum, sid) => sum + (sectionsById.get(sid)?.strength || 0), 0);
   const locked = Array.isArray(course.roomLock) ? course.roomLock : [];
+  const offeringRooms = dataset.assignments.find((a) => a.id === assignmentId)?.roomLock || [];
   return dataset.rooms
     .filter((r) => {
       if (r.type !== course.requiredRoomType) return false;
       if (Number(r.capacity) < strength) return false;
       if (locked.length && !locked.includes(r.id)) return false;
+      if (offeringRooms.length && !offeringRooms.includes(r.id)) return false;
       const features = course.requiredFeatures || [];
       if (features.some((f) => !(r.features || []).includes(f))) return false;
       return true;
@@ -338,7 +340,7 @@ function placeSession(ctx, session, rng) {
   const course = ctx.coursesById.get(session.courseId);
   const teacher = teachersById.get(session.teacherId);
   if (!course || !teacher) return null;
-  const rooms = roomCandidates(dataset, course, session.sectionIds, roomsById, sectionsById, session.studentCount);
+  const rooms = roomCandidates(dataset, course, session.sectionIds, roomsById, sectionsById, session.studentCount, session.assignmentId);
   if (!rooms.length) return null;
   const starts = startSlotsFor(dataset, session);
   let best = null;
@@ -395,7 +397,7 @@ function availableDayCount(ctx, session) {
 
 function sessionDifficulty(ctx, session) {
   const course = ctx.coursesById.get(session.courseId);
-  const rooms = roomCandidates(ctx.dataset, course, session.sectionIds, ctx.roomsById, ctx.sectionsById, session.studentCount);
+  const rooms = roomCandidates(ctx.dataset, course, session.sectionIds, ctx.roomsById, ctx.sectionsById, session.studentCount, session.assignmentId);
   const availDays = availableDayCount(ctx, session);
   return [
     availDays,
@@ -619,6 +621,7 @@ export function validateSessions(dataset, sessions, options = {}) {
         const strength = offering?.studentCount ?? s.sectionIds.reduce((sum, sid) => sum + (sections.get(sid)?.strength || 0), 0);
         if (Number(room.capacity) < strength) violations.push({ type: 'ROOM_CAPACITY', session: s.id, room: room.id });
         if ((course.roomLock || []).length && !course.roomLock.includes(room.id)) violations.push({ type: 'ROOM_LOCK', session: s.id, room: room.id });
+        if ((offering?.roomLock || []).length && !offering.roomLock.includes(room.id)) violations.push({ type: 'OFFERING_ROOM_LOCK', session: s.id, room: room.id });
         if ((course.requiredFeatures || []).some((f) => !(room.features || []).includes(f))) violations.push({ type: 'ROOM_FEATURE', session: s.id, room: room.id });
       }
     }

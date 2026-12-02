@@ -62,6 +62,8 @@ def validate_problem(problem: Problem) -> list[str]:
         errors.append("problem must contain at least one schedulable teaching block")
     for offering in problem.offerings:
         label = f"offering {offering.offering_id}"
+        if any(room_id not in {room.room_id for room in problem.rooms} for room_id in offering.required_room_ids):
+            errors.append(f"{label} references an unknown eligible room")
         if offering.course_id not in courses:
             errors.append(f"{label} references unknown course {offering.course_id}")
         if offering.teacher_id not in teachers:

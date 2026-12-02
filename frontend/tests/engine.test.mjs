@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { expandSessions, generateSchedule, repairSchedule, validateSessions, patternFor } from '../js/scheduler.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
-  normalizeScheduleResponse, validateDataset, DEFAULT_TIME_GRID,
+  normalizeScheduleResponse, validateDataset, datasetSignature, DEFAULT_TIME_GRID,
 } from '../js/store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -87,6 +87,29 @@ test('shared attendance is preserved for the engine and checked against room cap
   const target = copy.assignments.find((a) => a.id === shared.id);
   target.studentCount = 10000;
   assert.ok(validateDataset(copy).errors.some((e) => e.message.includes('No eligible room')));
+});
+
+test('allocation room restrictions survive normalization and constrain preview and engine', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments.find((a) => a.sectionIds.length === 1 && copy.courses.find((c) => c.id === a.courseId).type === 'lecture');
+  const allowed = copy.rooms.find((r) => r.type === 'lecture' && r.capacity >= copy.sections.find((s) => s.id === assignment.sectionIds[0]).strength);
+  const other = copy.rooms.find((r) => r.type === 'lecture' && r.id !== allowed.id);
+  assignment.roomLock = [allowed.id];
+  const normalized = normalizeDataset(copy);
+  assert.deepEqual(normalized.assignments.find((a) => a.id === assignment.id).roomLock, [allowed.id]);
+  assert.deepEqual(compileEngineProblem(normalized).offerings.find((o) => o.offering_id === assignment.id).required_room_ids, [allowed.id]);
+  const session = expandSessions(normalized).find((s) => s.assignmentId === assignment.id);
+  Object.assign(session, { day: 'Tue', startSlot: 0, slots: Array.from({ length: session.duration }, (_, i) => i), roomId: other.id });
+  assert.ok(validateSessions(normalized, [session], normalized.constraints).violations.some((v) => v.type === 'OFFERING_ROOM_LOCK'));
+});
+
+test('empty allocation room restrictions preserve older timetable signatures', () => {
+  const legacy = structuredClone(ds);
+  legacy.assignments.forEach((a) => delete a.roomLock);
+  const normalized = normalizeDataset(legacy);
+  assert.equal(datasetSignature(legacy), datasetSignature(normalized));
+  normalized.assignments[0].roomLock = [normalized.rooms[0].id];
+  assert.notEqual(datasetSignature(legacy), datasetSignature(normalized));
 });
 
 test('pinned sessions are preserved and unsupported constraints are reported', () => {

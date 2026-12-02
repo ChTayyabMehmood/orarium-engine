@@ -34,6 +34,7 @@ class Block:
     course_type: str
     required_room_type: str
     required_room_ids: tuple[str, ...]
+    offering_room_ids: tuple[str, ...]
     required_features: tuple[str, ...]
     excluded_room_ids: tuple[str, ...]
     mode: str
@@ -161,6 +162,7 @@ class EngineContext:
                     course_type=course.course_type,
                     required_room_type=course.required_room_type,
                     required_room_ids=tuple(course.required_room_ids),
+                    offering_room_ids=tuple(o.required_room_ids),
                     required_features=tuple(course.required_features),
                     excluded_room_ids=tuple(course.excluded_room_ids),
                     mode=course.mode,
@@ -208,6 +210,8 @@ class EngineContext:
             if room.capacity < block.student_count:
                 continue
             if block.required_room_ids and room.room_id not in block.required_room_ids:
+                continue
+            if block.offering_room_ids and room.room_id not in block.offering_room_ids:
                 continue
             if room.room_id in block.excluded_room_ids:
                 continue
