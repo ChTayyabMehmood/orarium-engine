@@ -79,6 +79,8 @@ def convert(data: dict) -> Problem:
             "avoid_days": list(soft.get("avoidDays", []) or []),
             "preferred_days": list(soft.get("preferDays", []) or []),
             "preferred_slots": list(soft.get("preferredSlots", []) or []),
+            "lab_unavailable_days": list(t.get("labUnavailableDays", []) or []),
+            "avoid_lab_days": list(soft.get("avoidLabDays", []) or []),
         }
         item = {
             "teacher_id": t["id"], "name": t.get("name", t["id"]),

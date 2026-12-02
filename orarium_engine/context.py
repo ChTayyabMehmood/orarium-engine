@@ -185,7 +185,11 @@ class EngineContext:
     # Hard eligibility
     # ------------------------------------------------------------------
     # --- PHASE 10 · def _teacher_ok: engine stage marker ---
-    def _teacher_ok(self, teacher_id: str, day: str, slots: list[int]) -> bool:
+    def _teacher_ok(self, teacher_id: str, day: str, slots: list[int], course_type: str = "") -> bool:
+        teacher = self.teachers.get(teacher_id)
+        if (course_type == "lab" and teacher and
+                day in (teacher.preferences.get("lab_unavailable_days") or [])):
+            return False
         busy = self.teacher_busy.get((teacher_id, day), set())
         if any(s in busy for s in slots):
             return False
@@ -257,7 +261,7 @@ class EngineContext:
                     continue
                 if block.course_type == "theory" and not slot8_allowed and self.last_slot_id in slots:
                     continue
-                if not self._teacher_ok(block.teacher_id, day, slots):
+                if not self._teacher_ok(block.teacher_id, day, slots, block.course_type):
                     continue
                 for room in rooms:
                     if room is not None and not self._room_ok(room, day, slots):
@@ -571,7 +575,7 @@ class EngineContext:
             if any((place.day, s) in course_unavailable for s in place.slots):
                 hard += 1
                 violations.append({"type": "COURSE_UNAVAILABLE", "offering": block.offering_id})
-            if not self._teacher_ok(block.teacher_id, place.day, place.slots):
+            if not self._teacher_ok(block.teacher_id, place.day, place.slots, block.course_type):
                 hard += 1
                 violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id})
             if place.room_id is not None:
@@ -743,6 +747,8 @@ class EngineContext:
                 s3 += 1
             preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
             if preferred_days and place.day not in preferred_days:
+                s3 += 1
+            if block.course_type == "lab" and place.day in (prefs.get("avoid_lab_days") or []):
                 s3 += 1
 
         s5 = sum(max(0, len(rooms) - 1) for rooms in section_day_rooms.values())
@@ -1098,6 +1104,8 @@ class EngineContext:
                 st["s3"] += sign
             preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
             if preferred_days and day not in preferred_days:
+                st["s3"] += sign
+            if block.course_type == "lab" and day in (prefs.get("avoid_lab_days") or []):
                 st["s3"] += sign
         if block.course_type == "theory" and self.last_slot_id in slots:
             st["s7"] += sign

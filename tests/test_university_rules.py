@@ -82,6 +82,24 @@ def test_empty_scheduled_offering_is_rejected():
     assert any("empty has no schedulable blocks" in error for error in validate_problem(problem))
 
 
+def test_lab_specific_availability_and_preference_are_enforced():
+    problem = make_problem()
+    course = problem.courses[0]
+    course.course_type = 'lab'
+    course.block_pattern = [3]
+    problem.offerings[0].block_pattern = [3]
+    problem.teachers[0].preferences = {'lab_unavailable_days': ['Mon'], 'avoid_lab_days': ['Tue']}
+    ctx = EngineContext(problem)
+    assert all(p.day != 'Mon' for p in ctx.domains[('O1', 0)])
+    bad = Placement('O1', 0, 'Mon', 0, [0, 1, 2], 'R1', 3)
+    assert 'TEACHER_UNAVAILABLE' in verify_summary(problem, Schedule(problem.problem_id, [bad]))['by_type']
+    tuesday = next(p for p in ctx.domains[('O1', 0)] if p.day == 'Tue')
+    wednesday = next(p for p in ctx.domains[('O1', 0)] if p.day == 'Wed')
+    assert ctx.evaluate({('O1', 0): tuesday}).components['s3_teacher_pref'] > ctx.evaluate({('O1', 0): wednesday}).components['s3_teacher_pref']
+    state = ctx.build_state({('O1', 0): tuesday})
+    assert ctx._score_state(state, 1).components['s3_teacher_pref'] == ctx.evaluate({('O1', 0): tuesday}).components['s3_teacher_pref']
+
+
 def test_teacher_specific_daily_cap():
     problem = make_problem()
     problem.offerings[0].block_pattern = [2]

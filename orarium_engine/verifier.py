@@ -87,7 +87,7 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
         if any((place.day, s) in course_unavailable for s in place.slots):
             violations.append({"type": "COURSE_UNAVAILABLE", "offering": block.offering_id,
                                "day": place.day, "slots": place.slots})
-        if not ctx._teacher_ok(block.teacher_id, place.day, place.slots):
+        if not ctx._teacher_ok(block.teacher_id, place.day, place.slots, block.course_type):
             violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id,
                                "teacher": block.teacher_id, "day": place.day})
         if place.room_id is not None:

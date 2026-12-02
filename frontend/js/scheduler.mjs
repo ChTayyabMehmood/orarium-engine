@@ -245,11 +245,12 @@ function sectionDayGapPenalty(state, sectionIds, day, slots, blocked, gapTarget 
   return { penalty, adjacency };
 }
 
-function softPenalty(teacher, day, startSlot, duration) {
+function softPenalty(teacher, day, startSlot, duration, kind) {
   let p = 0;
   const soft = teacher?.soft || {};
   if ((soft.avoidDays || []).includes(day)) p += 10;
   if ((soft.preferDays || []).includes(day)) p -= 4;
+  if (kind === 'lab' && (soft.avoidLabDays || []).includes(day)) p += 10;
   if (soft.avoidEarly && startSlot === 0) p += 4;
   if (soft.avoidLate && startSlot + duration - 1 === 8) p += 4;
   (soft.avoidSlots || []).forEach((w) => {
@@ -296,7 +297,7 @@ function candidateScore(ctx, session, candidate, rng) {
 
   // Room fit: prefer the smallest room that still fits the largest section.
   if (room) score += (room.capacity - (session.studentCount ?? session.sectionIds.reduce((sum, sid) => sum + (sectionsById.get(sid)?.strength || 0), 0))) * 0.12;
-  score += softPenalty(teacher, day, startSlot, session.duration);
+  score += softPenalty(teacher, day, startSlot, session.duration, session.kind);
   score += (rng() - 0.5) * 2.2;
   return score;
 }
@@ -307,6 +308,7 @@ function canPlace(ctx, session, candidate) {
   const slots = Array.from({ length: session.duration }, (_, i) => startSlot + i);
   if (session.blockIndex === 0 && session.pinned && (day !== session.pinned.day || startSlot !== Number(session.pinned.slot))) return false;
   const teacher = teachersById.get(session.teacherId);
+  if (session.kind === 'lab' && (teacher?.labUnavailableDays || []).includes(day)) return false;
   const maxDaily = Number(options.maxDailyHours) || 7;
   const maxTeacherDaily = Number(options.maxTeacherDailyHours) || 5;
   const validSlots = new Set(ctx.dataset.timeGrid.slots.map(slotNumber));
@@ -588,6 +590,7 @@ export function validateSessions(dataset, sessions, options = {}) {
       violations.push({ type: 'NON_CONTIGUOUS', session: s.id, day: s.day, slots: s.slots });
     }
     if (course.type === 'lab') {
+      if ((teachers.get(s.teacherId)?.labUnavailableDays || []).includes(s.day)) violations.push({ type: 'TEACHER_LAB_UNAVAILABLE', session: s.id, teacher: s.teacherId, day: s.day });
       if (s.duration !== 3 || s.slots.length !== 3) {
         violations.push({ type: 'LAB_DURATION', session: s.id, duration: s.duration });
       }

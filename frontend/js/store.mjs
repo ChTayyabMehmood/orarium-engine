@@ -294,12 +294,14 @@ export function normalizeTeacher(t = {}) {
     maxDailyHours: num(pick(t, 'maxDailyHours', 'max_daily_hours', 'dailyHours'), 5),
     availableWindows: arr(pick(t, 'availableWindows', 'available_windows')).map(normalizeWindow).filter(Boolean),
     hardUnavailable: arr(pick(t, 'hardUnavailable', 'unavailable', 'busy', 'hard_unavailable')).map(normalizeWindow).filter(Boolean),
+    ...(arr(t.labUnavailableDays || t.lab_unavailable_days).length ? { labUnavailableDays: arr(t.labUnavailableDays || t.lab_unavailable_days).map(String) } : {}),
     soft: {
       avoidDays: arr(softRaw.avoidDays || softRaw.avoid_days).map(String),
       preferDays: arr(softRaw.preferDays || softRaw.preferredDays || softRaw.prefer_days).map(String),
       avoidSlots: arr(softRaw.avoidSlots || softRaw.avoid_slots).map(normalizeWindow).filter(Boolean),
       avoidEarly: Boolean(softRaw.avoidEarly ?? softRaw.avoid_early),
       avoidLate: Boolean(softRaw.avoidLate ?? softRaw.avoid_late),
+      ...(arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).length ? { avoidLabDays: arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).map(String) } : {}),
     },
     qualifiedCourses: arr(t.qualifiedCourses || t.qualified_courses).map(String),
   };
@@ -554,6 +556,7 @@ export function validateDataset(ds = state.dataset) {
     for (const window of [...(t.availableWindows || []), ...(t.hardUnavailable || [])]) {
       if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher availability uses an unknown day or slot', t.name);
     }
+    if ([...(t.labUnavailableDays || []), ...(t.soft?.avoidLabDays || [])].some((day) => !ds.timeGrid.days.includes(day))) err('Teacher lab preference uses an unknown day', t.name);
   });
   ds.sections.forEach((s) => {
     const load = sectionLoads.get(s.id) || 0;
@@ -809,6 +812,8 @@ export function compileEngineProblem(ds = state.dataset) {
         avoid_slots: [...(t.soft?.avoidSlots || []), ...(t.soft?.avoidEarly ? [slotId(grid.slots[0])] : []), ...(t.soft?.avoidLate ? [slotId(grid.slots[grid.slots.length - 1])] : [])],
         avoid_early: Boolean(t.soft?.avoidEarly),
         avoid_late: Boolean(t.soft?.avoidLate),
+        lab_unavailable_days: t.labUnavailableDays || [],
+        avoid_lab_days: t.soft?.avoidLabDays || [],
       }, qualified_courses: t.qualifiedCourses || [],
     })),
     sections: ds.sections.map((s) => ({

@@ -136,6 +136,21 @@ test('imported teacher availability reaches both preview validation and Python p
   assert.deepEqual(compileEngineProblem(copy).teachers.find((t) => t.teacher_id === teacher.id).available_windows[0].slots, [0, 1]);
 });
 
+test('lab-only days reach the engine and preview validation without blocking theory', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments.find((a) => copy.courses.find((c) => c.id === a.courseId).type === 'lab');
+  const teacher = copy.teachers.find((t) => t.id === assignment.teacherId);
+  teacher.labUnavailableDays = ['Mon'];
+  teacher.soft.avoidLabDays = ['Tue'];
+  const normalized = normalizeDataset(copy);
+  const payload = compileEngineProblem(normalized).teachers.find((t) => t.teacher_id === teacher.id);
+  assert.deepEqual(payload.preferences.lab_unavailable_days, ['Mon']);
+  assert.deepEqual(payload.preferences.avoid_lab_days, ['Tue']);
+  const session = expandSessions(normalized).find((s) => s.assignmentId === assignment.id);
+  Object.assign(session, { day: 'Mon', startSlot: 0, slots: [0, 1, 2], roomId: normalized.rooms.find((r) => r.type === 'lab').id });
+  assert.ok(validateSessions(normalized, [session], normalized.constraints).violations.some((v) => v.type === 'TEACHER_LAB_UNAVAILABLE'));
+});
+
 test('same-day course sessions can be configured as a preference', () => {
   const offering = ds.assignments.find((a) => patternFor(ds.courses.find((c) => c.id === a.courseId), a).length > 1);
   const sessions = expandSessions(ds).filter((s) => s.assignmentId === offering.id).slice(0, 2);

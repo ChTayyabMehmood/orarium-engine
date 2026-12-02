@@ -1085,6 +1085,8 @@ function openTeacherDrawer(id) {
   const softSlots = new Set((t.soft?.avoidSlots || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
   const avoidDays = new Set(t.soft?.avoidDays || []);
   const preferDays = new Set(t.soft?.preferDays || []);
+  const labBlockedDays = new Set(t.labUnavailableDays || []);
+  const labAvoidDays = new Set(t.soft?.avoidLabDays || []);
   let avoidEarly = Boolean(t.soft?.avoidEarly);
   let avoidLate = Boolean(t.soft?.avoidLate);
 
@@ -1108,11 +1110,13 @@ function openTeacherDrawer(id) {
       <div class="form-section">
         <div class="form-section-head"><div><h3>Hard unavailability</h3><p>Blocked for scheduling — meetings, other campus duties, commute.${t.availableWindows?.length ? ' Imported availability windows are shown as blocked slots outside those windows.' : ''}</p></div><span class="chip is-warn" id="hardCount">${hard.size} slots</span></div>
         ${slotGridHTML(hard, 'hard', 'Unavailable')}
+        <div class="field"><label>Days unavailable for labs</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${labBlockedDays.has(d) ? 'is-on is-warn' : ''}" data-day-toggle="lab-block" data-day="${attr(d)}" aria-pressed="${labBlockedDays.has(d)}">${esc(d)}</button>`).join('')}</div><small>Theory remains available on these days unless blocked above.</small></div>
       </div>
       <div class="form-section">
         <div class="form-section-head"><div><h3>Soft preferences</h3><p>Preferences the solver tries to honour, not hard blocks.</p></div></div>
         <div class="field"><label>Preferred off-days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${avoidDays.has(d) ? 'is-on is-warn' : ''}" data-day-toggle="avoid" data-day="${attr(d)}" aria-pressed="${avoidDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
         <div class="field"><label>Preferred teaching days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${preferDays.has(d) ? 'is-on' : ''}" data-day-toggle="prefer" data-day="${attr(d)}" aria-pressed="${preferDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
+        <div class="field"><label>Prefer to avoid labs on</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${labAvoidDays.has(d) ? 'is-on' : ''}" data-day-toggle="lab-avoid" data-day="${attr(d)}" aria-pressed="${labAvoidDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
         <div class="toggle-row"><div class="toggle-copy"><b>Avoid early mornings</b><span>Penalise the first slot of the day.</span></div><button class="toggle ${avoidEarly ? 'is-on' : ''}" type="button" data-soft-toggle="early" aria-label="Avoid early mornings" aria-pressed="${avoidEarly}"></button></div>
         <div class="toggle-row"><div class="toggle-copy"><b>Avoid late afternoons</b><span>Penalise the final slot of the day.</span></div><button class="toggle ${avoidLate ? 'is-on' : ''}" type="button" data-soft-toggle="late" aria-label="Avoid late afternoons" aria-pressed="${avoidLate}"></button></div>
         <div class="field"><label>Slots to avoid</label>${slotGridHTML(softSlots, 'soft', 'Avoid')}</div>
@@ -1139,11 +1143,11 @@ function openTeacherDrawer(id) {
       wireSlot('hard', hard);
       wireSlot('soft', softSlots);
       panel.querySelectorAll('[data-day-toggle]').forEach((btn) => btn.addEventListener('click', () => {
-        const target = btn.dataset.dayToggle === 'avoid' ? avoidDays : preferDays;
+        const target = { avoid: avoidDays, prefer: preferDays, 'lab-block': labBlockedDays, 'lab-avoid': labAvoidDays }[btn.dataset.dayToggle];
         const day = btn.dataset.day;
         if (target.has(day)) target.delete(day); else target.add(day);
         btn.classList.toggle('is-on', target.has(day));
-        btn.classList.toggle('is-warn', btn.dataset.dayToggle === 'avoid' && target.has(day));
+        btn.classList.toggle('is-warn', ['avoid', 'lab-block'].includes(btn.dataset.dayToggle) && target.has(day));
         btn.setAttribute('aria-pressed', String(target.has(day)));
       }));
       panel.querySelectorAll('[data-soft-toggle]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1165,7 +1169,9 @@ function openTeacherDrawer(id) {
         maxDailyHours: Number(data.get('maxDailyHours')) || 5,
         availableWindows: [],
         hardUnavailable: collectWindows(hard),
-        soft: { avoidDays: [...avoidDays], preferDays: [...preferDays], avoidSlots: collectWindows(softSlots), avoidEarly, avoidLate },
+        ...(labBlockedDays.size ? { labUnavailableDays: [...labBlockedDays] } : { labUnavailableDays: undefined }),
+        soft: { avoidDays: [...avoidDays], preferDays: [...preferDays], avoidSlots: collectWindows(softSlots), avoidEarly, avoidLate,
+          ...(labAvoidDays.size ? { avoidLabDays: [...labAvoidDays] } : {}) },
         qualifiedCourses: teacher?.qualifiedCourses || [],
       });
       closeOverlay();
