@@ -22,7 +22,7 @@ The four-day week is a soft target. At this size, 9 to 12 of 22 sections used th
 
 Closing one room for one occupied period and allowing only the affected block to move was refused as proven infeasible: no free time or room existed without moving a protected session. The coordinator has to widen the scope in that case.
 
-### 26-section synthetic fixture (52 offerings, 105 blocks)
+### 26-section synthetic fixture, `tests/fixtures/studio-26-sections.json` (52 offerings, 105 blocks)
 
 As stored, the fixture is **proven infeasible**: one teacher has six 3-hour labs and a 5-hour daily cap, so at most five labs fit in a five-day week. With that teacher's daily cap set to 6 in memory:
 
@@ -30,7 +30,7 @@ As stored, the fixture is **proven infeasible**: one teacher has six 3-hour labs
 - Soft score 4386 to 4680; no student gaps; every section stayed within four days except one section in one seed.
 - After a new teacher absence, selective regeneration changed one block (proven minimal) in 0.7 s. With a five-block section scope it changed one block in 1.9 s. Nothing outside the scope moved.
 
-### `dataset/synthetic_timetable_dataset.clean.json` (18 sections, 97 offerings)
+### `tests/fixtures/synthetic-18-sections.json` (18 sections, 97 offerings)
 
 As stored, it is **proven infeasible**: section BSCS 3A needs 18 hours but its visiting faculty windows leave 15. The pre-ITC engine (commit `c9f6723^`) leaves four section clashes on the same data. On a copy with two visiting-faculty windows widened to the full day, both the pre-ITC and current engines reached zero hard violations on seeds 1, 2 and 42. No lost departmental behaviour was found in that comparison. The intentional difference is that the four-day week is now a preference rather than a hard rule.
 
@@ -41,15 +41,7 @@ As stored, it is **proven infeasible**: section BSCS 3A needs 18 hours but its v
 
 ## Policies that still need confirmation
 
-Approved default: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM (45 a week); four teaching days are a soft section preference. The seed and synthetic fixture list each period as 55 minutes of class (the last ends 5:25 PM).
-
-| Question | Current behaviour |
-|---|---|
-| Are teacher weekly and daily caps mandatory? | Studio-compiled problems treat both as hard. |
-| Approved lab windows, Friday prayer, CSP/event periods and any lunch rule | Entered by the operator; no break is assumed. |
-| Must a course's weekly sessions fall on different days, and may theory use other patterns? | Distinct days are enforced for split courses; patterns are editable per allocation. |
-| May theory use the last period? | Allowed, with a penalty. |
-| Section-specific events, co-teachers and course precedence | Not enforced. |
+Approved default: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; four teaching days are a soft section preference. Open questions are listed in [LIMITATIONS.md](LIMITATIONS.md#pending-from-the-department).
 
 ## Needed before real acceptance
 

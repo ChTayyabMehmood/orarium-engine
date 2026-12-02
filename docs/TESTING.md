@@ -1,0 +1,32 @@
+# Testing
+
+```bash
+pip install -e ".[test]" "ruff==0.17.6"
+ruff check orarium_engine tests examples run_frontend.py
+pytest -q                                # production and archived tests
+node frontend/tests/engine.test.mjs      # browser-side logic
+```
+
+Browser workflows also need `pip install playwright` and an installed Chrome or Chromium; without them they are skipped. Node-dependent Python tests are skipped without Node. A full run takes about two minutes. Solver tests are time-bounded, so a very slow machine can make them fail.
+
+| File | Covers |
+|---|---|
+| `tests/test_engine.py`, `test_university_rules.py` | Solving and departmental rules |
+| `tests/test_verifier_rules.py` | The verifier rejects deliberate rule breaches |
+| `tests/test_incremental.py`, `test_parity.py` | Incremental and full scoring agree |
+| `tests/test_regeneration.py`, `test_workflows.py` | Locks, regeneration, pre-flight, versions, spreadsheets, API |
+| `tests/test_studio_server.py`, `test_history.py` | HTTP service and version storage |
+| `tests/test_allocation_integrity.py`, `test_studio_dataset.py` | Allocations survive compilation, conversion and solving |
+| `tests/test_browser.py` | Generate, lock, regenerate, edit, repair, import, export, print, versions, restart recovery |
+| `frontend/tests/engine.test.mjs` | Normalisation, validation, preview scheduler, imports, exports |
+| `extra/tests/` | Archived research and adapters |
+
+Tests redirect the version database to a temporary folder (`tests/conftest.py`), so they do not touch real saved work.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs lint, all Python tests including the browser workflows, and the frontend checks on every push and pull request.
+
+## Not covered by tests
+
+Real department data; files opened in Microsoft Excel or LibreOffice; physical printing; browsers other than Chrome/Chromium.

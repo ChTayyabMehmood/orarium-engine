@@ -1,9 +1,11 @@
 # Orarium — Product Roadmap
 
+> Archived planning document. Current status is in `docs/LIMITATIONS.md` and `IMPLEMENTATION_CHECKLIST.md`.
+
 **Goal:** deliver one verified weekly timetable generator for one university department.  
 **Status:** engine and studio built; department dataset, capacity audit, deployment configuration, and pilot remain.  
-**Product definition:** [`PRODUCT.md`](PRODUCT.md)  
-**Progress (2026-12-03):** the capacity report, spreadsheet import of allocations and availability, priority presets, version comparison and repair preview below are implemented. Measured results and open policy questions are in [`ACCEPTANCE_NOTES.md`](ACCEPTANCE_NOTES.md).
+**Product definition:** [`PRODUCT.md`](../../docs/PRODUCT.md)  
+**Progress (2026-12-03):** the capacity report, spreadsheet import of allocations and availability, priority presets, version comparison and repair preview below are implemented. Measured results and open policy questions are in [`ACCEPTANCE.md`](../../docs/ACCEPTANCE.md).
 
 This roadmap replaces the earlier general-purpose plan. No new metaheuristic, GA, CP-SAT, multi-tenant API, or public benchmark campaign is planned.
 
