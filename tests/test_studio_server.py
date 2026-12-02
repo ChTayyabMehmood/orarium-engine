@@ -109,7 +109,8 @@ def test_rejects_nonlocal_host_and_malformed_json_shape(server):
 def test_actual_frontend_payload_round_trips_through_solver(server):
     root = Path(__file__).resolve().parents[1]
     script = """
-      import { normalizeDataset, compileSolveRequest } from './frontend/js/store.mjs';
+      import { normalizeDataset } from './frontend/js/model.mjs';
+      import { compileEngineProblem } from './frontend/js/engine.mjs';
       const data = normalizeDataset({
         meta: {name: 'Contract test'},
         timeGrid: {days: ['Mon','Tue','Wed'], slots: [0,1,2,3].map(i => ({id:i,start:'08:00',end:'09:00'})), labWindows: [[0,1,2]], blocked: []},
@@ -120,7 +121,7 @@ def test_actual_frontend_payload_round_trips_through_solver(server):
         assignments: [{id:'A',courseId:'C',teacherId:'T',sectionIds:['S']}],
         constraints: {maxDaysPerSection:3,minDaysPerSection:1,maxDailyHours:3,maxTeacherDailyHours:3,enforceFourDay:true}
       });
-      console.log(JSON.stringify(compileSolveRequest(data,{mode:'api',timeLimitSec:1,seed:0})));
+      console.log(JSON.stringify({schema:'orarium.solve.request.v1', problem:compileEngineProblem(data), options:{timeLimitSec:1,seed:0}}));
     """
     process = subprocess.run(["node", "--input-type=module", "-e", script], cwd=root,
                              text=True, capture_output=True, check=True, timeout=10)

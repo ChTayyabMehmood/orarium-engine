@@ -8,37 +8,32 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
 }[c]));
 
 export const attr = (v) => esc(v).replace(/`/g, '&#96;');
-export const num = (n) => (n == null || Number.isNaN(Number(n)) ? '—' : Number(n).toLocaleString());
 export const icon = (name, cls = '') => `<i class="ph ph-${name} ${cls}" aria-hidden="true"></i>`;
+export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
-export function initials(name) {
-  return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+/* One delegated listener on a view's own root. */
+export function on(root, event, selector, handler) {
+  root.addEventListener(event, (e) => {
+    const target = e.target.closest?.(selector);
+    if (target && root.contains(target)) handler(target, e);
+  });
 }
 
-const PALETTE = ['cobalt', 'teal', 'amber', 'rose', 'violet', 'moss'];
-export function colorFor(text) {
-  let h = 0;
-  for (let i = 0; i < String(text).length; i++) h = (h * 31 + String(text).charCodeAt(i)) >>> 0;
-  return PALETTE[h % PALETTE.length];
-}
+export const options = (list, selected, value = (x) => x.id, label = (x) => x.name) => list
+  .map((x) => `<option value="${attr(value(x))}" ${String(value(x)) === String(selected) ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
 
-export function relativeTime(iso) {
-  if (!iso) return 'never';
-  const diff = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(diff)) return 'unknown';
-  const mins = Math.round(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? '' : 's'} ago`;
+export function formError(message) {
+  const el = $('#overlayPanel #formError') || $('#formError');
+  if (!el) { toast(message, 'error'); return; }
+  el.textContent = message;
+  el.classList.add('is-visible');
+  el.scrollIntoView({ block: 'nearest' });
 }
 
 /* ------------------------------------------------------------------ */
 /* Toasts                                                              */
 /* ------------------------------------------------------------------ */
-export function toast(message, kind = 'success', detail = '') {
+export function toast(message, kind = 'success', detail = '', action = null) {
   const host = $('#toasts');
   if (!host) return;
   const el = document.createElement('div');
@@ -46,13 +41,23 @@ export function toast(message, kind = 'success', detail = '') {
   el.setAttribute('role', 'status');
   const glyph = kind === 'error' ? 'warning-circle' : kind === 'info' ? 'info' : 'check-circle';
   el.innerHTML = `<span class="toast-icon">${icon(glyph)}</span><div><strong>${esc(message)}</strong>${detail ? `<span>${esc(detail)}</span>` : ''}</div><button class="toast-close" aria-label="Dismiss">${icon('x')}</button>`;
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toast-action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => { el.remove(); action.run(); });
+    el.querySelector('.toast-close').before(button);
+  }
+  // Only the newest messages stay, so they never cover the page.
+  while (host.children.length > 2) host.firstElementChild.remove();
   host.appendChild(el);
   const close = () => {
     el.classList.add('is-leaving');
     setTimeout(() => el.remove(), 220);
   };
   el.querySelector('.toast-close').addEventListener('click', close);
-  setTimeout(close, kind === 'error' ? 7000 : 4200);
+  setTimeout(close, kind === 'error' || action ? 8000 : 4200);
 }
 
 /* ------------------------------------------------------------------ */
@@ -193,43 +198,15 @@ export function downloadFile(filename, content, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /* Common fragments                                                    */
 /* ------------------------------------------------------------------ */
-export function typeChip(type) {
-  const lab = type === 'lab';
-  return `<span class="type-chip ${lab ? 'is-lab' : 'is-lecture'}">${icon(lab ? 'flask' : 'chalkboard-teacher')} ${lab ? 'Lab' : 'Lecture'}</span>`;
-}
-
 export function emptyState({ icon: glyph = 'squares-four', title, body, action = '' }) {
   return `<div class="empty-state"><div class="empty-state-icon">${icon(glyph)}</div><h3>${esc(title)}</h3><p>${esc(body)}</p>${action}</div>`;
 }
 
-export function pageHeader({ kicker, title, body, actions = '', meta = '' }) {
-  return `<header class="page-head">
-    <div class="page-head-copy">
-      ${kicker ? `<p class="kicker">${esc(kicker)}</p>` : ''}
-      <h1>${esc(title)}</h1>
-      ${body ? `<p class="page-sub">${esc(body)}</p>` : ''}
-      ${meta ? `<div class="page-meta">${meta}</div>` : ''}
-    </div>
-    ${actions ? `<div class="page-actions">${actions}</div>` : ''}
-  </header>`;
+export function pageHeader({ title, body = '', actions = '' }) {
+  return `<header class="page-head"><div><h1>${esc(title)}</h1>${body ? `<p class="page-sub">${esc(body)}</p>` : ''}</div>${actions ? `<div class="page-actions">${actions}</div>` : ''}</header>`;
 }
+
+export const tabs = (items, active) => `<nav class="tabs" aria-label="Views">${items.map(([id, label, href, count]) => `<a class="tab ${id === active ? 'is-active' : ''}" href="${attr(href)}" ${id === active ? 'aria-current="page"' : ''}>${esc(label)}${count != null ? `<small>${count}</small>` : ''}</a>`).join('')}</nav>`;

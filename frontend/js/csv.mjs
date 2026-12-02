@@ -108,7 +108,8 @@ export function applyAvailabilityRows(dataset, rows) {
     const scope = (item.appliesTo || 'all').toLowerCase();
     const day = grid.days.find((d) => d.toLowerCase() === item.day.toLowerCase());
     if (!teacher) bad(`unknown teacher ${item.teacherId || '(blank)'}.`);
-    if (!['unavailable', 'avoid'].includes(kind)) bad('kind must be unavailable or avoid.');
+    if (!['unavailable', 'avoid', 'prefer'].includes(kind)) bad('kind must be unavailable, avoid or prefer.');
+    if (kind === 'prefer' && scope !== 'all') bad('prefer applies to all classes only.');
     if (!['all', 'lab', 'theory'].includes(scope)) bad('appliesTo must be all, lab or theory.');
     if (!day) bad(`unknown day ${item.day || '(blank)'}.`);
     const numbers = item.periods.toLowerCase() === 'all' ? slotIds.map((_, i) => i + 1) : list(item.periods).map(Number);
@@ -130,6 +131,7 @@ export function applyAvailabilityRows(dataset, rows) {
     const windows = [...days.values()];
     t.soft ||= {};
     if (scope === 'all' && kind === 'unavailable') t.hardUnavailable = windows;
+    else if (scope === 'all' && kind === 'prefer') t.soft.preferredSlots = windows;
     else if (scope === 'all') t.soft.avoidSlots = windows;
     else if (kind === 'unavailable') t.typeUnavailable = { ...(t.typeUnavailable || {}), [scope]: windows };
     else t.soft.typeAvoid = { ...(t.soft.typeAvoid || {}), [scope]: windows };

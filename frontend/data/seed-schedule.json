@@ -1,4425 +1,1592 @@
 {
-  "schema": "orarium.schedule.v1",
-  "generatedAt": "2026-11-28T14:22:52.568Z",
-  "source": "mock",
-  "solver": {
-    "mode": "mock",
-    "seed": 42,
-    "restarts": 10,
-    "elapsedMs": 144
+ "schema": "orarium.schedule.v1",
+ "generatedAt": "2026-12-03T00:00:00.000Z",
+ "sessions": [
+  {
+   "id": "AI101-BSAI-1A::0",
+   "offeringId": "AI101-BSAI-1A",
+   "assignmentId": "AI101-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": "R-102"
   },
-  "stats": {
-    "sessions": 245,
-    "unassigned": 0,
-    "contactHours": 470,
-    "labBlocks": 54,
-    "sections": 22,
-    "teachers": 78,
-    "rooms": 16,
-    "daysUsed": 88,
-    "activeDays": 22,
-    "gaps": 13,
-    "maxGap": 4,
-    "maxDailyLoad": 7,
-    "roomSwitches": 130,
-    "utilization": 34,
-    "totalSections": 22,
-    "totalTeachers": 78
+  {
+   "id": "AI101-BSAI-1A::1",
+   "offeringId": "AI101-BSAI-1A",
+   "assignmentId": "AI101-BSAI-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-103"
   },
-  "unassigned": [],
-  "violations": [],
-  "sessions": [
-    {
-      "id": "OFF-BSIT-S4A-BES103::0",
-      "assignmentId": "OFF-BSIT-S4A-BES103",
-      "courseId": "BES 103",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MR-ABDUL-QADIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CEL223::0",
-      "assignmentId": "OFF-BSCS-S3A-CEL223",
-      "courseId": "CEL 223",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MR-ZAHID-BASHIR",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSIT-S2A-CEN122::0",
-      "assignmentId": "OFF-BSIT-S2A-CEN122",
-      "courseId": "CEN 122",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-DR-AMIN-ULLAH",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC320::0",
-      "assignmentId": "OFF-BSCS-S5B-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSL113::0",
-      "assignmentId": "OFF-BSAI-S1A-CSL113",
-      "courseId": "CSL 113",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MR-UMAR-TARIQ",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSL411::0",
-      "assignmentId": "OFF-BSCS-S5A-CSL411",
-      "courseId": "CSL 411",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-NOOR-FATIMA",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSAI-S3A-ENG134::0",
-      "assignmentId": "OFF-BSAI-S3A-ENG134",
-      "courseId": "ENG 134",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-DR-AZEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S1A-GSL113::0",
-      "assignmentId": "OFF-BSIT-S1A-GSL113",
-      "courseId": "GSL 113",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-DR-HAFSA-FAIZ",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSIT-S7A-ITL327::0",
-      "assignmentId": "OFF-BSIT-S7A-ITL327",
-      "courseId": "ITL 327",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-RIDA-FATIMA",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S7B-MGT242::0",
-      "assignmentId": "OFF-BSCS-S7B-MGT242",
-      "courseId": "MGT 242",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-DR-RABIA-ABRAR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S2A-PAK103::0",
-      "assignmentId": "OFF-BSCS-S2A-PAK103",
-      "courseId": "PAK 103",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MR-ZAFAR-ALI-KHAN",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S4A-SEN220::0",
-      "assignmentId": "OFF-BSCS-S4A-SEN220",
-      "courseId": "SEN 220",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-SOHAIB-SALEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S1B-GSC221::1",
-      "assignmentId": "OFF-BSCS-S1B-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S1B-CSC113::1",
-      "assignmentId": "OFF-BSCS-S1B-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MR-HUSNAIN-IQBAL",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC315::0",
-      "assignmentId": "OFF-BSCS-S5B-CSC315",
-      "courseId": "CSC 315",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-M-SAUOOD",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S7A-CSC470::0",
-      "assignmentId": "OFF-BSCS-S7A-CSC470",
-      "courseId": "CSC 470",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-MS-NADIA-SHAKIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S2A-ENG101::0",
-      "assignmentId": "OFF-BSIT-S2A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-DR-AZEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S4A-ENG123::0",
-      "assignmentId": "OFF-BSCS-S4A-ENG123",
-      "courseId": "ENG 123",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MS-AQSA-JAVED",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S4A-ENG123::0",
-      "assignmentId": "OFF-BSIT-S4A-ENG123",
-      "courseId": "ENG 123",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-SOBIA-KANWAL",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S2A-GSC110::0",
-      "assignmentId": "OFF-BSCS-S2A-GSC110",
-      "courseId": "GSC 110",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC321::0",
-      "assignmentId": "OFF-BSCS-S5A-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-SUNDAS",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S7A-CSC413::0",
-      "assignmentId": "OFF-BSIT-S7A-CSC413",
-      "courseId": "CSC 413",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-MARYAM-SHABBIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSAI-S1A-GSC221::0",
-      "assignmentId": "OFF-BSAI-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MS-IQRA-NAZIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S1B-ISL101::0",
-      "assignmentId": "OFF-BSCS-S1B-ISL101",
-      "courseId": "ISL 101",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S4A-BES103::1",
-      "assignmentId": "OFF-BSCS-S4A-BES103",
-      "courseId": "BES 103",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-ABDUL-QADIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S2A-CSC210::1",
-      "assignmentId": "OFF-BSCS-S2A-CSC210",
-      "courseId": "CSC 210",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MR-RIZWAN-KHALID",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC220::1",
-      "assignmentId": "OFF-BSIT-S5A-CSC220",
-      "courseId": "CSC 220",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S4A-CSC321::1",
-      "assignmentId": "OFF-BSIT-S4A-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-SUMMAIRA-NOSHEEN",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S2A-GSC110::1",
-      "assignmentId": "OFF-BSIT-S2A-GSC110",
-      "courseId": "GSC 110",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-ANEEQA-NAEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC321::1",
-      "assignmentId": "OFF-BSCS-S5B-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MS-SUNDAS",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S1B-CSL113::0",
-      "assignmentId": "OFF-BSCS-S1B-CSL113",
-      "courseId": "CSL 113",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MS-MEHREEN-TARIQ",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSL220::0",
-      "assignmentId": "OFF-BSIT-S5A-CSL220",
-      "courseId": "CSL 220",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CSL221::0",
-      "assignmentId": "OFF-BSCS-S3B-CSL221",
-      "courseId": "CSL 221",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S7A-CSL470::0",
-      "assignmentId": "OFF-BSCS-S7A-CSL470",
-      "courseId": "CSL 470",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-MS-NADIA-SHAKIR",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S1A-GSL113::0",
-      "assignmentId": "OFF-BSCS-S1A-GSL113",
-      "courseId": "GSL 113",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-DR-FATIMA-SIDDIQUI",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSIT-S3A-ISL203::0",
-      "assignmentId": "OFF-BSIT-S3A-ISL203",
-      "courseId": "ISL 203",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-M-MOAVIA-NADEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": null
-    },
-    {
-      "id": "OFF-BSCS-S8A-SEL320::0",
-      "assignmentId": "OFF-BSCS-S8A-SEL320",
-      "courseId": "SEL 320",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MS-TOOBA",
-      "kind": "lab",
-      "day": "Fri",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC412::1",
-      "assignmentId": "OFF-BSCS-S5B-CSC412",
-      "courseId": "CSC 412",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-DR-IRAM-NOREEN",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 7,
-      "slots": [
-        7
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S3A-GSC121::1",
-      "assignmentId": "OFF-BSIT-S3A-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-ANEEQA-NAEEM",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 7,
-      "slots": [
-        7
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSAI-S3A-GSC221::0",
-      "assignmentId": "OFF-BSAI-S3A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MS-IQRA-NAZIR",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S4A-HSS423::0",
-      "assignmentId": "OFF-BSCS-S4A-HSS423",
-      "courseId": "HSS 423",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-DR-KHURRAM-JAFFRY",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CEN223::1",
-      "assignmentId": "OFF-BSIT-S3A-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-TBD-PFM-CEN-223-BSIT-S3A",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S5B-ISL111::0",
-      "assignmentId": "OFF-BSCS-S5B-ISL111",
-      "courseId": "ISL 111",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Fri",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSC114::0",
-      "assignmentId": "OFF-BSIT-S1A-CSC114",
-      "courseId": "CSC 114",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-SARAH-CHAUDHRY",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S1B-CSL114::0",
-      "assignmentId": "OFF-BSCS-S1B-CSL114",
-      "courseId": "CSL 114",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MR-RIZWAN-KHALID",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSAI-S3A-CSL221::0",
-      "assignmentId": "OFF-BSAI-S3A-CSL221",
-      "courseId": "CSL 221",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-NOMAN-SARWAR",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSL411::0",
-      "assignmentId": "OFF-BSIT-S6A-CSL411",
-      "courseId": "CSL 411",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MS-SUMMAIRA-NOSHEEN",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSCS-S3B-GSC121::1",
-      "assignmentId": "OFF-BSCS-S3B-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S8A-ITC422::0",
-      "assignmentId": "OFF-BSIT-S8A-ITC422",
-      "courseId": "ITC 422",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-MR-ZUNNURAIN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC327::0",
-      "assignmentId": "OFF-BSCS-S5B-CSC327",
-      "courseId": "CSC 327",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-DR-ASIF-MASOOD",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S1A-ENG101::1",
-      "assignmentId": "OFF-BSCS-S1A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MS-NOSHEEN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S3B-HSS219::0",
-      "assignmentId": "OFF-BSCS-S3B-HSS219",
-      "courseId": "HSS 219",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MS-MEHAK-YASEEN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S3A-SEN220::1",
-      "assignmentId": "OFF-BSIT-S3A-SEN220",
-      "courseId": "SEN 220",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-DR-ANSAR-SIDDIQUE",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S1A-CSC113::0",
-      "assignmentId": "OFF-BSCS-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MS-MEHREEN-TARIQ",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSC113::0",
-      "assignmentId": "OFF-BSIT-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-FARWA-KHALID",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CSC221::1",
-      "assignmentId": "OFF-BSIT-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-MARYAM-SHABBIR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S3A-HSS423::0",
-      "assignmentId": "OFF-BSCS-S3A-HSS423",
-      "courseId": "HSS 423",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-DR-KHURRAM-JAFFRY",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S8A-ISL101::0",
-      "assignmentId": "OFF-BSIT-S8A-ISL101",
-      "courseId": "ISL 101",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-TBD-ISL-101-BSIT-S8A",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S5A-ITC312::1",
-      "assignmentId": "OFF-BSIT-S5A-ITC312",
-      "courseId": "ITC 312",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-DR-SHAHID-MEHMOOD",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CEN223::0",
-      "assignmentId": "OFF-BSCS-S3B-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MR-DAWOOD-AKRAM",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CEN323::0",
-      "assignmentId": "OFF-BSIT-S6A-CEN323",
-      "courseId": "CEN 323",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-DR-AMIN-ULLAH",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSC114::0",
-      "assignmentId": "OFF-BSAI-S1A-CSC114",
-      "courseId": "CSC 114",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-UMER-HAMEED",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC320::1",
-      "assignmentId": "OFF-BSIT-S5A-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-AMMARA-ABDULLAH",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CSL221::0",
-      "assignmentId": "OFF-BSIT-S3A-CSL221",
-      "courseId": "CSL 221",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-MARYAM-SHABBIR",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSL320::0",
-      "assignmentId": "OFF-BSCS-S5B-CSL320",
-      "courseId": "CSL 320",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSL323::0",
-      "assignmentId": "OFF-BSCS-S6A-CSL323",
-      "courseId": "CSL 323",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MS-NOOR-FATIMA",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSL327::0",
-      "assignmentId": "OFF-BSCS-S5A-CSL327",
-      "courseId": "CSL 327",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-MUNAZZA-SHER",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSCS-S1B-ENG101::0",
-      "assignmentId": "OFF-BSCS-S1B-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MS-NOSHEEN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S4A-ENG123::1",
-      "assignmentId": "OFF-BSIT-S4A-ENG123",
-      "courseId": "ENG 123",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-SOBIA-KANWAL",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S1A-CSC114::0",
-      "assignmentId": "OFF-BSCS-S1A-CSC114",
-      "courseId": "CSC 114",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MR-HUSNAIN-IQBAL",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSC308::0",
-      "assignmentId": "OFF-BSIT-S1A-CSC308",
-      "courseId": "CSC 308",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-DR-YASIR-IFTIKHAR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC407::0",
-      "assignmentId": "OFF-BSIT-S5A-CSC407",
-      "courseId": "CSC 407",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-TBD-PFM-CSC-407-BSIT-S5A",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC407::1",
-      "assignmentId": "OFF-BSCS-S8A-CSC407",
-      "courseId": "CSC 407",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-DR-NADEEM-SARWAR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-HSS219::0",
-      "assignmentId": "OFF-BSCS-S3A-HSS219",
-      "courseId": "HSS 219",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MS-MEHAK-YASEEN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S4A-ISL110::0",
-      "assignmentId": "OFF-BSIT-S4A-ISL110",
-      "courseId": "ISL 110",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-WAQAR-GUL",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSAI-S3A-ISL203::0",
-      "assignmentId": "OFF-BSAI-S3A-ISL203",
-      "courseId": "ISL 203",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-WAQAS-JAMIL",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": null
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSC113::0",
-      "assignmentId": "OFF-BSAI-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MR-NOMAN-SARWAR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CSC221::1",
-      "assignmentId": "OFF-BSCS-S3B-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC464::1",
-      "assignmentId": "OFF-BSCS-S8A-CSC464",
-      "courseId": "CSC 464",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MR-UMAIR-SHAFIQUE",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S1B-GSC114::0",
-      "assignmentId": "OFF-BSCS-S1B-GSC114",
-      "courseId": "GSC 114",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MS-TOOBA",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S6A-ITC324::1",
-      "assignmentId": "OFF-BSIT-S6A-ITC324",
-      "courseId": "ITC 324",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MS-AMMARA-ABDULLAH",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSAI-S3A-AIL202::0",
-      "assignmentId": "OFF-BSAI-S3A-AIL202",
-      "courseId": "AIL 202",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MS-WARDA-MAZHAR",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CEN223::0",
-      "assignmentId": "OFF-BSCS-S3A-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MR-DAWOOD-AKRAM",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC220::0",
-      "assignmentId": "OFF-BSIT-S5A-CSC220",
-      "courseId": "CSC 220",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC321::0",
-      "assignmentId": "OFF-BSCS-S5B-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MS-SUNDAS",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC412::0",
-      "assignmentId": "OFF-BSCS-S5A-CSC412",
-      "courseId": "CSC 412",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-DR-IRAM-NOREEN",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC452::0",
-      "assignmentId": "OFF-BSCS-S8A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSL341::0",
-      "assignmentId": "OFF-BSCS-S6A-CSL341",
-      "courseId": "CSL 341",
-      "sectionIds": [
-        "BSCS-S6A",
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-MS-RABIA-MASOOD",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSIT-S3A-HSS219::0",
-      "assignmentId": "OFF-BSIT-S3A-HSS219",
-      "courseId": "HSS 219",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-DR-YASIR-IFTIKHAR",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S1A-ISL101::0",
-      "assignmentId": "OFF-BSCS-S1A-ISL101",
-      "courseId": "ISL 101",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S4A-ITL226::0",
-      "assignmentId": "OFF-BSIT-S4A-ITL226",
-      "courseId": "ITL 226",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-FARWA-KHALID",
-      "kind": "lab",
-      "day": "Mon",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSAI-S1A-GSC114::0",
-      "assignmentId": "OFF-BSAI-S1A-GSC114",
-      "courseId": "GSC 114",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-HAFIZ-M-HASSAN-AMEER",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC321::1",
-      "assignmentId": "OFF-BSCS-S5A-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-SUNDAS",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-GSC121::1",
-      "assignmentId": "OFF-BSCS-S3A-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSIT-S5A-ISL111::0",
-      "assignmentId": "OFF-BSIT-S5A-ISL111",
-      "courseId": "ISL 111",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-WAQAR-GUL",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S8A-MKT110::1",
-      "assignmentId": "OFF-BSCS-S8A-MKT110",
-      "courseId": "MKT 110",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MS-RAMSHAH",
-      "kind": "lecture",
-      "day": "Mon",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S2A-CSC210::1",
-      "assignmentId": "OFF-BSIT-S2A-CSC210",
-      "courseId": "CSC 210",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-SARAH-CHAUDHRY",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC452::1",
-      "assignmentId": "OFF-BSCS-S8A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S7A-CSC452::1",
-      "assignmentId": "OFF-BSIT-S7A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S1A-CSL114::0",
-      "assignmentId": "OFF-BSCS-S1A-CSL114",
-      "courseId": "CSL 114",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MR-HUSNAIN-IQBAL",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSCS-S7A-CSL488::0",
-      "assignmentId": "OFF-BSCS-S7A-CSL488",
-      "courseId": "CSL 488",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-MR-SOHAIB-SALEEM",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSIT-S4A-GSC211::1",
-      "assignmentId": "OFF-BSIT-S4A-GSC211",
-      "courseId": "GSC 211",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-ASMA-RIFFAT",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S5A-ISL111::0",
-      "assignmentId": "OFF-BSCS-S5A-ISL111",
-      "courseId": "ISL 111",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSIT-S4A-BES103::1",
-      "assignmentId": "OFF-BSIT-S4A-BES103",
-      "courseId": "BES 103",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MR-ABDUL-QADIR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC407::0",
-      "assignmentId": "OFF-BSCS-S8A-CSC407",
-      "courseId": "CSC 407",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-DR-NADEEM-SARWAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC412::1",
-      "assignmentId": "OFF-BSCS-S5A-CSC412",
-      "courseId": "CSC 412",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-DR-IRAM-NOREEN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S2A-GSC110::0",
-      "assignmentId": "OFF-BSIT-S2A-GSC110",
-      "courseId": "GSC 110",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-ANEEQA-NAEEM",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S6A-ISL112::0",
-      "assignmentId": "OFF-BSIT-S6A-ISL112",
-      "courseId": "ISL 112",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-HUSSAIN-KHAWAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S7A-ITB471::0",
-      "assignmentId": "OFF-BSIT-S7A-ITB471",
-      "courseId": "ITB 471",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-ZULKIFL-HASAN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S4A-CEN323::0",
-      "assignmentId": "OFF-BSCS-S4A-CEN323",
-      "courseId": "CEN 323",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-ZAHID",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC320::0",
-      "assignmentId": "OFF-BSCS-S5A-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-RABIA-MASOOD",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC320::1",
-      "assignmentId": "OFF-BSCS-S5B-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSC341::0",
-      "assignmentId": "OFF-BSIT-S6A-CSC341",
-      "courseId": "CSC 341",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MR-FARAN-ASLAM",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S1A-GSC221::1",
-      "assignmentId": "OFF-BSIT-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-SUMMAIRA-NOSHEEN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S4A-HSS423::0",
-      "assignmentId": "OFF-BSIT-S4A-HSS423",
-      "courseId": "HSS 423",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-DR-SAMMAN-JAVED",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S5A-SEN320::0",
-      "assignmentId": "OFF-BSIT-S5A-SEN320",
-      "courseId": "SEN 320",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-RIDA-FATIMA",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSC113::1",
-      "assignmentId": "OFF-BSIT-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-FARWA-KHALID",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CSC221::0",
-      "assignmentId": "OFF-BSIT-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-MARYAM-SHABBIR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S1A-CSL113::0",
-      "assignmentId": "OFF-BSCS-S1A-CSL113",
-      "courseId": "CSL 113",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MS-MEHREEN-TARIQ",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CSL221::0",
-      "assignmentId": "OFF-BSCS-S3A-CSL221",
-      "courseId": "CSL 221",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSL327::0",
-      "assignmentId": "OFF-BSCS-S5B-CSL327",
-      "courseId": "CSL 327",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MS-MUNAZZA-SHER",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSCS-S7B-CSL470::0",
-      "assignmentId": "OFF-BSCS-S7B-CSL470",
-      "courseId": "CSL 470",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-MS-NADIA-SHAKIR",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSIT-S2A-GSC122::0",
-      "assignmentId": "OFF-BSIT-S2A-GSC122",
-      "courseId": "GSC 122",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-ASMA-RIFFAT",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S2A-GSC122::1",
-      "assignmentId": "OFF-BSCS-S2A-GSC122",
-      "courseId": "GSC 122",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S8A-SEN320::0",
-      "assignmentId": "OFF-BSCS-S8A-SEN320",
-      "courseId": "SEN 320",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MS-TOOBA",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S4A-CSC220::0",
-      "assignmentId": "OFF-BSCS-S4A-CSC220",
-      "courseId": "CSC 220",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-M-SAUOOD",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC315::0",
-      "assignmentId": "OFF-BSCS-S5A-CSC315",
-      "courseId": "CSC 315",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MR-TAHIR-IQBAL",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S2A-ENG101::0",
-      "assignmentId": "OFF-BSCS-S2A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MS-SOMIA-SAIF",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S1A-GSC114::0",
-      "assignmentId": "OFF-BSIT-S1A-GSC114",
-      "courseId": "GSC 114",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-DR-HAFSA-FAIZ",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSIT-S5A-ITC312::0",
-      "assignmentId": "OFF-BSIT-S5A-ITC312",
-      "courseId": "ITC 312",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-DR-SHAHID-MEHMOOD",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S6A-SEN321::0",
-      "assignmentId": "OFF-BSCS-S6A-SEN321",
-      "courseId": "SEN 321",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MS-SUNDAS-ASGHAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSC411::0",
-      "assignmentId": "OFF-BSIT-S6A-CSC411",
-      "courseId": "CSC 411",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-DR-JUNAID-NASIR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S8A-CSC452::1",
-      "assignmentId": "OFF-BSIT-S8A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-ZULKIFL-HASAN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S3A-GSC121::0",
-      "assignmentId": "OFF-BSIT-S3A-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-ANEEQA-NAEEM",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S7B-AIC301::0",
-      "assignmentId": "OFF-BSCS-S7B-AIC301",
-      "courseId": "AIC 301",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-DR-KHAWAJA-QASIM",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S4A-BES103::0",
-      "assignmentId": "OFF-BSCS-S4A-BES103",
-      "courseId": "BES 103",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-ABDUL-QADIR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC412::0",
-      "assignmentId": "OFF-BSCS-S5B-CSC412",
-      "courseId": "CSC 412",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-DR-IRAM-NOREEN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSL114::0",
-      "assignmentId": "OFF-BSIT-S1A-CSL114",
-      "courseId": "CSL 114",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-SARAH-CHAUDHRY",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S2A-CSL210::0",
-      "assignmentId": "OFF-BSCS-S2A-CSL210",
-      "courseId": "CSL 210",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MR-RIZWAN-KHALID",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSL487::0",
-      "assignmentId": "OFF-BSCS-S6A-CSL487",
-      "courseId": "CSL 487",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MS-TOOBA",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-GSC121::0",
-      "assignmentId": "OFF-BSCS-S3A-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S1A-GSC221::1",
-      "assignmentId": "OFF-BSCS-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S8A-ITC422::1",
-      "assignmentId": "OFF-BSIT-S8A-ITC422",
-      "courseId": "ITC 422",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-MR-ZUNNURAIN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S5A-ITL312::0",
-      "assignmentId": "OFF-BSIT-S5A-ITL312",
-      "courseId": "ITL 312",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-DR-SHAHID-MEHMOOD",
-      "kind": "lab",
-      "day": "Thu",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CEN223::0",
-      "assignmentId": "OFF-BSIT-S3A-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-TBD-PFM-CEN-223-BSIT-S3A",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S8A-CSC454::1",
-      "assignmentId": "OFF-BSIT-S8A-CSC454",
-      "courseId": "CSC 454",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-DR-JUNAID-NASIR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 7,
-      "slots": [
-        7
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSC487::0",
-      "assignmentId": "OFF-BSIT-S6A-CSC487",
-      "courseId": "CSC 487",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-DR-ABDUL-HAFEEZ",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CSC221::1",
-      "assignmentId": "OFF-BSCS-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSC315::1",
-      "assignmentId": "OFF-BSCS-S5B-CSC315",
-      "courseId": "CSC 315",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MR-M-SAUOOD",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S7B-MGT242::1",
-      "assignmentId": "OFF-BSCS-S7B-MGT242",
-      "courseId": "MGT 242",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-DR-RABIA-ABRAR",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S4A-SEN220::1",
-      "assignmentId": "OFF-BSCS-S4A-SEN220",
-      "courseId": "SEN 220",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-SOHAIB-SALEEM",
-      "kind": "lecture",
-      "day": "Thu",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSAI-S3A-AIC202::0",
-      "assignmentId": "OFF-BSAI-S3A-AIC202",
-      "courseId": "AIC 202",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MS-WARDA-MAZHAR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S7B-AIL301::0",
-      "assignmentId": "OFF-BSCS-S7B-AIL301",
-      "courseId": "AIL 301",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-MR-HUSNAIN-IQBAL",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S4A-CEL323::0",
-      "assignmentId": "OFF-BSCS-S4A-CEL323",
-      "courseId": "CEL 323",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-ZAHID",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSL320::0",
-      "assignmentId": "OFF-BSIT-S5A-CSL320",
-      "courseId": "CSL 320",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-AMMARA-ABDULLAH",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSAI-S1A-GSL113::0",
-      "assignmentId": "OFF-BSAI-S1A-GSL113",
-      "courseId": "GSL 113",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-HAFIZ-M-HASSAN-AMEER",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSIT-S7A-ITB471::1",
-      "assignmentId": "OFF-BSIT-S7A-ITB471",
-      "courseId": "ITB 471",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-ZULKIFL-HASAN",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S2A-PAK103::0",
-      "assignmentId": "OFF-BSIT-S2A-PAK103",
-      "courseId": "PAK 103",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-DR-AROOSA",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S7A-CSC452::0",
-      "assignmentId": "OFF-BSIT-S7A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S1B-GSC221::0",
-      "assignmentId": "OFF-BSCS-S1B-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSIT-S2A-CSC210::0",
-      "assignmentId": "OFF-BSIT-S2A-CSC210",
-      "courseId": "CSC 210",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-SARAH-CHAUDHRY",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S4A-GSC211::0",
-      "assignmentId": "OFF-BSIT-S4A-GSC211",
-      "courseId": "GSC 211",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-ASMA-RIFFAT",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSAI-S3A-HSS219::0",
-      "assignmentId": "OFF-BSAI-S3A-HSS219",
-      "courseId": "HSS 219",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-ZAFAR-ALI-KHAN",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S6A-ISL112::0",
-      "assignmentId": "OFF-BSCS-S6A-ISL112",
-      "courseId": "ISL 112",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S7A-MGT242::0",
-      "assignmentId": "OFF-BSCS-S7A-MGT242",
-      "courseId": "MGT 242",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-DR-RABIA-ABRAR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CEL323::0",
-      "assignmentId": "OFF-BSIT-S6A-CEL323",
-      "courseId": "CEL 323",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-DR-AMIN-ULLAH",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CEN223::1",
-      "assignmentId": "OFF-BSCS-S3B-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MR-DAWOOD-AKRAM",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC320::0",
-      "assignmentId": "OFF-BSIT-S5A-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-AMMARA-ABDULLAH",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSC341::0",
-      "assignmentId": "OFF-BSCS-S6A-CSC341",
-      "courseId": "CSC 341",
-      "sectionIds": [
-        "BSCS-S6A",
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-MS-RABIA-MASOOD",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSL114::0",
-      "assignmentId": "OFF-BSAI-S1A-CSL114",
-      "courseId": "CSL 114",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MS-WARDA-MAZHAR",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S4A-CSL220::0",
-      "assignmentId": "OFF-BSCS-S4A-CSL220",
-      "courseId": "CSL 220",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-M-SAUOOD",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSCS-S1B-GSL113::0",
-      "assignmentId": "OFF-BSCS-S1B-GSL113",
-      "courseId": "GSL 113",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-DR-FATIMA-SIDDIQUI",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSAI-S3A-CSC221::0",
-      "assignmentId": "OFF-BSAI-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-NOMAN-SARWAR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSIT-S4A-CSC321::0",
-      "assignmentId": "OFF-BSIT-S4A-CSC321",
-      "courseId": "CSC 321",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-SUMMAIRA-NOSHEEN",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S7A-CSC488::0",
-      "assignmentId": "OFF-BSCS-S7A-CSC488",
-      "courseId": "CSC 488",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-MR-UMAIR-SHAFIQUE",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S3B-GSC121::0",
-      "assignmentId": "OFF-BSCS-S3B-GSC121",
-      "courseId": "GSC 121",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S2A-GSC122::1",
-      "assignmentId": "OFF-BSIT-S2A-GSC122",
-      "courseId": "GSC 122",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-ASMA-RIFFAT",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S2A-GSC122::0",
-      "assignmentId": "OFF-BSCS-S2A-GSC122",
-      "courseId": "GSC 122",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S8A-SEN320::1",
-      "assignmentId": "OFF-BSCS-S8A-SEN320",
-      "courseId": "SEN 320",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MS-TOOBA",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S5A-CSC407::1",
-      "assignmentId": "OFF-BSIT-S5A-CSC407",
-      "courseId": "CSC 407",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-TBD-PFM-CSC-407-BSIT-S5A",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S7B-CSC470::0",
-      "assignmentId": "OFF-BSCS-S7B-CSC470",
-      "courseId": "CSC 470",
-      "sectionIds": [
-        "BSCS-S7B"
-      ],
-      "teacherId": "T-MS-NADIA-SHAKIR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSC490::0",
-      "assignmentId": "OFF-BSCS-S6A-CSC490",
-      "courseId": "CSC 490",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-DR-NADEEM-SARWAR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S2A-ENG101::1",
-      "assignmentId": "OFF-BSIT-S2A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-DR-AZEEM",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S8A-MKT110::0",
-      "assignmentId": "OFF-BSCS-S8A-MKT110",
-      "courseId": "MKT 110",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MS-RAMSHAH",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S7A-AIC401::0",
-      "assignmentId": "OFF-BSCS-S7A-AIC401",
-      "courseId": "AIC 401",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-DR-M-SAQIB-SOHAIL",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S2A-CEL122::0",
-      "assignmentId": "OFF-BSCS-S2A-CEL122",
-      "courseId": "CEL 122",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MS-MUNAZZA-SHER",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CEL223::0",
-      "assignmentId": "OFF-BSCS-S3B-CEL223",
-      "courseId": "CEL 223",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MR-ZAHID-BASHIR",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSC113::1",
-      "assignmentId": "OFF-BSAI-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MR-NOMAN-SARWAR",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S1B-CSC114::0",
-      "assignmentId": "OFF-BSCS-S1B-CSC114",
-      "courseId": "CSC 114",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MR-RIZWAN-KHALID",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S4A-CSC220::1",
-      "assignmentId": "OFF-BSCS-S4A-CSC220",
-      "courseId": "CSC 220",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-M-SAUOOD",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSL487::0",
-      "assignmentId": "OFF-BSIT-S6A-CSL487",
-      "courseId": "CSL 487",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MS-HOOR-FATIMA-YOUSAF",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSIT-S4A-ITC226::0",
-      "assignmentId": "OFF-BSIT-S4A-ITC226",
-      "courseId": "ITC 226",
-      "sectionIds": [
-        "BSIT-S4A"
-      ],
-      "teacherId": "T-MS-FARWA-KHALID",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSIT-S8A-ITL422::0",
-      "assignmentId": "OFF-BSIT-S8A-ITL422",
-      "courseId": "ITL 422",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-MR-ZUNNURAIN-HUSSAIN",
-      "kind": "lab",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6,
-        7,
-        8
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSIT-S5A-SEN320::1",
-      "assignmentId": "OFF-BSIT-S5A-SEN320",
-      "courseId": "SEN 320",
-      "sectionIds": [
-        "BSIT-S5A"
-      ],
-      "teacherId": "T-MS-RIDA-FATIMA",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSC323::0",
-      "assignmentId": "OFF-BSCS-S6A-CSC323",
-      "courseId": "CSC 323",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MS-NOOR-FATIMA",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S8A-CSC464::0",
-      "assignmentId": "OFF-BSCS-S8A-CSC464",
-      "courseId": "CSC 464",
-      "sectionIds": [
-        "BSCS-S8A"
-      ],
-      "teacherId": "T-MR-UMAIR-SHAFIQUE",
-      "kind": "lecture",
-      "day": "Tue",
-      "startSlot": 7,
-      "slots": [
-        7,
-        8
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S2A-CEL122::0",
-      "assignmentId": "OFF-BSIT-S2A-CEL122",
-      "courseId": "CEL 122",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-DR-AMIN-ULLAH",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "E-L"
-    },
-    {
-      "id": "OFF-BSIT-S3A-CEL223::0",
-      "assignmentId": "OFF-BSIT-S3A-CEL223",
-      "courseId": "CEL 223",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-TBD-PFM-CEL-223-BSIT-S3A",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSAI-S3A-CEL323::0",
-      "assignmentId": "OFF-BSAI-S3A-CEL323",
-      "courseId": "CEL 323",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-UMAR-TARIQ",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CSC221::0",
-      "assignmentId": "OFF-BSCS-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSAI-S1A-CSC308::0",
-      "assignmentId": "OFF-BSAI-S1A-CSC308",
-      "courseId": "CSC 308",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MS-ANNA-BASHIR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC320::1",
-      "assignmentId": "OFF-BSCS-S5A-CSC320",
-      "courseId": "CSC 320",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-RABIA-MASOOD",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSC490::1",
-      "assignmentId": "OFF-BSCS-S6A-CSC490",
-      "courseId": "CSC 490",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-DR-NADEEM-SARWAR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S1A-CSL113::0",
-      "assignmentId": "OFF-BSIT-S1A-CSL113",
-      "courseId": "CSL 113",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-FARWA-KHALID",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSIT-S6A-CSL341::0",
-      "assignmentId": "OFF-BSIT-S6A-CSL341",
-      "courseId": "CSL 341",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MR-FARAN-ASLAM",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSCS-S5B-CSL411::0",
-      "assignmentId": "OFF-BSCS-S5B-CSL411",
-      "courseId": "CSL 411",
-      "sectionIds": [
-        "BSCS-S5B"
-      ],
-      "teacherId": "T-MS-NOOR-FATIMA",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1,
-        2
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S1B-ENG101::1",
-      "assignmentId": "OFF-BSCS-S1B-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MS-NOSHEEN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0
-      ],
-      "duration": 1,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S1A-GSC114::0",
-      "assignmentId": "OFF-BSCS-S1A-GSC114",
-      "courseId": "GSC 114",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-DR-FATIMA-SIDDIQUI",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSIT-S7A-ITC327::0",
-      "assignmentId": "OFF-BSIT-S7A-ITC327",
-      "courseId": "ITC 327",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-RIDA-FATIMA",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 0,
-      "slots": [
-        0,
-        1
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S1B-CSC113::0",
-      "assignmentId": "OFF-BSCS-S1B-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSCS-S1B"
-      ],
-      "teacherId": "T-MR-HUSNAIN-IQBAL",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC327::0",
-      "assignmentId": "OFF-BSCS-S5A-CSC327",
-      "courseId": "CSC 327",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-DR-ASIF-MASOOD",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S6A-CSC487::0",
-      "assignmentId": "OFF-BSCS-S6A-CSC487",
-      "courseId": "CSC 487",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-DR-KHAWAJA-QASIM",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S3B-ENG134::0",
-      "assignmentId": "OFF-BSCS-S3B-ENG134",
-      "courseId": "ENG 134",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MS-AQSA-JAVED",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 1,
-      "slots": [
-        1,
-        2
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S2A-GSC110::1",
-      "assignmentId": "OFF-BSCS-S2A-GSC110",
-      "courseId": "GSC 110",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-DR-IQRA-SHAHID",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 1,
-      "slots": [
-        1
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S2A-CEN122::0",
-      "assignmentId": "OFF-BSCS-S2A-CEN122",
-      "courseId": "CEN 122",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MS-MUNAZZA-SHER",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSCS-S3A-ENG134::0",
-      "assignmentId": "OFF-BSCS-S3A-ENG134",
-      "courseId": "ENG 134",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MS-SOMIA-SAIF",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSAI-S1A-GSC221::1",
-      "assignmentId": "OFF-BSAI-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-MS-IQRA-NAZIR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 2,
-      "slots": [
-        2
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S1A-GSC221::0",
-      "assignmentId": "OFF-BSCS-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-DR-SADIA-AKHTER",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 2,
-      "slots": [
-        2,
-        3
-      ],
-      "duration": 2,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSCS-S7A-AIL401::0",
-      "assignmentId": "OFF-BSCS-S7A-AIL401",
-      "courseId": "AIL 401",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-MS-MEHREEN-TARIQ",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL2"
-    },
-    {
-      "id": "OFF-BSCS-S3B-CSC221::0",
-      "assignmentId": "OFF-BSCS-S3B-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-MS-ZOOBIA-FATIMA",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSAI-S3A-CSC221::1",
-      "assignmentId": "OFF-BSAI-S3A-CSC221",
-      "courseId": "CSC 221",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MR-NOMAN-SARWAR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSIT-S8A-CSC452::0",
-      "assignmentId": "OFF-BSIT-S8A-CSC452",
-      "courseId": "CSC 452",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-ZULKIFL-HASAN",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSIT-S2A-CSL210::0",
-      "assignmentId": "OFF-BSIT-S2A-CSL210",
-      "courseId": "CSL 210",
-      "sectionIds": [
-        "BSIT-S2A"
-      ],
-      "teacherId": "T-MS-SARAH-CHAUDHRY",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL1"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSL320::0",
-      "assignmentId": "OFF-BSCS-S5A-CSL320",
-      "courseId": "CSL 320",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MS-RABIA-MASOOD",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "SL1"
-    },
-    {
-      "id": "OFF-BSIT-S7A-CSL413::0",
-      "assignmentId": "OFF-BSIT-S7A-CSL413",
-      "courseId": "CSL 413",
-      "sectionIds": [
-        "BSIT-S7A"
-      ],
-      "teacherId": "T-MS-MARYAM-SHABBIR",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "NW-L"
-    },
-    {
-      "id": "OFF-BSIT-S3A-ENG134::0",
-      "assignmentId": "OFF-BSIT-S3A-ENG134",
-      "courseId": "ENG 134",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-MS-SIDRA-ARSHAD-KHAN",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSIT-S1A-GSC221::0",
-      "assignmentId": "OFF-BSIT-S1A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-MS-SUMMAIRA-NOSHEEN",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSAI-S1A-ISL101::0",
-      "assignmentId": "OFF-BSAI-S1A-ISL101",
-      "courseId": "ISL 101",
-      "sectionIds": [
-        "BSAI-S1A"
-      ],
-      "teacherId": "T-TBD-ISL-101-BSAI-S1A",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSIT-S6A-ITC324::0",
-      "assignmentId": "OFF-BSIT-S6A-ITC324",
-      "courseId": "ITC 324",
-      "sectionIds": [
-        "BSIT-S6A"
-      ],
-      "teacherId": "T-MS-AMMARA-ABDULLAH",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S6A-SEN320(Lab)::0",
-      "assignmentId": "OFF-BSCS-S6A-SEN320(Lab)",
-      "courseId": "SEN 320 (Lab)",
-      "sectionIds": [
-        "BSCS-S6A"
-      ],
-      "teacherId": "T-MR-MUDASSAR",
-      "kind": "lab",
-      "day": "Wed",
-      "startSlot": 3,
-      "slots": [
-        3,
-        4,
-        5
-      ],
-      "duration": 3,
-      "roomId": "PL2"
-    },
-    {
-      "id": "OFF-BSCS-S3A-CEN223::1",
-      "assignmentId": "OFF-BSCS-S3A-CEN223",
-      "courseId": "CEN 223",
-      "sectionIds": [
-        "BSCS-S3A"
-      ],
-      "teacherId": "T-MR-DAWOOD-AKRAM",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S1A-ENG101::0",
-      "assignmentId": "OFF-BSCS-S1A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MS-NOSHEEN-HUSSAIN",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 4,
-      "slots": [
-        4,
-        5
-      ],
-      "duration": 2,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S2A-ENG101::1",
-      "assignmentId": "OFF-BSCS-S2A-ENG101",
-      "courseId": "ENG 101",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MS-SOMIA-SAIF",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSAI-S3A-GSC221::1",
-      "assignmentId": "OFF-BSAI-S3A-GSC221",
-      "courseId": "GSC 221",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MS-IQRA-NAZIR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 4,
-      "slots": [
-        4
-      ],
-      "duration": 1,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSAI-S3A-CEN323::0",
-      "assignmentId": "OFF-BSAI-S3A-CEN323",
-      "courseId": "CEN 323",
-      "sectionIds": [
-        "BSAI-S3A"
-      ],
-      "teacherId": "T-MS-WARDA-MAZHAR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "F2"
-    },
-    {
-      "id": "OFF-BSCS-S2A-CSC210::0",
-      "assignmentId": "OFF-BSCS-S2A-CSC210",
-      "courseId": "CSC 210",
-      "sectionIds": [
-        "BSCS-S2A"
-      ],
-      "teacherId": "T-MR-RIZWAN-KHALID",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "F4"
-    },
-    {
-      "id": "OFF-BSIT-S8A-CSC454::0",
-      "assignmentId": "OFF-BSIT-S8A-CSC454",
-      "courseId": "CSC 454",
-      "sectionIds": [
-        "BSIT-S8A"
-      ],
-      "teacherId": "T-DR-JUNAID-NASIR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "B2"
-    },
-    {
-      "id": "OFF-BSCS-S3B-HSS423::0",
-      "assignmentId": "OFF-BSCS-S3B-HSS423",
-      "courseId": "HSS 423",
-      "sectionIds": [
-        "BSCS-S3B"
-      ],
-      "teacherId": "T-DR-KHURRAM-JAFFRY",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "FT4"
-    },
-    {
-      "id": "OFF-BSIT-S1A-ISL101::0",
-      "assignmentId": "OFF-BSIT-S1A-ISL101",
-      "courseId": "ISL 101",
-      "sectionIds": [
-        "BSIT-S1A"
-      ],
-      "teacherId": "T-TBD-ISL-101-BSIT-S1A",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "T6"
-    },
-    {
-      "id": "OFF-BSCS-S4A-ISL110::0",
-      "assignmentId": "OFF-BSCS-S4A-ISL110",
-      "courseId": "ISL 110",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MR-HUMAID-ATIF",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    },
-    {
-      "id": "OFF-BSIT-S3A-SEN220::0",
-      "assignmentId": "OFF-BSIT-S3A-SEN220",
-      "courseId": "SEN 220",
-      "sectionIds": [
-        "BSIT-S3A"
-      ],
-      "teacherId": "T-DR-ANSAR-SIDDIQUE",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 5,
-      "slots": [
-        5,
-        6
-      ],
-      "duration": 2,
-      "roomId": "B1"
-    },
-    {
-      "id": "OFF-BSCS-S1A-CSC113::1",
-      "assignmentId": "OFF-BSCS-S1A-CSC113",
-      "courseId": "CSC 113",
-      "sectionIds": [
-        "BSCS-S1A"
-      ],
-      "teacherId": "T-MS-MEHREEN-TARIQ",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "F5"
-    },
-    {
-      "id": "OFF-BSCS-S5A-CSC315::1",
-      "assignmentId": "OFF-BSCS-S5A-CSC315",
-      "courseId": "CSC 315",
-      "sectionIds": [
-        "BSCS-S5A"
-      ],
-      "teacherId": "T-MR-TAHIR-IQBAL",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "FT5"
-    },
-    {
-      "id": "OFF-BSCS-S7A-MGT242::1",
-      "assignmentId": "OFF-BSCS-S7A-MGT242",
-      "courseId": "MGT 242",
-      "sectionIds": [
-        "BSCS-S7A"
-      ],
-      "teacherId": "T-DR-RABIA-ABRAR",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 6,
-      "slots": [
-        6
-      ],
-      "duration": 1,
-      "roomId": "FT7"
-    },
-    {
-      "id": "OFF-BSCS-S4A-ENG123::1",
-      "assignmentId": "OFF-BSCS-S4A-ENG123",
-      "courseId": "ENG 123",
-      "sectionIds": [
-        "BSCS-S4A"
-      ],
-      "teacherId": "T-MS-AQSA-JAVED",
-      "kind": "lecture",
-      "day": "Wed",
-      "startSlot": 8,
-      "slots": [
-        8
-      ],
-      "duration": 1,
-      "roomId": "F3"
-    }
-  ]
+  {
+   "id": "AI201-BSAI-3A::0",
+   "offeringId": "AI201-BSAI-3A",
+   "assignmentId": "AI201-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "AI201-BSAI-3A::1",
+   "offeringId": "AI201-BSAI-3A",
+   "assignmentId": "AI201-BSAI-3A",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "AI201L-BSAI-3A::0",
+   "offeringId": "AI201L-BSAI-3A",
+   "assignmentId": "AI201L-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-4"
+  },
+  {
+   "id": "CS101-BSAI-1A::0",
+   "offeringId": "CS101-BSAI-1A",
+   "assignmentId": "CS101-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "CS101-BSAI-1A::1",
+   "offeringId": "CS101-BSAI-1A",
+   "assignmentId": "CS101-BSAI-1A",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS101-BSCS-1A::0",
+   "offeringId": "CS101-BSCS-1A",
+   "assignmentId": "CS101-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-101"
+  },
+  {
+   "id": "CS101-BSCS-1A::1",
+   "offeringId": "CS101-BSCS-1A",
+   "assignmentId": "CS101-BSCS-1A",
+   "blockIndex": 1,
+   "day": "Tue",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS101-BSCS-1B::0",
+   "offeringId": "CS101-BSCS-1B",
+   "assignmentId": "CS101-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS101-BSCS-1B::1",
+   "offeringId": "CS101-BSCS-1B",
+   "assignmentId": "CS101-BSCS-1B",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS101-BSSE-1A::0",
+   "offeringId": "CS101-BSSE-1A",
+   "assignmentId": "CS101-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS101-BSSE-1A::1",
+   "offeringId": "CS101-BSSE-1A",
+   "assignmentId": "CS101-BSSE-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS101L-BSAI-1A::0",
+   "offeringId": "CS101L-BSAI-1A",
+   "assignmentId": "CS101L-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-3"
+  },
+  {
+   "id": "CS101L-BSCS-1A::0",
+   "offeringId": "CS101L-BSCS-1A",
+   "assignmentId": "CS101L-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-4"
+  },
+  {
+   "id": "CS101L-BSCS-1B::0",
+   "offeringId": "CS101L-BSCS-1B",
+   "assignmentId": "CS101L-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4,
+    5
+   ],
+   "duration": 3,
+   "roomId": "L-3"
+  },
+  {
+   "id": "CS101L-BSSE-1A::0",
+   "offeringId": "CS101L-BSSE-1A",
+   "assignmentId": "CS101L-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-3"
+  },
+  {
+   "id": "CS102-BSAI-1A::0",
+   "offeringId": "CS102-BSAI-1A",
+   "assignmentId": "CS102-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS102-BSCS-1A::0",
+   "offeringId": "CS102-BSCS-1A",
+   "assignmentId": "CS102-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS102-BSCS-1B::0",
+   "offeringId": "CS102-BSCS-1B",
+   "assignmentId": "CS102-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS102-BSSE-1A::0",
+   "offeringId": "CS102-BSSE-1A",
+   "assignmentId": "CS102-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS201-BSAI-3A::0",
+   "offeringId": "CS201-BSAI-3A",
+   "assignmentId": "CS201-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS201-BSAI-3A::1",
+   "offeringId": "CS201-BSAI-3A",
+   "assignmentId": "CS201-BSAI-3A",
+   "blockIndex": 1,
+   "day": "Mon",
+   "startSlot": 4,
+   "slots": [
+    4
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS201-BSCS-3A::0",
+   "offeringId": "CS201-BSCS-3A",
+   "assignmentId": "CS201-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "CS201-BSCS-3A::1",
+   "offeringId": "CS201-BSCS-3A",
+   "assignmentId": "CS201-BSCS-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS201-BSCS-3B::0",
+   "offeringId": "CS201-BSCS-3B",
+   "assignmentId": "CS201-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS201-BSCS-3B::1",
+   "offeringId": "CS201-BSCS-3B",
+   "assignmentId": "CS201-BSCS-3B",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "CS201-BSSE-3A::0",
+   "offeringId": "CS201-BSSE-3A",
+   "assignmentId": "CS201-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS201-BSSE-3A::1",
+   "offeringId": "CS201-BSSE-3A",
+   "assignmentId": "CS201-BSSE-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS201L-BSAI-3A::0",
+   "offeringId": "CS201L-BSAI-3A",
+   "assignmentId": "CS201L-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-2"
+  },
+  {
+   "id": "CS201L-BSCS-3A::0",
+   "offeringId": "CS201L-BSCS-3A",
+   "assignmentId": "CS201L-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-4"
+  },
+  {
+   "id": "CS201L-BSCS-3B::0",
+   "offeringId": "CS201L-BSCS-3B",
+   "assignmentId": "CS201L-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-1"
+  },
+  {
+   "id": "CS201L-BSSE-3A::0",
+   "offeringId": "CS201L-BSSE-3A",
+   "assignmentId": "CS201L-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-4"
+  },
+  {
+   "id": "CS202-BSCS-3A::0",
+   "offeringId": "CS202-BSCS-3A",
+   "assignmentId": "CS202-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS202-BSCS-3A::1",
+   "offeringId": "CS202-BSCS-3A",
+   "assignmentId": "CS202-BSCS-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "CS202-BSCS-3B::0",
+   "offeringId": "CS202-BSCS-3B",
+   "assignmentId": "CS202-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "CS202-BSCS-3B::1",
+   "offeringId": "CS202-BSCS-3B",
+   "assignmentId": "CS202-BSCS-3B",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS202L-BSCS-3A::0",
+   "offeringId": "CS202L-BSCS-3A",
+   "assignmentId": "CS202L-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 6,
+   "slots": [
+    6,
+    7,
+    8
+   ],
+   "duration": 3,
+   "roomId": "L-E"
+  },
+  {
+   "id": "CS202L-BSCS-3B::0",
+   "offeringId": "CS202L-BSCS-3B",
+   "assignmentId": "CS202L-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4,
+    5
+   ],
+   "duration": 3,
+   "roomId": "L-E"
+  },
+  {
+   "id": "CS301-BSCS-5A::0",
+   "offeringId": "CS301-BSCS-5A",
+   "assignmentId": "CS301-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS301-BSCS-5A::1",
+   "offeringId": "CS301-BSCS-5A",
+   "assignmentId": "CS301-BSCS-5A",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "CS301L-BSCS-5A::0",
+   "offeringId": "CS301L-BSCS-5A",
+   "assignmentId": "CS301L-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 6,
+   "slots": [
+    6,
+    7,
+    8
+   ],
+   "duration": 3,
+   "roomId": "L-1"
+  },
+  {
+   "id": "CS302-BSCS-5A::0",
+   "offeringId": "CS302-BSCS-5A",
+   "assignmentId": "CS302-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "CS302-BSCS-5A::1",
+   "offeringId": "CS302-BSCS-5A",
+   "assignmentId": "CS302-BSCS-5A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS302-BSSE-5A::0",
+   "offeringId": "CS302-BSSE-5A",
+   "assignmentId": "CS302-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS302-BSSE-5A::1",
+   "offeringId": "CS302-BSSE-5A",
+   "assignmentId": "CS302-BSSE-5A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "CS302L-BSCS-5A::0",
+   "offeringId": "CS302L-BSCS-5A",
+   "assignmentId": "CS302L-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 6,
+   "slots": [
+    6,
+    7,
+    8
+   ],
+   "duration": 3,
+   "roomId": "L-3"
+  },
+  {
+   "id": "CS302L-BSSE-5A::0",
+   "offeringId": "CS302L-BSSE-5A",
+   "assignmentId": "CS302L-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-1"
+  },
+  {
+   "id": "CS303-BSCS-5A::0",
+   "offeringId": "CS303-BSCS-5A",
+   "assignmentId": "CS303-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS303-BSCS-5A::1",
+   "offeringId": "CS303-BSCS-5A",
+   "assignmentId": "CS303-BSCS-5A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS304-BSSE-5A::0",
+   "offeringId": "CS304-BSSE-5A",
+   "assignmentId": "CS304-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": "R-102"
+  },
+  {
+   "id": "CS304-BSSE-5A::1",
+   "offeringId": "CS304-BSSE-5A",
+   "assignmentId": "CS304-BSSE-5A",
+   "blockIndex": 1,
+   "day": "Mon",
+   "startSlot": 4,
+   "slots": [
+    4
+   ],
+   "duration": 1,
+   "roomId": "R-103"
+  },
+  {
+   "id": "CS401-BSCS-7A::0",
+   "offeringId": "CS401-BSCS-7A",
+   "assignmentId": "CS401-BSCS-7A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "CS401-BSCS-7A::1",
+   "offeringId": "CS401-BSCS-7A",
+   "assignmentId": "CS401-BSCS-7A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "CS401-BSSE-7A::0",
+   "offeringId": "CS401-BSSE-7A",
+   "assignmentId": "CS401-BSSE-7A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS401-BSSE-7A::1",
+   "offeringId": "CS401-BSSE-7A",
+   "assignmentId": "CS401-BSSE-7A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 5,
+   "slots": [
+    5
+   ],
+   "duration": 1,
+   "roomId": "R-103"
+  },
+  {
+   "id": "CS402-BSCS-7A::0",
+   "offeringId": "CS402-BSCS-7A",
+   "assignmentId": "CS402-BSCS-7A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "CS402-BSCS-7A::1",
+   "offeringId": "CS402-BSCS-7A",
+   "assignmentId": "CS402-BSCS-7A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "CS403-BSCS-7A::0",
+   "offeringId": "CS403-BSCS-7A",
+   "assignmentId": "CS403-BSCS-7A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-105"
+  },
+  {
+   "id": "CS403-BSCS-7A::1",
+   "offeringId": "CS403-BSCS-7A",
+   "assignmentId": "CS403-BSCS-7A",
+   "blockIndex": 1,
+   "day": "Mon",
+   "startSlot": 4,
+   "slots": [
+    4
+   ],
+   "duration": 1,
+   "roomId": "R-203"
+  },
+  {
+   "id": "CS403L-BSCS-7A::0",
+   "offeringId": "CS403L-BSCS-7A",
+   "assignmentId": "CS403L-BSCS-7A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-3"
+  },
+  {
+   "id": "EE101-BSCS-1A::0",
+   "offeringId": "EE101-BSCS-1A",
+   "assignmentId": "EE101-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "EE101-BSCS-1A::1",
+   "offeringId": "EE101-BSCS-1A",
+   "assignmentId": "EE101-BSCS-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "EE101-BSCS-1B::0",
+   "offeringId": "EE101-BSCS-1B",
+   "assignmentId": "EE101-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "EE101-BSCS-1B::1",
+   "offeringId": "EE101-BSCS-1B",
+   "assignmentId": "EE101-BSCS-1B",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 4,
+   "slots": [
+    4
+   ],
+   "duration": 1,
+   "roomId": "R-103"
+  },
+  {
+   "id": "EE101L-BSCS-1A::0",
+   "offeringId": "EE101L-BSCS-1A",
+   "assignmentId": "EE101L-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-E"
+  },
+  {
+   "id": "EE101L-BSCS-1B::0",
+   "offeringId": "EE101L-BSCS-1B",
+   "assignmentId": "EE101L-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-E"
+  },
+  {
+   "id": "EL401-SHARED::0",
+   "offeringId": "EL401-SHARED",
+   "assignmentId": "EL401-SHARED",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "EL401-SHARED::1",
+   "offeringId": "EL401-SHARED",
+   "assignmentId": "EL401-SHARED",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "EN101-BSAI-1A::0",
+   "offeringId": "EN101-BSAI-1A",
+   "assignmentId": "EN101-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "EN101-BSAI-1A::1",
+   "offeringId": "EN101-BSAI-1A",
+   "assignmentId": "EN101-BSAI-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "EN101-BSCS-1A::0",
+   "offeringId": "EN101-BSCS-1A",
+   "assignmentId": "EN101-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-101"
+  },
+  {
+   "id": "EN101-BSCS-1A::1",
+   "offeringId": "EN101-BSCS-1A",
+   "assignmentId": "EN101-BSCS-1A",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "EN101-BSCS-1B::0",
+   "offeringId": "EN101-BSCS-1B",
+   "assignmentId": "EN101-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-102"
+  },
+  {
+   "id": "EN101-BSCS-1B::1",
+   "offeringId": "EN101-BSCS-1B",
+   "assignmentId": "EN101-BSCS-1B",
+   "blockIndex": 1,
+   "day": "Tue",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "EN101-BSSE-1A::0",
+   "offeringId": "EN101-BSSE-1A",
+   "assignmentId": "EN101-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 7,
+   "slots": [
+    7,
+    8
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "EN101-BSSE-1A::1",
+   "offeringId": "EN101-BSSE-1A",
+   "assignmentId": "EN101-BSSE-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 5,
+   "slots": [
+    5
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "HU201-BSAI-3A::0",
+   "offeringId": "HU201-BSAI-3A",
+   "assignmentId": "HU201-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": null
+  },
+  {
+   "id": "HU201-BSCS-3A::0",
+   "offeringId": "HU201-BSCS-3A",
+   "assignmentId": "HU201-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": null
+  },
+  {
+   "id": "HU201-BSCS-3B::0",
+   "offeringId": "HU201-BSCS-3B",
+   "assignmentId": "HU201-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": null
+  },
+  {
+   "id": "HU201-BSSE-3A::0",
+   "offeringId": "HU201-BSSE-3A",
+   "assignmentId": "HU201-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 1,
+   "slots": [
+    1,
+    2
+   ],
+   "duration": 2,
+   "roomId": null
+  },
+  {
+   "id": "MT101-BSAI-1A::0",
+   "offeringId": "MT101-BSAI-1A",
+   "assignmentId": "MT101-BSAI-1A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "MT101-BSAI-1A::1",
+   "offeringId": "MT101-BSAI-1A",
+   "assignmentId": "MT101-BSAI-1A",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  },
+  {
+   "id": "MT101-BSCS-1A::0",
+   "offeringId": "MT101-BSCS-1A",
+   "assignmentId": "MT101-BSCS-1A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "MT101-BSCS-1A::1",
+   "offeringId": "MT101-BSCS-1A",
+   "assignmentId": "MT101-BSCS-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 5,
+   "slots": [
+    5
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "MT101-BSCS-1B::0",
+   "offeringId": "MT101-BSCS-1B",
+   "assignmentId": "MT101-BSCS-1B",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "MT101-BSCS-1B::1",
+   "offeringId": "MT101-BSCS-1B",
+   "assignmentId": "MT101-BSCS-1B",
+   "blockIndex": 1,
+   "day": "Tue",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-103"
+  },
+  {
+   "id": "MT101-BSSE-1A::0",
+   "offeringId": "MT101-BSSE-1A",
+   "assignmentId": "MT101-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "MT101-BSSE-1A::1",
+   "offeringId": "MT101-BSSE-1A",
+   "assignmentId": "MT101-BSSE-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-203"
+  },
+  {
+   "id": "MT201-BSCS-3A::0",
+   "offeringId": "MT201-BSCS-3A",
+   "assignmentId": "MT201-BSCS-3A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "MT201-BSCS-3A::1",
+   "offeringId": "MT201-BSCS-3A",
+   "assignmentId": "MT201-BSCS-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 2,
+   "slots": [
+    2
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "MT201-BSCS-3B::0",
+   "offeringId": "MT201-BSCS-3B",
+   "assignmentId": "MT201-BSCS-3B",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "MT201-BSCS-3B::1",
+   "offeringId": "MT201-BSCS-3B",
+   "assignmentId": "MT201-BSCS-3B",
+   "blockIndex": 1,
+   "day": "Mon",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "MT201-BSSE-3A::0",
+   "offeringId": "MT201-BSSE-3A",
+   "assignmentId": "MT201-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 6,
+   "slots": [
+    6,
+    7
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "MT201-BSSE-3A::1",
+   "offeringId": "MT201-BSSE-3A",
+   "assignmentId": "MT201-BSSE-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 0,
+   "slots": [
+    0
+   ],
+   "duration": 1,
+   "roomId": "R-104"
+  },
+  {
+   "id": "MT202-BSAI-3A::0",
+   "offeringId": "MT202-BSAI-3A",
+   "assignmentId": "MT202-BSAI-3A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "MT202-BSAI-3A::1",
+   "offeringId": "MT202-BSAI-3A",
+   "assignmentId": "MT202-BSAI-3A",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-101"
+  },
+  {
+   "id": "MT301-BSCS-5A::0",
+   "offeringId": "MT301-BSCS-5A",
+   "assignmentId": "MT301-BSCS-5A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-101"
+  },
+  {
+   "id": "MT301-BSCS-5A::1",
+   "offeringId": "MT301-BSCS-5A",
+   "assignmentId": "MT301-BSCS-5A",
+   "blockIndex": 1,
+   "day": "Wed",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE101-BSSE-1A::0",
+   "offeringId": "SE101-BSSE-1A",
+   "assignmentId": "SE101-BSSE-1A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-101"
+  },
+  {
+   "id": "SE101-BSSE-1A::1",
+   "offeringId": "SE101-BSSE-1A",
+   "assignmentId": "SE101-BSSE-1A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 6,
+   "slots": [
+    6
+   ],
+   "duration": 1,
+   "roomId": "R-202"
+  },
+  {
+   "id": "SE201-BSSE-3A::0",
+   "offeringId": "SE201-BSSE-3A",
+   "assignmentId": "SE201-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3,
+    4
+   ],
+   "duration": 2,
+   "roomId": "R-202"
+  },
+  {
+   "id": "SE201-BSSE-3A::1",
+   "offeringId": "SE201-BSSE-3A",
+   "assignmentId": "SE201-BSSE-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE202-BSSE-3A::0",
+   "offeringId": "SE202-BSSE-3A",
+   "assignmentId": "SE202-BSSE-3A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 4,
+   "slots": [
+    4,
+    5
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE202-BSSE-3A::1",
+   "offeringId": "SE202-BSSE-3A",
+   "assignmentId": "SE202-BSSE-3A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 1,
+   "slots": [
+    1
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE301-BSSE-5A::0",
+   "offeringId": "SE301-BSSE-5A",
+   "assignmentId": "SE301-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 5,
+   "slots": [
+    5,
+    6
+   ],
+   "duration": 2,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE301-BSSE-5A::1",
+   "offeringId": "SE301-BSSE-5A",
+   "assignmentId": "SE301-BSSE-5A",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE301L-BSSE-5A::0",
+   "offeringId": "SE301L-BSSE-5A",
+   "assignmentId": "SE301L-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Tue",
+   "startSlot": 0,
+   "slots": [
+    0,
+    1,
+    2
+   ],
+   "duration": 3,
+   "roomId": "L-1"
+  },
+  {
+   "id": "SE302-BSSE-5A::0",
+   "offeringId": "SE302-BSSE-5A",
+   "assignmentId": "SE302-BSSE-5A",
+   "blockIndex": 0,
+   "day": "Mon",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-104"
+  },
+  {
+   "id": "SE302-BSSE-5A::1",
+   "offeringId": "SE302-BSSE-5A",
+   "assignmentId": "SE302-BSSE-5A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 7,
+   "slots": [
+    7
+   ],
+   "duration": 1,
+   "roomId": "R-201"
+  },
+  {
+   "id": "SE401-BSSE-7A::0",
+   "offeringId": "SE401-BSSE-7A",
+   "assignmentId": "SE401-BSSE-7A",
+   "blockIndex": 0,
+   "day": "Thu",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-203"
+  },
+  {
+   "id": "SE401-BSSE-7A::1",
+   "offeringId": "SE401-BSSE-7A",
+   "assignmentId": "SE401-BSSE-7A",
+   "blockIndex": 1,
+   "day": "Fri",
+   "startSlot": 3,
+   "slots": [
+    3
+   ],
+   "duration": 1,
+   "roomId": "R-103"
+  },
+  {
+   "id": "SE401L-BSSE-7A::0",
+   "offeringId": "SE401L-BSSE-7A",
+   "assignmentId": "SE401L-BSSE-7A",
+   "blockIndex": 0,
+   "day": "Fri",
+   "startSlot": 6,
+   "slots": [
+    6,
+    7,
+    8
+   ],
+   "duration": 3,
+   "roomId": "L-2"
+  },
+  {
+   "id": "SE402-BSSE-7A::0",
+   "offeringId": "SE402-BSSE-7A",
+   "assignmentId": "SE402-BSSE-7A",
+   "blockIndex": 0,
+   "day": "Wed",
+   "startSlot": 2,
+   "slots": [
+    2,
+    3
+   ],
+   "duration": 2,
+   "roomId": "R-103"
+  },
+  {
+   "id": "SE402-BSSE-7A::1",
+   "offeringId": "SE402-BSSE-7A",
+   "assignmentId": "SE402-BSSE-7A",
+   "blockIndex": 1,
+   "day": "Thu",
+   "startSlot": 4,
+   "slots": [
+    4
+   ],
+   "duration": 1,
+   "roomId": "R-102"
+  }
+ ],
+ "lockedSessions": []
 }

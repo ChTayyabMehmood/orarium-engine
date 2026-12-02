@@ -22,7 +22,8 @@ FIXTURE = ROOT / "tests" / "fixtures" / "studio-26-sections.json"
 def compile_in_studio(path: Path) -> Problem:
     script = """
       import fs from 'node:fs';
-      import { normalizeDataset, compileEngineProblem } from './frontend/js/store.mjs';
+      import { normalizeDataset } from './frontend/js/model.mjs';
+      import { compileEngineProblem } from './frontend/js/engine.mjs';
       const raw = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
       console.log(JSON.stringify(compileEngineProblem(normalizeDataset(raw))));
     """

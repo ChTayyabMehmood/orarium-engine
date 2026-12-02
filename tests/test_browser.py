@@ -88,31 +88,44 @@ def browser():
         instance.close()
 
 
-def open_page(browser, url, seed=None):
-    context = browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})
+def session(offering, block, day, start, duration, room):
+    return {"id": f"{offering}::{block}", "offeringId": offering, "assignmentId": offering, "blockIndex": block,
+            "day": day, "startSlot": start, "slots": list(range(start, start + duration)), "duration": duration,
+            "roomId": room}
+
+
+def timetable():
+    """A valid week for ``dataset()``."""
+    return {"schema": "orarium.schedule.v1", "generatedAt": "2027-01-01T00:00:00.000Z", "lockedSessions": [],
+            "sessions": [session("A1", 0, "Mon", 0, 2, "R1"), session("A1", 1, "Tue", 0, 1, "R1"),
+                         session("A2", 0, "Mon", 2, 2, "R1"), session("A3", 0, "Tue", 3, 3, "L1"),
+                         session("A4", 0, "Mon", 4, 2, "R2")]}
+
+
+def clashing():
+    schedule = timetable()
+    schedule["sessions"][2] = session("A2", 0, "Mon", 0, 2, "R1")  # on top of A1 for section A
+    return schedule
+
+
+def open_page(browser, url, seed=None, schedule=None, route="home", viewport=(1400, 900)):
+    context = browser.new_context(accept_downloads=True, viewport={"width": viewport[0], "height": viewport[1]})
     if seed is not None:
-        state = {"dataset": seed, "schedule": None,
-                 "settings": {"mode": "api", "endpoint": "/api/solve", "timeLimitSec": 5, "seed": 3,
-                              "fallbackMock": False, "token": ""}}
+        state = {"dataset": seed, "schedule": schedule, "settings": {"speed": "quick", "quickSec": 5, "seed": 3}}
         context.add_init_script(
             f"if (!localStorage.getItem('{KEY}')) localStorage.setItem('{KEY}', {json.dumps(json.dumps(state))});")
     page = context.new_page()
     page.set_default_timeout(20000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(url + "#/overview")
+    page.goto(url + "#/" + route)
     page.wait_for_selector(".page-head h1")
     return context, page, errors
 
 
 def saved(page):
-    page.wait_for_timeout(350)  # persistence is debounced
+    page.wait_for_timeout(300)  # persistence is debounced
     return json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
-
-
-def protected_state(page):
-    state = saved(page)
-    return state["dataset"]["teachers"], state["dataset"]["rooms"], state["schedule"]
 
 
 def placements(schedule):
@@ -125,24 +138,12 @@ def toast(page, text):
 
 def goto(page, route):
     page.evaluate(f"location.hash = '#/{route}'")
-    page.wait_for_function(f"document.querySelector('#crumbCurrent').textContent.toLowerCase() === '{route}'")
+    title = route.split("/")[0].capitalize()
+    page.wait_for_function(f"document.querySelector('#crumbCurrent').textContent === '{title}'")
 
 
-def generate(page):
-    goto(page, "generate")
-    before = (saved(page)["schedule"] or {}).get("generatedAt")
-    page.locator("button[data-action=run-generate]").first.click()
-    page.wait_for_function(
-        f"((JSON.parse(localStorage.getItem('{KEY}')).schedule || {{}}).generatedAt || null) !== {json.dumps(before)}",
-        timeout=40000)
-    return saved(page)["schedule"]
-
-
-def open_dialog(page, action):
-    goto(page, "timetable")
-    page.click(f"button[data-action={action}]")
-    page.wait_for_selector("#overlay.is-open .overlay-body")
-    page.wait_for_timeout(100)
+def status(page, expected):
+    page.locator(f"[data-status={expected}]").first.wait_for()
 
 
 def close(page):
@@ -150,139 +151,321 @@ def close(page):
     page.wait_for_selector("#overlay:not(.is-open)", state="attached")
 
 
-def row_index(schedule, assignment):
-    return next(i for i, s in enumerate(schedule["sessions"]) if s["assignmentId"] == assignment)
+def accept(page):
+    page.locator("#overlayPanel [data-accept]:not([disabled])").click(timeout=40000)
+    page.wait_for_selector("#overlay:not(.is-open)", state="attached")
 
 
-def repair(page, kind, entity, day):
-    open_dialog(page, "repair")
-    page.click(f"[data-repair-type={kind}]")
-    page.select_option("#repairEntity", entity)
-    page.select_option("#repairDay", day)
-    page.click("[data-repair-all]")
-    page.click("[data-run-repair]")
+def select_class(page, session_id):
+    card = page.locator(f"button[data-session='{session_id}']")
+    if card.get_attribute("aria-pressed") != "true":
+        card.click()
+    page.locator(".side [data-do=lock]").wait_for()
 
 
-def test_generate_lock_regenerate_edit_and_repair(browser):
+def submit(page):
+    page.click("#overlayPanel button[type=submit]")
+
+
+def test_generate_from_home_then_lock_move_undo_and_rearrange(browser):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset())
 
-        goto(page, "generate")
-        page.click("button[data-action=preflight]")
-        page.get_by_text("No obstacle found").wait_for()
-        schedule = generate(page)
-        assert len(schedule["sessions"]) == 5 and not schedule["violations"]
-        assert schedule["verification"]["hard_violations"] == 0
+        # Three clicks from Home: Generate timetable, then Generate.
+        page.click("[data-next=generate]")
+        page.get_by_text("no reason why a timetable would be impossible").wait_for()
+        page.click("#overlayPanel [data-run]")
+        page.wait_for_selector(".week-grid", timeout=40000)
+        status(page, "draft")
+        schedule = saved(page)["schedule"]
+        assert len(schedule["sessions"]) == 5
+        context.close()
 
-        # Lock the first block of the shared class, then regenerate everything else.
-        shared = row_index(schedule, "A1")
-        locked_id = schedule["sessions"][shared]["id"]
-        open_dialog(page, "selective-regenerate")
-        page.check(f"[data-lock-session='{shared}']")
-        page.select_option("#scopeSections", ["S1", "S2"])
-        page.click("[data-select-scope]")
-        assert "4 of 5 sessions may move" in page.inner_text("#scopePreview")
-        page.click("[data-save-locks]")
-        toast(page, "Session locks saved")
-        assert saved(page)["schedule"]["lockedSessions"] == [locked_id]
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "timetable")
+        status(page, "draft")
+        before = placements(saved(page)["schedule"])
 
-        regenerated = generate(page)
-        assert regenerated["lockedSessions"] == [locked_id]
-        assert placements(regenerated)[locked_id] == placements(schedule)[locked_id]
-        schedule = regenerated
+        select_class(page, "A1::0")
+        page.click("[data-do=lock]")
+        assert "is-locked" in page.locator("button[data-session='A1::0']").get_attribute("class")
+        assert page.locator("[data-do=move]").is_disabled()
 
-        # A locked session is not offered for manual editing.
-        open_dialog(page, "manual-edit")
-        assert page.locator("#editSession option").count() == 4
-        unlocked = [s for s in schedule["sessions"] if s["id"] != locked_id]
-        lab = next(i for i, s in enumerate(unlocked) if s["assignmentId"] == "A3")
-        page.select_option("#editSession", str(lab))
-        page.select_option("#editStart", "1")  # not an approved lab window
-        before = protected_state(page)
-        page.click("[data-check-edit]")
-        page.get_by_text("Change rejected").wait_for()
-        assert protected_state(page) == before
+        # Illegal places are red and explained; a legal one moves only that class.
+        select_class(page, "A2::0")
+        page.click("[data-do=move]")
+        page.locator(".week-target.is-ok").first.wait_for()
+        blocked = page.locator("[data-target='Mon|0']")
+        assert "is-no" in blocked.get_attribute("class")
+        assert "two classes" in blocked.get_attribute("title")
+        blocked.click(force=True)
+        assert placements(saved(page)["schedule"]) == before
+        page.click("[data-target='Wed|0']")
+        toast(page, "Move class")
+        moved = placements(saved(page)["schedule"])
+        assert moved["A2::0"][:2] == ("Wed", 0)
+        assert {k: v for k, v in moved.items() if k != "A2::0"} == {k: v for k, v in before.items() if k != "A2::0"}
+        page.keyboard.press("Control+z")
+        page.wait_for_function(f"JSON.parse(localStorage.getItem('{KEY}')).schedule.sessions"
+                               ".find(s => s.id === 'A2::0').day === 'Mon'")
+
+        # "Find another time" really changes the time and respects the lock.
+        select_class(page, "A2::0")
+        page.click("[data-do=rearrange]")
+        accept(page)
+        after = placements(saved(page)["schedule"])
+        assert after["A2::0"][:2] != ("Mon", 2)
+        assert after["A1::0"] == before["A1::0"]
+        status(page, "draft")
+
+        # A whole day or the whole view can be selected.
+        page.click("[data-do=clear]")
+        page.click("[data-day-select=Mon]")
+        assert page.locator("button.class-card[aria-pressed=true]").count() >= 1
+        page.click("button.class-card[aria-pressed=false] >> nth=0", modifiers=["Control"])
+        page.locator(".side", has_text="classes selected").wait_for()
+        page.click("[data-do=clear]")
+        page.click("[data-do=select-all]")
+        page.click("[data-do=lock-all]")
+        assert len(saved(page)["schedule"]["lockedSessions"]) >= 1
+
+        # Generation keeps the locked classes and saves a safety copy first.
+        locked = saved(page)["schedule"]["lockedSessions"]
+        kept = placements(saved(page)["schedule"])
+        stamp = saved(page)["schedule"]["generatedAt"]
+        page.click("[data-do=generate]")
+        page.click("#overlayPanel [data-run]")
+        page.wait_for_function(f"JSON.parse(localStorage.getItem('{KEY}')).schedule.generatedAt !== '{stamp}'",
+                               timeout=40000)
+        generated = saved(page)["schedule"]
+        assert sorted(generated["lockedSessions"]) == sorted(locked)
+        assert all(placements(generated)[key] == kept[key] for key in locked)
+        goto(page, "history")
+        page.locator(".row b", has_text="Before generate").first.wait_for()
+        assert not errors
+        context.close()
+
+
+def test_invalid_timetable_can_be_corrected_but_never_published(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), clashing(), "timetable")
+        status(page, "problems")
+        assert page.locator("[data-do=publish]").count() == 0
+        page.click("[data-do=export]")
+        page.get_by_text("Correct them before exporting").wait_for()
+        assert page.locator("#overlayPanel [data-excel]").is_disabled()
         close(page)
 
-        # Manual edit of a shared class: a clash for either section is rejected;
-        # a free time is previewed and saved, leaving every other block fixed.
-        open_dialog(page, "manual-edit")
-        moving = next(s for s in unlocked if s["assignmentId"] == "A1")
-        other = next(s for s in unlocked if s["assignmentId"] == "A3")  # section B only
-        page.select_option("#editSession", str(unlocked.index(moving)))
-        page.select_option("#editDay", other["day"])
-        page.select_option("#editStart", str(other["startSlot"]))
-        page.click("[data-check-edit]")
-        page.get_by_text("Change rejected").wait_for()
-        busy = {(s["day"], slot) for s in schedule["sessions"] for slot in s["slots"] if s["id"] != moving["id"]}
-        day, start = next((d, a) for d in ("Mon", "Tue", "Wed") for a in range(6)
-                          if d not in {s["day"] for s in schedule["sessions"]
-                                       if s["assignmentId"] == "A1" and s["id"] != moving["id"]}
-                          and (d, a) != (moving["day"], moving["startSlot"])
-                          and all((d, a + k) not in busy and a + k < 6 for k in range(moving["duration"])))
-        page.select_option("#editDay", day)
-        page.select_option("#editStart", str(start))
-        page.click("[data-check-edit]")
-        page.click("[data-save-edit]")
-        toast(page, "Session updated")
-        edited = saved(page)["schedule"]
-        for session_id, place in placements(schedule).items():
-            assert (placements(edited)[session_id] != place) == (session_id == moving["id"])
-        assert edited["lockedSessions"] == [locked_id]
-        schedule = edited
+        goto(page, "timetable/problems")
+        page.get_by_text("has two classes").first.wait_for()
+        page.click("[data-do=fix]")
+        accept(page)
+        status(page, "draft")
 
-        # A room closure moves only the affected sessions and keeps the lock.
-        victim = next(s for s in schedule["sessions"] if s["id"] != locked_id and s["roomId"] in ("R1", "R2"))
-        locked_session = next(s for s in schedule["sessions"] if s["id"] == locked_id)
-        if (victim["roomId"], victim["day"]) != (locked_session["roomId"], locked_session["day"]):
-            repair(page, "room", victim["roomId"], victim["day"])
-            page.click("[data-accept-proposal]")
-            toast(page, "Timetable saved")
-            repaired = saved(page)["schedule"]
-            affected = {s["id"] for s in schedule["sessions"]
-                        if (s["roomId"], s["day"]) == (victim["roomId"], victim["day"])}
-            for session_id, place in placements(schedule).items():
-                assert (placements(repaired)[session_id] != place) == (session_id in affected)
-            assert repaired["lockedSessions"] == [locked_id]
-            schedule = repaired
+        page.click("[data-do=publish]")
+        page.fill("#publishName", "Approved week")
+        page.click("#overlayPanel [data-publish]")
+        toast(page, "Timetable published")
+        status(page, "published")
 
-        # A disruption that touches a lock is refused.
-        before = protected_state(page)
-        repair(page, "room", locked_session["roomId"], locked_session["day"])
-        page.get_by_text("locked session(s) conflict").wait_for()
-        assert protected_state(page) == before
+        goto(page, "timetable")
+        first = saved(page)["schedule"]["sessions"][0]["id"]
+        page.click(f"button[data-session='{first}']")
+        page.click("[data-do=move]")
+        page.locator(".week-target.is-ok").first.click()
+        status(page, "changed")
+        goto(page, "history")
+        page.locator(".row", has_text="Approved week").get_by_text("published").wait_for()
+        assert not errors
+        context.close()
+
+
+def test_absence_and_closure_move_only_affected_classes(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "timetable")
+        status(page, "draft")
+        original = saved(page)
+
+        # The visitor only comes on Monday: no repair exists and nothing changes.
+        page.click("[data-do=absence]")
+        page.select_option("#absEntity", "T3")
+        page.click("[data-absday=Mon]")
+        page.click("#overlayPanel [data-run]")
+        page.get_by_text("Nothing was changed").wait_for(timeout=40000)
         close(page)
+        assert saved(page)["schedule"] == original["schedule"]
+        assert saved(page)["dataset"]["teachers"] == original["dataset"]["teachers"]
 
-        # An impossible repair explains why and changes nothing.
-        visitor = next(s for s in schedule["sessions"] if s["teacherId"] == "T3")
-        before = protected_state(page)
-        repair(page, "teacher", "T3", visitor["day"])
-        page.get_by_text("Proven infeasible").wait_for()
-        assert protected_state(page) == before
+        # A locked class blocks the closure until it is unlocked.
+        select_class(page, "A2::0")
+        page.click("[data-do=lock]")
+        page.click("[data-do=clear]")
+        page.click("[data-do=absence]")
+        page.select_option("#absType", "room")
+        page.select_option("#absEntity", "R1")
+        page.click("[data-absday=Mon]")
+        page.click("#overlayPanel [data-run]")
+        page.get_by_text("Unlock first").wait_for()
         close(page)
+        select_class(page, "A2::0")
+        page.click("[data-do=lock]")
+        page.click("[data-do=clear]")
 
-        # Impossible generation is explained and keeps the previous timetable.
-        goto(page, "teachers")
-        page.click("button[data-action=edit-teacher][data-id=T1]")
-        page.fill("#tWeekly", "1")
-        page.click("#overlayPanel button[type=submit]")
-        goto(page, "generate")
-        page.locator("button[data-action=run-generate]").first.click()
-        page.get_by_text("Proven infeasible").wait_for()
-        assert "weekly cap is 1" in page.inner_text("#view")
-        assert saved(page)["schedule"]["sessions"] == schedule["sessions"]
+        before = placements(saved(page)["schedule"])
+        page.click("[data-do=absence]")
+        page.select_option("#absType", "room")
+        page.select_option("#absEntity", "R1")
+        page.click("[data-absday=Mon]")
+        page.get_by_text("2 classes affected").wait_for()
+        page.click("#overlayPanel [data-run]")
+        accept(page)
+        state = saved(page)
+        after = placements(state["schedule"])
+        for key in before:
+            assert (after[key] != before[key]) == (key in {"A1::0", "A2::0"}), key
+        assert state["dataset"]["rooms"][0]["unavailable"][0]["day"] == "Mon"
+        status(page, "draft")
+        # One undo reverses the closure and the moves together.
+        page.click("#undoButton")
+        state = saved(page)
+        assert placements(state["schedule"]) == before and not state["dataset"]["rooms"][0]["unavailable"]
+        assert not errors
+        context.close()
 
-        # Selective regeneration on out-of-date data refuses to leave a now
-        # illegal block protected, and changes nothing.
-        before = protected_state(page)
-        open_dialog(page, "selective-regenerate")
-        page.click("[data-select-none]")
-        page.check(f"[data-select-session='{row_index(schedule, 'A4')}']")
-        page.click("[data-run-selection]")
-        page.locator("#formError.is-visible").wait_for()
-        assert "Nothing was changed" in page.inner_text("#formError")
-        assert protected_state(page) == before
+
+def test_data_editing_and_placing_new_classes(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "data/teachers")
+        page.fill("input[data-inline=maxWeeklyHours][data-id=T1]", "12")
+        page.press("input[data-inline=maxWeeklyHours][data-id=T1]", "Tab")
+        page.check("[data-select=T1]")
+        page.check("[data-select=T2]")
+        page.select_option("#bulkField", "maxDailyHours")
+        page.fill("#bulkValue", "4")
+        page.click("[data-bulk]")
+        teachers = saved(page)["dataset"]["teachers"]
+        assert teachers[0]["maxWeeklyHours"] == 12
+        assert [t["maxDailyHours"] for t in teachers] == [4, 4, 5]
+
+        page.click("[data-row=delete][data-id=T3]")
+        page.click("#overlayPanel [data-confirm]")
+        assert len(saved(page)["dataset"]["assignments"]) == 3
+        page.click("#undoButton")
+        assert len(saved(page)["dataset"]["assignments"]) == 4
+
+        goto(page, "data/allocations")
+        page.click("[data-row=edit][data-id=A1]")
+        page.fill("#aPattern", "2+2")
+        submit(page)
+        page.get_by_text("must add up to 3 contact hours").wait_for()
         close(page)
+        page.click("[data-add]")
+        page.select_option("#aCourse", "C4")
+        page.select_option("#aTeacher", "T1")
+        page.check("#overlayPanel input[name=sections][value=S2]")
+        submit(page)
+        page.get_by_text("already allocated").wait_for()
+        page.uncheck("#overlayPanel input[name=sections][value=S2]")
+        page.check("#overlayPanel input[name=sections][value=S1]")
+        submit(page)
+        toast(page, "Allocation saved")
+        page.select_option("#groupBy", "section")
+        page.get_by_text("hours a week").first.wait_for()
+
+        before = placements(saved(page)["schedule"])
+        goto(page, "timetable")
+        page.get_by_text("1 class is not placed").wait_for()
+        page.click(".alert [data-do=place]")
+        accept(page)
+        after = placements(saved(page)["schedule"])
+        assert len(after) == len(before) + 1
+        assert all(after[key] == value for key, value in before.items())
+        status(page, "draft")
+        assert not errors
+        context.close()
+
+
+def test_record_forms_and_choosing_between_options(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), route="data/teachers")
+        page.click("[data-add]")
+        page.fill("#tName", "Teacher Four")
+        submit(page)
+        goto(page, "data/rooms")
+        page.click("[data-add]")
+        page.fill("#rName", "Room 3")
+        page.fill("#rCapacity", "40")
+        submit(page)
+        goto(page, "data/courses")
+        page.click("[data-add]")
+        page.fill("#cCode", "CS 5")
+        page.fill("#cTitle", "Seminar")
+        page.fill("#cHours", "1")
+        submit(page)
+        goto(page, "data/sections")
+        page.click("[data-add]")
+        page.fill("#sLabel", "CS C")
+        page.fill("#sStrength", "25")
+        submit(page)
+        data = saved(page)["dataset"]
+        assert [len(data[k]) for k in ("teachers", "rooms", "courses", "sections")] == [4, 4, 5, 3]
+        assert data["courses"][-1]["contactHours"] == 1
+
+        goto(page, "timetable")
+        page.click("[data-do=generate]")
+        page.check("#overlayPanel input[value=students]")
+        page.check("#threeOptions")
+        page.click("#overlayPanel [data-run]")
+        page.locator("[data-use='2']").click(timeout=60000)
+        toast(page, "Timetable generated")
+        state = saved(page)
+        assert len(state["schedule"]["sessions"]) == 5
+        assert state["dataset"]["constraints"]["priorities"]["gaps"] == 3
+        status(page, "draft")
+        assert not errors
+        context.close()
+
+
+def test_availability_painting_settings_and_priorities(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), route="availability/teachers/T1")
+        first = page.locator("[data-cell='Mon|0']").bounding_box()
+        last = page.locator("[data-cell='Mon|2']").bounding_box()
+        page.mouse.move(first["x"] + 5, first["y"] + 5)
+        page.mouse.down()
+        page.mouse.move(last["x"] + 5, last["y"] + 5, steps=12)
+        page.mouse.up()
+        assert saved(page)["dataset"]["teachers"][0]["hardUnavailable"] == [
+            {"day": "Mon", "slots": [0, 1, 2], "reason": ""}]
+        page.click("[data-brush=prefer]")
+        page.click("[data-cell='Tue|0']")
+        assert saved(page)["dataset"]["teachers"][0]["soft"]["preferredSlots"][0]["day"] == "Tue"
+        page.focus("[data-cell='Tue|1']")
+        page.keyboard.press("Enter")  # painting also works from the keyboard
+        assert saved(page)["dataset"]["teachers"][0]["soft"]["preferredSlots"][0]["slots"] == [0, 1]
+        page.select_option("#scope", "lab")
+        page.click("[data-brush=cannot]")
+        page.click("[data-line=day][data-value=Wed]")
+        assert saved(page)["dataset"]["teachers"][0]["typeUnavailable"]["lab"][0]["slots"] == list(range(6))
+
+        goto(page, "availability/rooms/R1")
+        page.click("[data-cell='Mon|1']")
+        assert saved(page)["dataset"]["rooms"][0]["unavailable"][0]["slots"] == [1]
+        goto(page, "availability/department")
+        page.fill("#reason", "Meeting")
+        page.click("[data-cell='Wed|5']")
+        assert saved(page)["dataset"]["timeGrid"]["blocked"] == [{"day": "Wed", "slots": [5], "reason": "Meeting"}]
+
+        goto(page, "settings")
+        page.check("input[name=day][value=Thu]")
+        page.select_option("#s-early", "2")
+        page.click("[data-preset=students]")
+        page.locator("#settingsForm button[type=submit]").click()
+        page.click("#overlayPanel [data-confirm]")
+        toast(page, "Settings saved")
+        data = saved(page)["dataset"]
+        assert data["timeGrid"]["days"] == ["Mon", "Tue", "Wed", "Thu"]
+        assert data["constraints"]["earlyStartSlot"] == 2
+        assert data["constraints"]["priorities"]["earlyStart"] == 3
         assert not errors
         context.close()
 
@@ -294,89 +477,56 @@ def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
         context, page, errors = open_page(browser, url, dataset())
         # Slow animation frames, as on a loaded machine.
         page.evaluate("window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400)")
-        page.click("#quickImportTop")
+        page.click("#importButton")
         page.set_input_files("#importFile", str(bad))
         page.get_by_text("Row 3: duplicate assignment ID A2.").wait_for(timeout=5000)
         assert errors == []
         context.close()
 
 
-def test_preferences_patterns_import_export_and_print(browser, tmp_path):
+def test_workbook_import_export_and_print(browser, tmp_path):
     with studio() as url:
-        context, page, errors = open_page(browser, url, dataset())
-
-        goto(page, "teachers")
-        page.click("button[data-action=edit-teacher][data-id=T1]")
-        page.click("[data-day-toggle=theory-block][data-day=Wed]")
-        page.locator(".type-windows summary").nth(1).click()
-        page.click("[data-slot-prefix=lab-pref][data-day=Mon][data-slot='0']")
-        page.click("#overlayPanel button[type=submit]")
-        teacher = saved(page)["dataset"]["teachers"][0]
-        assert teacher["theoryUnavailableDays"] == ["Wed"]
-        assert teacher["soft"]["typeAvoid"]["lab"][0]["slots"] == [0]
-
-        page.evaluate("location.hash = '#/rooms'")  # its breadcrumb reads "Rooms & labs"
-        page.click("button[data-action=edit-room][data-id=R1]")
-        page.click("[data-slot-prefix=room-off][data-day=Mon][data-slot='1']")
-        page.click("#overlayPanel button[type=submit]")
-        assert saved(page)["dataset"]["rooms"][0]["unavailable"] == [{"day": "Mon", "slots": [1]}]
-
-        goto(page, "generate")
-        page.click("button[data-action=priority-preset][data-preset=students]")
-        assert saved(page)["dataset"]["constraints"]["priorities"]["gaps"] == 3
-
-        goto(page, "assignments")
-        page.click("button[data-action=edit-assignment][data-id=A1]")
-        page.fill("#aPattern", "2+2")
-        page.click("#overlayPanel button[type=submit]")
-        page.get_by_text("must add up to 3 contact hours").wait_for()
-        page.fill("#aPattern", "1+2")
-        page.click("#overlayPanel button[type=submit]")
-        assert saved(page)["dataset"]["assignments"][0]["blockPattern"] == [1, 2]
-
-        bad = tmp_path / "bad.csv"
-        bad.write_text("id,courseId,teacherId,sectionIds,studentCount\nA2,C2,T2,S1,0\nA2,C2,T2,,5\n")
-        page.click("#quickImportTop")
-        page.set_input_files("#importFile", str(bad))
-        page.get_by_text("Row 3: duplicate assignment ID A2.").wait_for()
-        close(page)
-
-        sheet = tmp_path / "availability.xlsx"
-        sheet.write_bytes(write_workbook([{"name": "Availability", "rows": [
-            ["teacherId", "kind", "appliesTo", "day", "periods", "reason"],
-            ["T2", "unavailable", "all", "Tue", "1|2", "Committee"],
-            ["Teacher Two", "unavailable", "lab", "Wed", "all", ""]]}]))
-        page.click("#quickImportTop")
-        page.set_input_files("#importFile", str(sheet))
-        page.get_by_text("Shape looks valid").wait_for()
-        page.click("#applyImport")
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "data/rooms")
+        page.click("#importButton")
+        with page.expect_download() as download:
+            page.click("#overlayPanel [data-template]")
+        template = tmp_path / "data.xlsx"
+        download.value.save_as(template)
+        sheets = read_workbook(template.read_bytes())
+        rooms = next(s for s in sheets if s["name"] == "Rooms")["rows"]
+        column = rooms[0].index("capacity")
+        rooms[1][column] = "many"
+        edited = tmp_path / "edited.xlsx"
+        edited.write_bytes(write_workbook(sheets))
+        page.set_input_files("#importFile", str(edited))
+        page.get_by_text("Rooms row 2: capacity must be a positive whole number.").wait_for()
+        assert page.locator("#overlayPanel [data-apply]").is_disabled()
+        rooms[1][column] = "90"
+        fixed = tmp_path / "fixed.xlsx"
+        fixed.write_bytes(write_workbook(sheets))
+        page.set_input_files("#importFile", str(fixed))
+        page.click("#overlayPanel [data-apply]:not([disabled])")
         toast(page, "Data imported")
-        teacher = saved(page)["dataset"]["teachers"][1]
-        assert teacher["hardUnavailable"] == [{"day": "Tue", "slots": [0, 1], "reason": "Committee"}]
-        assert teacher["typeUnavailable"]["lab"][0]["day"] == "Wed"
-
-        schedule = generate(page)
-        assert not schedule["violations"]
-        for s in schedule["sessions"]:
-            assert not (s["roomId"] == "R1" and s["day"] == "Mon" and 1 in s["slots"])
-            assert not (s["teacherId"] == "T1" and s["day"] == "Wed")
-            assert not (s["assignmentId"] == "A3" and s["day"] == "Wed")
-        assert len([s for s in schedule["sessions"] if s["assignmentId"] == "A1"]) == 2
+        assert saved(page)["dataset"]["rooms"][0]["capacity"] == 90
 
         goto(page, "timetable")
+        status(page, "draft")
+        page.click("[data-do=export]")
         with page.expect_download() as download:
-            page.click("button[data-action=export-xlsx]")
-        target = tmp_path / "export.xlsx"
+            page.click("#overlayPanel [data-excel]:not([disabled])")
+        target = tmp_path / "timetable.xlsx"
         download.value.save_as(target)
-        sheets = {s["name"]: s["rows"] for s in read_workbook(target.read_bytes())}
-        assert {"Sessions", "By section", "By teacher", "By room", "Summary"} <= set(sheets)
-        assert len(sheets["Sessions"]) == 1 + sum(len(s["sectionIds"]) for s in schedule["sessions"])
+        exported = {s["name"]: s["rows"] for s in read_workbook(target.read_bytes())}
+        assert list(exported) == ["Department", "Sections", "Teachers", "Rooms", "Class list", "Summary"]
+        assert len(exported["Class list"]) == 1 + 7  # one row per section of each class
 
         page.evaluate("window.print = () => { window.printed = true; }")
-        page.click("button[data-action=print]")
-        page.click("[data-print=section]")
-        assert page.evaluate("window.printed") is True
+        page.select_option("#printView", "section")
+        page.select_option("#printEntity", "")
+        page.click("#overlayPanel [data-print]")
+        page.wait_for_function("window.printed === true")
         assert page.locator("#printRoot .print-page").count() == 2
+        assert "Draft" in page.locator("#printRoot").inner_html()
         page.emulate_media(media="print")
         assert page.locator("#printRoot table").first.is_visible()
         assert not page.locator("#view").is_visible()
@@ -386,41 +536,47 @@ def test_preferences_patterns_import_export_and_print(browser, tmp_path):
         context.close()
 
 
-def test_versions_compare_restore_backup_and_restart_recovery(browser, tmp_path):
+def test_versions_compare_restore_backup_semester_and_recovery(browser, tmp_path):
     with studio() as url:
-        context, page, errors = open_page(browser, url, dataset())
-        original = generate(page)
-        open_dialog(page, "version-history")
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "history")
         page.fill("#versionName", "Approved")
-        page.click("[data-save-version]")
+        page.click("[data-save]")
         toast(page, "Version saved")
 
-        goto(page, "teachers")
-        page.click("button[data-action=edit-teacher][data-id=T1]")
+        goto(page, "data/teachers")
+        page.click("[data-row=edit][data-id=T1]")
         page.fill("#tWeekly", "12")
-        page.click("#overlayPanel button[type=submit]")
+        submit(page)
 
-        open_dialog(page, "version-history")
+        goto(page, "history")
         approved = page.locator("#compareA option", has_text="Approved").get_attribute("value")
         page.select_option("#compareA", approved)
         page.click("[data-compare]")
         page.get_by_text("1 changed (T1)").wait_for()
-        page.locator(".panel-list-row", has_text="Approved").locator("[data-restore-version]").click()
-        page.click("[data-confirm]")
+        page.locator(".row", has_text="Approved").locator("[data-restore]").click()
+        page.click("#overlayPanel [data-confirm]")
         toast(page, "Version restored")
         state = saved(page)
         assert state["dataset"]["teachers"][0]["maxWeeklyHours"] == 15
-        assert state["schedule"]["sessions"] == original["sessions"]
+        assert state["schedule"]["sessions"] == timetable()["sessions"]
 
-        open_dialog(page, "version-history")
         with page.expect_download() as download:
-            page.click("[data-download-backup]")
+            page.click("[data-backup]")
         backup = tmp_path / "backup.json"
         download.value.save_as(backup)
         assert any(v["name"] == "Approved" for v in json.loads(backup.read_text())["versions"])
-        page.set_input_files("[data-upload-backup]", str(backup))
-        toast(page, "0 versions added")
-        close(page)
+        page.set_input_files("[data-upload]", str(backup))
+        toast(page, "Backup restored")
+
+        page.click("[data-new-semester]")
+        page.fill("#semesterName", "Spring")
+        page.uncheck("#keepAllocations")
+        page.click("#overlayPanel [data-create]")
+        toast(page, "New semester started")
+        state = saved(page)
+        assert state["dataset"]["meta"]["term"] == "Spring"
+        assert state["dataset"]["assignments"] == [] and state["schedule"] is None
+        page.locator(".row b", has_text="Fall · final").first.wait_for()
         page.wait_for_timeout(3200)  # automatic snapshot
         assert not errors
         context.close()
@@ -428,9 +584,22 @@ def test_versions_compare_restore_backup_and_restart_recovery(browser, tmp_path)
     # A restarted server and a browser with no storage recover the latest work.
     with studio() as url:
         context, page, errors = open_page(browser, url)
-        toast(page, "Restored your latest saved work")
-        state = saved(page)
-        assert state["dataset"]["meta"]["name"] == "Browser check"
-        assert state["schedule"]["sessions"] == original["sessions"]
+        toast(page, "Work restored from the latest saved version")
+        assert saved(page)["dataset"]["meta"]["term"] == "Spring"
+        assert not errors
+        context.close()
+
+
+def test_sample_department_and_phone_layout(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, viewport=(390, 800))
+        for route in ("home", "data/teachers", "data/allocations", "availability/teachers", "timetable",
+                      "timetable/quality", "history", "settings"):
+            goto(page, route)
+            page.wait_for_timeout(100)
+            assert page.evaluate("document.documentElement.scrollWidth") <= 391, route
+        goto(page, "timetable")
+        assert page.locator(".agenda").is_visible()
+        assert not page.locator(".timetable-main .week-shell").is_visible()
         assert not errors
         context.close()
