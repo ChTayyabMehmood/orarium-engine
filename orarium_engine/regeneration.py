@@ -46,7 +46,7 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
                 p for p in ctx.domains[key] if (p.day, p.start_slot, p.room_id) == signature
             ):
                 current[key] = rng.choice(ctx.domains[key])
-    best, evaluation, stats = tabu_search(ctx, current, options, deadline)
+    best, evaluation, stats = tabu_search(ctx, current, options, deadline, original=original)
     result = _schedule(ctx, best, options, stats)
     verification = verify_summary(problem, result)
     if verification['hard_violations']:

@@ -46,3 +46,12 @@ def test_locked_selected_session_is_preserved():
     problem, schedule = example()
     with pytest.raises(ValueError, match='locked'):
         regenerate(problem, schedule, {('O1', 0)}, {('O1', 0)}, SolveOptions(time_limit_sec=1))
+
+
+def test_regeneration_prefers_fewer_changes():
+    problem, schedule = example()
+    problem.teachers[0].unavailable = [SlotWindow('Tue', [0])]
+    result, report = regenerate(problem, schedule, {('O1', 0), ('O2', 0)}, set(),
+                                SolveOptions(time_limit_sec=1, tabu_iterations=1000))
+    assert result.placements[1] == schedule.placements[1]
+    assert report['changed'] == 1

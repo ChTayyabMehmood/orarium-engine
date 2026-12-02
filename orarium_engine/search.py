@@ -227,7 +227,8 @@ def _kempe_candidate(ctx: EngineContext, current: dict, key: tuple[str, int],
 
 
 def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
-                options: SolveOptions, deadline: float | None = None) -> tuple[dict, EvalResult, dict]:
+                options: SolveOptions, deadline: float | None = None,
+                original: dict[tuple[str, int], Placement] | None = None) -> tuple[dict, EvalResult, dict]:
     rng = random.Random(options.seed)
     current = _copy_placements(initial)
     current_eval = ctx.evaluate(current)
@@ -242,6 +243,13 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     kempe = 0
     hot_keys = set(current_eval.clashing_keys | current_eval.soft_hot)
     since_refresh = 0
+    current_changes = sum(current[k] != original[k] for k in current) if original is not None else 0
+    best_changes_count = current_changes
+
+    def rank(evaluation: EvalResult, changes: int) -> tuple:
+        if original is None:
+            return _rank(evaluation)
+        return evaluation.hard, changes, evaluation.soft
 
     while iterations < options.tabu_iterations:
         if deadline is not None and time.perf_counter() >= deadline:
@@ -250,6 +258,7 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         best_changes = None
         best_move_eval = None
         best_reverses: list[tuple] = []
+        best_move_changes_count = 0
 
         hot = sorted(hot_keys)
         for _ in range(options.neighborhood):
@@ -267,15 +276,20 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
                 changes = [(key, current[key], cand)]
 
             cand_eval = ctx.evaluate_moves(current, state, changes)
+            candidate_changes_count = current_changes
+            if original is not None:
+                candidate_changes_count += sum(int(new != original[k]) - int(old != original[k])
+                                               for k, old, new in changes)
             move_sigs = [(k, new.day, new.start_slot, new.room_id) for k, _, new in changes]
             reverses = [(k, old.day, old.start_slot, old.room_id) for k, old, _ in changes]
             # Tabu stores vacated positions; aspiration may override.
-            if any(sig in tabu_set for sig in move_sigs) and _rank(cand_eval) >= _rank(best_eval):
+            if any(sig in tabu_set for sig in move_sigs) and rank(cand_eval, candidate_changes_count) >= rank(best_eval, best_changes_count):
                 continue
-            if best_move_eval is None or _rank(cand_eval) < _rank(best_move_eval):
+            if best_move_eval is None or rank(cand_eval, candidate_changes_count) < rank(best_move_eval, best_move_changes_count):
                 best_changes = changes
                 best_move_eval = cand_eval
                 best_reverses = reverses
+                best_move_changes_count = candidate_changes_count
 
         if best_changes is None or best_move_eval is None:
             continue
@@ -284,6 +298,7 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         # The delta evaluation is already exact for this state. Refresh the
         # full score/hot sets only periodically instead of every accepted move.
         current_eval = best_move_eval
+        current_changes = best_move_changes_count
         since_refresh += 1
         if since_refresh >= 10:
             current_eval = ctx.evaluate(current)
@@ -303,9 +318,10 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
             tabu_queue.append(reverse)
             tabu_set.add(reverse)
 
-        if _rank(current_eval) < _rank(best_eval):
+        if rank(current_eval, current_changes) < rank(best_eval, best_changes_count):
             best = _copy_placements(current)
             best_eval = current_eval
+            best_changes_count = current_changes
             if options.verbose:
                 print(f"    tabu {iterations}: cost={best_eval.total} hard={best_eval.hard} soft={best_eval.soft}")
 
