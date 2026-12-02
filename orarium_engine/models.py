@@ -328,7 +328,7 @@ class Schedule:
 
 DEFAULT_RULES: dict[str, Any] = {
     "max_days_per_section": 4,
-    "hard_4day": True,
+    "hard_4day": False,
     "hard_teacher_weekly_cap": True,
     "hard_teacher_daily_cap": False,
     "max_daily_hours": 5,

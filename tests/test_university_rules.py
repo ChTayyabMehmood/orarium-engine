@@ -48,6 +48,21 @@ def test_patterns_follow_configured_days():
     assert EngineContext(problem).domains[("O1", 0)]
 
 
+def test_soft_day_target_allows_five_days():
+    problem = make_problem()
+    problem.rules["hard_4day"] = False
+    problem.sections[0].target_days = 4
+    problem.offerings[0].block_pattern = [1] * 5
+    assign_patterns(problem)
+    assert problem.sections[0].active_days == problem.time_grid.days
+    placements = [Placement("O1", i, day, 1, [1], "R1", 1)
+                  for i, day in enumerate(problem.time_grid.days)]
+    result = verify_summary(problem, Schedule(problem.problem_id, placements))
+    assert result["hard_violations"] == 0
+    evaluation = EngineContext(problem).evaluate({(p.offering_id, p.block_index): p for p in placements})
+    assert evaluation.components["s8_extra_day"] > 0
+
+
 def test_nonzero_slot_ids_are_legal():
     problem = make_problem()
     problem.time_grid.slots = [{"slot_id": i, "start": "08:00", "end": "09:00"} for i in (10, 11)]

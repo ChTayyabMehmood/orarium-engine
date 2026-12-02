@@ -300,14 +300,13 @@ function candidateScore(ctx, session, candidate, rng) {
 }
 
 function canPlace(ctx, session, candidate) {
-  const { state, blocked, teacherBusy, roomBusy, teachersById, sectionsById, options } = ctx;
+  const { state, blocked, teacherBusy, roomBusy, teachersById, options } = ctx;
   const { day, startSlot, room } = candidate;
   const slots = Array.from({ length: session.duration }, (_, i) => startSlot + i);
   if (session.blockIndex === 0 && session.pinned && (day !== session.pinned.day || startSlot !== Number(session.pinned.slot))) return false;
   const teacher = teachersById.get(session.teacherId);
   const maxDaily = Number(options.maxDailyHours) || 7;
   const maxTeacherDaily = Number(options.maxTeacherDailyHours) || 5;
-  const maxDays = Number(options.maxDaysPerSection) || 4;
   const validSlots = new Set(ctx.dataset.timeGrid.slots.map(slotNumber));
 
   if (slots.some((s) => !validSlots.has(s) || blocked.has(key(day, s)))) return false;
@@ -325,9 +324,6 @@ function canPlace(ctx, session, candidate) {
   for (const sid of session.sectionIds) {
     if (slots.some((s) => state.sectionBusy.has(key(sid, day, s)))) return false;
     if (session.duration + (state.sectionDayHours.get(key(sid, day)) || 0) > maxDaily) return false;
-    const days = state.sectionDays.get(sid) || new Set();
-    const sectionCap = Math.min(maxDays, Number(sectionsById.get(sid)?.targetDays) || maxDays);
-    if (options.enforceFourDay !== false && !days.has(day) && days.size >= sectionCap) return false;
   }
 
   if (session.patternLength > 1 && options.hardCourseSpread !== false) {
@@ -557,7 +553,6 @@ export function validateSessions(dataset, sessions, options = {}) {
   const teacherHours = new Map();
   const teacherDayHours = new Map();
   const offeringDays = new Map();
-  const maxDays = Number(options.maxDaysPerSection || dataset.constraints?.maxDaysPerSection || 4);
   const maxDaily = Number(options.maxDailyHours || dataset.constraints?.maxDailyHours || 7);
   const maxTeacherDaily = Number(options.maxTeacherDailyHours || dataset.constraints?.maxTeacherDailyHours || 5);
   const gridSlotIds = dataset.timeGrid.slots.map((s) => Number(s.id ?? s.slot_id));
@@ -648,10 +643,6 @@ export function validateSessions(dataset, sessions, options = {}) {
   sectionDays.forEach((_, k) => {
     const [sid] = k.split('|');
     sectionDayCount.set(sid, (sectionDayCount.get(sid) || 0) + 1);
-  });
-  sectionDayCount.forEach((days, sid) => {
-    const sectionCap = Math.min(maxDays, Number(sections.get(sid)?.targetDays) || maxDays);
-    if (options.enforceFourDay !== false && days > sectionCap) violations.push({ type: 'SECTION_DAYS', section: sid, days, maxDays: sectionCap });
   });
   sectionDayHours.forEach((hours, k) => {
     if (hours > maxDaily) violations.push({ type: 'SECTION_DAILY_LOAD', key: k, hours, maxDaily });

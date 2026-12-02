@@ -32,7 +32,7 @@ export const DEFAULT_CONSTRAINTS = {
   maxDailyHours: 7,
   maxTeacherDailyHours: 5,
   gapTarget: 1,
-  enforceFourDay: true,
+  enforceFourDay: false,
   protectLunch: false,
   hardCourseSpread: true,
   solver: { mode: 'mock', endpoint: '/api/solve', timeLimitSec: 30, seed: 42 },
@@ -827,7 +827,7 @@ export function compileEngineProblem(ds = state.dataset) {
     rules: {
       max_days_per_section: Number(ds.constraints.maxDaysPerSection) || 4,
       min_days_per_section: Number(ds.constraints.minDaysPerSection) || 1,
-      hard_4day: Boolean(ds.constraints.enforceFourDay),
+      hard_4day: false,
       hard_teacher_weekly_cap: true,
       hard_teacher_daily_cap: true,
       max_daily_hours: Number(ds.constraints.maxTeacherDailyHours) || 5,
