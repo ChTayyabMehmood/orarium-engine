@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { expandSessions, generateSchedule, repairSchedule, validateSessions, patternFor } from '../js/scheduler.mjs';
 import {
   normalizeDataset, normalizeCourse, detectImportKind, compileEngineProblem, compileSolveRequest, exportCSV,
-  normalizeScheduleResponse, validateDataset,
+  normalizeScheduleResponse, validateDataset, DEFAULT_TIME_GRID,
 } from '../js/store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,16 @@ ds.assignments.filter((a) => a.sectionIds.length > 1).forEach((a) => {
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
+
+test('default teaching periods are one hour with no assumed blocked windows', () => {
+  assert.deepEqual(DEFAULT_TIME_GRID.blocked, []);
+  assert.equal(DEFAULT_TIME_GRID.slots[0].start, '08:30');
+  assert.equal(DEFAULT_TIME_GRID.slots.at(-1).end, '17:30');
+  for (const slot of DEFAULT_TIME_GRID.slots) {
+    const minutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    assert.equal(minutes(slot.end) - minutes(slot.start), 60);
+  }
+});
 
 test('normalizer keeps SEN 320 theory and lab identities separate', () => {
   const theory = ds.assignments.find((a) => a.id === 'OFF-BSCS-S8A-SEN320');

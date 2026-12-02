@@ -9,21 +9,18 @@ export const SCHEMA = 'orarium.dataset.v1';
 export const DEFAULT_TIME_GRID = {
   days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
   slots: [
-    { slot_id: 0, start: '08:30', end: '09:25' },
-    { slot_id: 1, start: '09:30', end: '10:25' },
-    { slot_id: 2, start: '10:30', end: '11:25' },
-    { slot_id: 3, start: '11:30', end: '12:25' },
-    { slot_id: 4, start: '12:30', end: '13:25' },
-    { slot_id: 5, start: '13:30', end: '14:25' },
-    { slot_id: 6, start: '14:30', end: '15:25' },
-    { slot_id: 7, start: '15:30', end: '16:25' },
-    { slot_id: 8, start: '16:30', end: '17:25' },
+    { slot_id: 0, start: '08:30', end: '09:30' },
+    { slot_id: 1, start: '09:30', end: '10:30' },
+    { slot_id: 2, start: '10:30', end: '11:30' },
+    { slot_id: 3, start: '11:30', end: '12:30' },
+    { slot_id: 4, start: '12:30', end: '13:30' },
+    { slot_id: 5, start: '13:30', end: '14:30' },
+    { slot_id: 6, start: '14:30', end: '15:30' },
+    { slot_id: 7, start: '15:30', end: '16:30' },
+    { slot_id: 8, start: '16:30', end: '17:30' },
   ],
   labWindows: [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
-  blocked: [
-    { day: 'Fri', slots: [5], reason: 'Friday Jummah prayer' },
-    { day: 'Wed', slots: [7], reason: 'CSP / departmental events' },
-  ],
+  blocked: [],
 };
 
 export const DEFAULT_CONSTRAINTS = {
