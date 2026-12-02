@@ -4,7 +4,7 @@ Last updated 2026-12-02. Keep existing uncommitted user changes intact. Mark an 
 
 ## Immediate next action
 
-Add section and teacher scope selection to Studio, then verify locks, protected placements and failed regeneration in browser and department-scale tests. The search now ranks feasible results by changed-session count before soft quality.
+Verify the new section and teacher scope selector with a feasible isolated dataset in the browser, then test locks, protected placements and failed regeneration at department scale. The bundled demo currently has two room-capacity findings.
 
 ## Departmental model and optimizer
 

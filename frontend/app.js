@@ -1581,10 +1581,21 @@ function openSelectiveRegeneration() {
     kicker: 'Timetable',
     wide: true,
     body: `<p class="modal-copy">Choose sessions to move. Locked and unselected sessions remain fixed. Shared classes affect every section listed.</p>
+      <div class="field-grid"><div class="field"><label for="scopeSections">Select sections</label><select id="scopeSections" multiple size="5">${ds().sections.map((s) => `<option value="${attr(s.id)}">${esc(s.label || s.id)}</option>`).join('')}</select></div>
+      <div class="field"><label for="scopeTeachers">Select teachers</label><select id="scopeTeachers" multiple size="5">${ds().teachers.map((t) => `<option value="${attr(t.id)}">${esc(t.name || t.id)}</option>`).join('')}</select></div></div>
+      <button class="btn btn-ghost btn-sm" type="button" data-select-scope>Select matching sessions</button>
       <div class="panel-list">${sessions.map((s, i) => `<div class="panel-list-row"><div><b>${esc(courses.get(s.courseId)?.code || s.courseId)}</b><small>${esc(s.day)} · ${esc(slotTime(ds().timeGrid, s.startSlot).start)} · ${esc((s.sectionIds || []).join(', '))} · ${esc(s.teacherId)} · ${esc(s.roomId || 'Online')}</small></div><label><input type="checkbox" data-select-session="${i}"> Select</label><label><input type="checkbox" data-lock-session="${i}" ${savedLocks.has(s.id) ? 'checked' : ''}> Lock</label></div>`).join('')}</div>
       <div class="form-error" id="formError"></div>`,
     footer: `<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-ghost" data-save-locks>Save locks</button><button class="btn btn-primary" data-run-selection>Preview changes</button>`,
     onMount: (panel) => {
+      panel.querySelector('[data-select-scope]').addEventListener('click', () => {
+        const sections = new Set([...panel.querySelector('#scopeSections').selectedOptions].map((o) => o.value));
+        const teachers = new Set([...panel.querySelector('#scopeTeachers').selectedOptions].map((o) => o.value));
+        panel.querySelectorAll('[data-select-session]').forEach((checkbox) => {
+          const session = sessions[Number(checkbox.dataset.selectSession)];
+          checkbox.checked = teachers.has(session.teacherId) || session.sectionIds.some((id) => sections.has(id));
+        });
+      });
       panel.querySelector('[data-save-locks]').addEventListener('click', () => {
         if (state.schedule !== original) { toast('Timetable changed. Open this dialog again.', 'error'); closeOverlay(); return; }
         const lockedSessions = [...panel.querySelectorAll('[data-lock-session]:checked')].map((e) => sessions[Number(e.dataset.lockSession)].id);
