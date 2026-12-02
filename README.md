@@ -203,6 +203,26 @@ Measured (seed 42, 60 s, 165 blocks, 18 sections, 105 courses, 40 teachers, 9 ha
 So the engine **does generate a complete, independently verified weekly timetable**
 from the assignment data once it is converted to canonical JSON.
 
+### Studio dataset (`orarium.dataset.v1`)
+
+`examples/studio_dataset_to_problem.py` converts the richer studio schema — hard
+unavailability, VFM campus windows, teacher soft preferences, room locks, pinned
+offerings, shared/combined sections — to canonical JSON:
+
+```bash
+python examples/studio_dataset_to_problem.py orarium-synthetic-fall2026-26sections.json \
+  --out stress_problem.json
+python -m orarium_engine.cli solve --problem stress_problem.json \
+  --out stress_schedule.json --time 90
+python -m orarium_engine.cli verify --problem stress_problem.json \
+  --schedule stress_schedule.json
+```
+
+Result on the 26-section stress instance (105 blocks, 15 teachers, 12 rooms):
+**hard = 0, soft = 2 159, verified = 0**, runtime 50.8 s. Co-teacher and
+`mustPrecede` annotations are recorded as diagnostics in `Problem.source` but are
+not enforced by the current core model.
+
 ## Documentation
 
 - [`TECHNICAL_DOCUMENTATION.md`](TECHNICAL_DOCUMENTATION.md) — formal problem definition, algorithms, complexity and roadmap.

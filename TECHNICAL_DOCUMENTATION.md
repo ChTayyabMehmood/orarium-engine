@@ -488,7 +488,7 @@ The engine is data-driven, so the same pipeline applies to larger canonical prob
 
 ## 13. Reproducibility and testing
 
-All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 20 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests, 3 benchmark/dataset-adapter tests and 3 parity tests. The CCP adapter converts both 105-course assignment datasets to canonical problems with 165 blocks and no empty domains; both independently verify with 0 hard violations after a 60 s solve. CI runs `ruff check` and `pytest -q` on every push.
+All randomness derives from `SolveOptions.seed` via `random.Random(seed + offsets)`; construction, Tabu, LNS and SA use distinct deterministic offsets. `Problem` and `Schedule` round-trip through JSON at the data level (`to_dict()` equality). The regression suite has 21 dataset-free tests: 10 engine tests, 4 delta-evaluation/search tests, 4 benchmark/dataset-adapter tests and 3 parity tests. The CCP adapter converts both 105-course assignment datasets (165 blocks) to canonical problems with no empty domains; both verify with 0 hard violations after a 60 s solve. The studio adapter converts the 26-section / 105-block stress dataset, which also verifies with 0 hard violations after a 90 s solve (co-teacher and precedence annotations are diagnostics only). CI runs `ruff check` and `pytest -q` on every push.
 
 ---
 
@@ -556,6 +556,7 @@ examples/
   hstt_xml_to_json.py   HSTT XML -> canonical JSON benchmark adapter
   ctt_to_json.py       ITC-2007 .ctt -> canonical JSON adapter
   ccp_dataset_to_problem.py  CCP assignment JSON -> canonical JSON adapter
+  studio_dataset_to_problem.py  orarium.dataset.v1 -> canonical JSON adapter
 frontend/             self-contained Timetable Studio (HTML/CSS/JS)
 dataset/              anonymized CCP JSON datasets
 run_frontend.py       local web server for the studio

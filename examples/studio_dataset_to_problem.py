@@ -1,0 +1,183 @@
+"""Convert an `orarium.dataset.v1` studio dataset to canonical Problem JSON.
+
+Handles the richer studio schema: hard unavailability, VFM campus windows,
+teacher soft preferences, room locks, pinned offerings, shared/combined
+offerings and per-offering block patterns. Co-teachers and precedence are
+recorded in `source` diagnostics (the core model uses one primary teacher).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import fields
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from orarium_engine.models import (
+    DEFAULT_RULES,
+    Course,
+    Offering,
+    Problem,
+    Room,
+    Section,
+    SlotWindow,
+    Teacher,
+    TimeGrid,
+)
+
+
+def _windows(items) -> list[SlotWindow]:
+    return [SlotWindow(w.get("day", ""), list(w.get("slots", [])), w.get("reason", ""))
+            for w in (items or [])]
+
+
+def convert(data: dict) -> Problem:
+    meta = data.get("meta", {})
+    grid = data.get("timeGrid", {})
+    days = list(grid.get("days", []))
+    slots = [dict(s) for s in grid.get("slots", [])]
+    last_slot = max((s.get("slot_id", 0) for s in slots), default=8)
+    blocked = _windows(grid.get("blocked", []))
+
+    constraints = data.get("constraints", {})
+    if constraints.get("protectLunch") and constraints.get("lunchSlot") is not None:
+        lunch = int(constraints["lunchSlot"])
+        blocked.extend(SlotWindow(day, [lunch], "Protected lunch break") for day in days)
+
+    def clean(item: dict, cls) -> dict:
+        names = {f.name for f in fields(cls)}
+        return {k: v for k, v in item.items() if k in names}
+
+    rooms = []
+    for r in data.get("rooms", []):
+        item = clean(r, Room)
+        item["room_id"] = r["id"]
+        item["name"] = r.get("name", r["id"])
+        item["category"] = r.get("type", "standard")
+        item["building"] = r.get("building", "")
+        rooms.append(Room(**item))
+
+    teachers = []
+    for t in data.get("teachers", []):
+        soft = t.get("soft") or {}
+        avoid_slots = []
+        for item in soft.get("avoidSlots", []) or []:
+            if isinstance(item, dict):
+                avoid_slots.append({
+                    "day": item.get("day", ""),
+                    "slots": list(item.get("slots", [])),
+                    "weight": item.get("weight", 1),
+                })
+            elif isinstance(item, int):
+                avoid_slots.append(item)
+        if soft.get("avoidEarly"):
+            avoid_slots.append(0)
+        if soft.get("avoidLate"):
+            avoid_slots.append(last_slot)
+        prefs = {
+            "avoid_slots": avoid_slots,
+            "avoid_days": list(soft.get("avoidDays", []) or []),
+            "preferred_days": list(soft.get("preferDays", []) or []),
+            "preferred_slots": list(soft.get("preferredSlots", []) or []),
+        }
+        item = {
+            "teacher_id": t["id"], "name": t.get("name", t["id"]),
+            "role": "VFM" if t.get("role") == "VFM" else "PFM",
+            "max_weekly_hours": int(t.get("maxWeeklyHours", 15)),
+            "max_daily_hours": int(t.get("maxDailyHours", 5)),
+            "available_windows": _windows(t.get("availableWindows", [])),
+            "unavailable": _windows(t.get("hardUnavailable", [])),
+            "preferences": prefs,
+        }
+        teachers.append(Teacher(**item))
+
+    sections = []
+    for s in data.get("sections", []):
+        sections.append(Section(
+            section_id=s["id"], program=s.get("program", ""),
+            semester=int(s.get("semester", 0)), label=s.get("label", s["id"]),
+            student_count=int(s.get("strength", 50)),
+            target_days=int(s.get("targetDays", constraints.get("maxDaysPerSection", 4))),
+        ))
+
+    assignments = data.get("assignments", [])
+    pattern_by_course: dict[str, list[int]] = {}
+    for a in assignments:
+        pattern_by_course[a["courseId"]] = list(a.get("blockPattern", [2, 1]))
+
+    courses = []
+    for c in data.get("courses", []):
+        ctype = "lab" if c.get("type") == "lab" else "theory"
+        pattern = list(pattern_by_course.get(c["id"], [3] if ctype == "lab" else [2, 1]))
+        courses.append(Course(
+            course_id=c["id"], code=c.get("code", c["id"]),
+            title=c.get("title", c["id"]),
+            credit_hours=int(c.get("contactHours", sum(pattern))),
+            course_type=ctype, block_pattern=pattern,
+            required_room_type=c.get("requiredRoomType", "lab" if ctype == "lab" else "lecture"),
+            required_room_ids=list(c.get("roomLock", []) or []),
+            required_features=list(c.get("requiredFeatures", []) or []),
+            mode=c.get("mode", "physical"),
+        ))
+
+    offerings = []
+    diagnostics = []
+    for a in assignments:
+        pinned = a.get("pinned") or {}
+        fixed = [pinned["day"], int(pinned["slot"])] if pinned else []
+        offerings.append(Offering(
+            offering_id=a.get("offeringId", a["id"]), course_id=a["courseId"],
+            section_ids=list(a.get("sectionIds", [])), teacher_id=a["teacherId"],
+            block_pattern=list(a.get("blockPattern", [2, 1])), fixed_time=fixed,
+        ))
+        for extra in a.get("coTeacherIds", []) or []:
+            diagnostics.append({"offering": a["id"], "unsupported": "co-teacher", "value": extra})
+        if a.get("mustPrecede"):
+            diagnostics.append({"offering": a["id"], "unsupported": "precedence",
+                                "value": a["mustPrecede"]})
+
+    teacher_map = {t.teacher_id: t for t in teachers}
+    for o in offerings:
+        course = next(c for c in courses if c.course_id == o.course_id)
+        if o.teacher_id in teacher_map:
+            teacher_map[o.teacher_id].qualified_courses.append(course.course_id)
+
+    rules = dict(DEFAULT_RULES)
+    rules["hard_4day"] = bool(constraints.get("enforceFourDay", True))
+    rules["max_days_per_section"] = int(constraints.get("maxDaysPerSection", 4))
+    rules["gap_target_slots"] = int(constraints.get("gapTarget", 1))
+    rules["last_slot_id"] = last_slot
+
+    return Problem(
+        problem_id=meta.get("name", "studio-dataset"),
+        time_grid=TimeGrid(days=days, slots=slots,
+                           lab_windows=[list(w) for w in grid.get("labWindows", [])],
+                           blocked=blocked),
+        rooms=rooms, teachers=teachers, sections=sections, courses=courses,
+        offerings=offerings, rules=rules,
+        source={"format": "orarium.dataset.v1", **meta, "diagnostics": diagnostics},
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input")
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args()
+    problem = convert(json.loads(Path(args.input).read_text(encoding="utf-8")))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    problem.save(out)
+    print(f"Converted {problem.problem_id}: {len(problem.sections)} sections, "
+          f"{len(problem.courses)} courses, {len(problem.teachers)} teachers, "
+          f"{len(problem.rooms)} rooms, {len(problem.offerings)} offerings, "
+          f"{sum(len(o.block_pattern) for o in problem.offerings)} blocks -> {out}")
+    if problem.source.get("diagnostics"):
+        print(f"Unsupported studio features recorded: {len(problem.source['diagnostics'])}")
+
+
+if __name__ == "__main__":
+    main()
