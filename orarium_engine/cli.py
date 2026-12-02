@@ -148,7 +148,9 @@ def cmd_export(args) -> None:
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows({key: "'" + value if isinstance(value, str)
+                              and value.lstrip().startswith(("=", "+", "-", "@")) else value
+                              for key, value in row.items()} for row in rows)
 
     (outdir / "section_grids.json").write_text(
         json.dumps({sid: {d: dict(v) for d, v in days.items()} for sid, days in grids.items()},

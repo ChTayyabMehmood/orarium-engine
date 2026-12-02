@@ -60,6 +60,8 @@ export function toast(message, kind = 'success', detail = '') {
 /* Overlay / drawer / modal                                            */
 /* ------------------------------------------------------------------ */
 let overlayCleanup = null;
+let overlayReturnFocus = null;
+let overlayOnClose = null;
 
 function setOverlayOpen(open) {
   const overlay = $('#overlay');
@@ -83,10 +85,19 @@ export function closeOverlay() {
   if (panel) panel.innerHTML = '';
   overlayCleanup?.();
   overlayCleanup = null;
+  const onClose = overlayOnClose;
+  overlayOnClose = null;
+  onClose?.();
+  if (overlayReturnFocus?.isConnected) overlayReturnFocus.focus();
+  overlayReturnFocus = null;
 }
 
-function wireOverlay({ title, kicker = '', body, footer = '', className = '', onMount }) {
+function wireOverlay({ title, kicker = '', body, footer = '', className = '', onMount, onClose }) {
   const overlay = $('#overlay');
+  if (!overlay.classList.contains('is-open')) overlayReturnFocus = document.activeElement;
+  overlayCleanup?.();
+  overlayOnClose?.();
+  overlayOnClose = onClose || null;
   const panel = $('#overlayPanel');
   panel.className = `overlay-panel ${className}`;
   panel.setAttribute('role', 'dialog');
@@ -144,17 +155,18 @@ export function openDrawer({ title, kicker, body, submitLabel = 'Save', cancelLa
   });
 }
 
-export function openModal({ title, kicker, body, footer = '', onMount, wide = false }) {
-  return wireOverlay({ title, kicker, body, footer, className: `modal${wide ? ' modal-wide' : ''}`, onMount });
+export function openModal({ title, kicker, body, footer = '', onMount, onClose, wide = false }) {
+  return wireOverlay({ title, kicker, body, footer, className: `modal${wide ? ' modal-wide' : ''}`, onMount, onClose });
 }
 
 export function confirmDialog({ title = 'Are you sure?', message, confirmLabel = 'Delete', kind = 'danger', detail = '' }) {
   return new Promise((resolve) => {
     let settled = false;
     const done = (value) => { if (!settled) { settled = true; resolve(value); } };
-    const panel = openModal({
+    openModal({
       title,
       kicker: 'Confirm',
+      onClose: () => done(false),
       body: `<p class="modal-copy">${esc(message)}</p>${detail ? `<p class="modal-detail">${esc(detail)}</p>` : ''}`,
       footer: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn ${kind === 'danger' ? 'btn-danger' : 'btn-primary'}" data-confirm>${esc(confirmLabel)}</button>`,
       onMount: (p) => {
@@ -162,9 +174,6 @@ export function confirmDialog({ title = 'Are you sure?', message, confirmLabel =
         p.querySelector('[data-confirm]')?.addEventListener('click', () => { done(true); closeOverlay(); });
       },
     });
-    const overlay = $('#overlay');
-    overlay?.addEventListener('click', (e) => { if (e.target === overlay) done(false); }, { once: true });
-    panel.addEventListener('click', (e) => { if (e.target.closest('[data-close-overlay]')) done(false); });
   });
 }
 

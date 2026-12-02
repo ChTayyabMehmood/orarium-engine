@@ -34,13 +34,14 @@ export const DEFAULT_CONSTRAINTS = {
   gapTarget: 1,
   enforceFourDay: true,
   protectLunch: false,
+  hardCourseSpread: true,
   solver: { mode: 'mock', endpoint: '/api/solve', timeLimitSec: 30, seed: 42 },
 };
 
 export const state = {
   dataset: null,
   schedule: null,
-  settings: { mode: 'mock', endpoint: '/api/solve', token: '', timeLimitSec: 30, seed: 42, fallbackMock: true },
+  settings: { mode: 'api', endpoint: '/api/solve', token: '', timeLimitSec: 30, seed: 42, fallbackMock: false },
   source: 'seed',
   loadedAt: null,
 };
@@ -132,6 +133,7 @@ export async function loadState() {
     // healed instead of blocking a fresh run.
     state.dataset = normalizeDataset(saved.dataset);
     state.schedule = saved.schedule || null;
+    if (state.schedule) state.schedule.violations = validateSessions(state.dataset, state.schedule.sessions || [], state.dataset.constraints).violations;
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     state.source = 'local';
     state.loadedAt = saved.savedAt || null;
@@ -149,6 +151,7 @@ export async function loadState() {
   ]);
   state.dataset = normalizeDataset(dataset);
   state.schedule = schedule ? { ...schedule, datasetSignature: datasetSignature() } : null;
+  if (state.schedule) state.schedule.violations = validateSessions(state.dataset, state.schedule.sessions || [], state.dataset.constraints).violations;
   state.source = 'seed';
   state.loadedAt = new Date().toISOString();
   persist();
@@ -177,7 +180,7 @@ export function resetState() {
   localStorage.removeItem(STORAGE_KEY);
   state.dataset = null;
   state.schedule = null;
-  state.settings = { mode: 'mock', endpoint: '/api/solve', token: '', timeLimitSec: 30, seed: 42, fallbackMock: true };
+  state.settings = { mode: 'api', endpoint: '/api/solve', token: '', timeLimitSec: 30, seed: 42, fallbackMock: false };
   state.source = 'seed';
   return loadState();
 }
@@ -210,7 +213,7 @@ export function normalizeDataset(raw) {
   const rooms = arr(src.rooms || src.labs).map(normalizeRoom).filter((r) => r.name || r.id);
   const courses = arr(src.courses).map(normalizeCourse).filter((c) => c.code || c.id);
   const sections = arr(src.sections || src.batches).map(normalizeSection).filter((s) => s.label || s.id);
-  const assignments = arr(src.assignments || src.offerings).map(normalizeAssignment).filter((a) => a.courseId && a.teacherId && a.sectionIds.length);
+  const assignments = arr(src.assignments || src.offerings).map(normalizeAssignment);
   const ds = {
     schema: SCHEMA,
     meta: {
@@ -286,6 +289,7 @@ export function normalizeTeacher(t = {}) {
     role,
     maxWeeklyHours: num(pick(t, 'maxWeeklyHours', 'max_weekly_hours', 'weeklyHours', 'cap'), role === 'visiting' ? 8 : 15),
     maxDailyHours: num(pick(t, 'maxDailyHours', 'max_daily_hours', 'dailyHours'), 5),
+    availableWindows: arr(pick(t, 'availableWindows', 'available_windows')).map(normalizeWindow).filter(Boolean),
     hardUnavailable: arr(pick(t, 'hardUnavailable', 'unavailable', 'busy', 'hard_unavailable')).map(normalizeWindow).filter(Boolean),
     soft: {
       avoidDays: arr(softRaw.avoidDays || softRaw.avoid_days).map(String),
@@ -366,6 +370,10 @@ export function normalizeAssignment(a = {}) {
     courseId: str(pick(a, 'courseId', 'course', 'course_id', 'courseCode')),
     teacherId: str(pick(a, 'teacherId', 'teacher', 'teacher_id', 'teacherName')),
     sectionIds,
+    studentCount: pick(a, 'studentCount', 'student_count') == null ? null : num(pick(a, 'studentCount', 'student_count')),
+    coTeacherIds: arr(a.coTeacherIds || a.co_teacher_ids).map(String),
+    mustPrecede: a.mustPrecede || a.must_precede || null,
+    pinned: a.pinned || (a.fixed_time?.length === 2 ? { day: a.fixed_time[0], slot: a.fixed_time[1] } : null),
     kind: str(a.kind || a.type || ''),
     blockPattern: arr(a.blockPattern || a.block_pattern).map(Number).filter(Boolean),
     shared: sectionIds.length > 1,
@@ -454,9 +462,9 @@ export function assignmentCountByCourse(ds = state.dataset) {
   return map;
 }
 
-export function roomCandidatesFor(ds, course, sectionIds) {
+export function roomCandidatesFor(ds, course, sectionIds, studentCount = null) {
   if (!course || course.mode === 'online' || course.requiredRoomType === 'none') return [null];
-  const strength = Math.max(0, ...sectionIds.map((sid) => ds.sections.find((s) => s.id === sid)?.strength || 0));
+  const strength = studentCount ?? sectionIds.reduce((sum, sid) => sum + (ds.sections.find((s) => s.id === sid)?.strength || 0), 0);
   return ds.rooms.filter((r) => r.type === course.requiredRoomType
     && Number(r.capacity) >= strength
     && (!(course.roomLock || []).length || course.roomLock.includes(r.id))
@@ -482,14 +490,26 @@ export function validateDataset(ds = state.dataset) {
   if (!ds.rooms.length) err('Add at least one room or lab.');
   if (!ds.courses.length) err('Add at least one course.');
   if (!ds.sections.length) err('Add at least one section.');
+  if (!ds.assignments.length) err('Add at least one course assignment.');
+  if (!ds.timeGrid.days.length || new Set(ds.timeGrid.days).size !== ds.timeGrid.days.length) err('Time grid must have unique teaching days');
+  const slotIds = ds.timeGrid.slots.map(slotId);
+  if (!slotIds.length || new Set(slotIds).size !== slotIds.length || slotIds.some((id) => !Number.isInteger(id) || id < 0)) err('Time grid must have unique non-negative slot IDs');
+  if (Number(ds.constraints.minDaysPerSection) > Number(ds.constraints.maxDaysPerSection)) err('Minimum section days cannot exceed maximum days');
 
   const teacherIds = new Set(ds.teachers.map((t) => t.id));
   const courseIds = new Set(ds.courses.map((c) => c.id));
   const sectionIds = new Set(ds.sections.map((s) => s.id));
   const roomIds = new Set(ds.rooms.map((r) => r.id));
   const pairs = new Map();
+  const assignmentIds = new Set();
 
   ds.assignments.forEach((a) => {
+    if (!a.id || assignmentIds.has(a.id)) err('Duplicate or missing assignment ID', a.id);
+    assignmentIds.add(a.id);
+    if (a.studentCount != null && (!Number.isInteger(a.studentCount) || a.studentCount < 1)) err('Assignment attendance must be a positive whole number', a.id);
+    if (a.coTeacherIds?.length) err('Co-teachers are not yet supported by the solver', a.id);
+    if (a.mustPrecede) err('Course precedence is not yet supported by the solver', a.id);
+    if (a.pinned && (!ds.timeGrid.days.includes(a.pinned.day) || !ds.timeGrid.slots.some((slot) => slotId(slot) === Number(a.pinned.slot)))) err('Assignment has an invalid pinned time', a.id);
     if (!courseIds.has(a.courseId)) err('Assignment references a missing course', a.courseId);
     if (!teacherIds.has(a.teacherId)) err('Assignment references a missing teacher', a.teacherId);
     if (!a.sectionIds.length) err('Assignment has no sections', a.id);
@@ -501,16 +521,16 @@ export function validateDataset(ds = state.dataset) {
     });
     const course = ds.courses.find((c) => c.id === a.courseId);
     if (course) {
-      const candidates = roomCandidatesFor(ds, course, a.sectionIds);
-      if (!candidates.length) err('No eligible room can host this assignment', `${course.code} · strength ${Math.max(...a.sectionIds.map((sid) => ds.sections.find((s) => s.id === sid)?.strength || 0))}`);
+      const need = a.studentCount ?? a.sectionIds.reduce((sum, sid) => sum + (ds.sections.find((s) => s.id === sid)?.strength || 0), 0);
+      const candidates = roomCandidatesFor(ds, course, a.sectionIds, a.studentCount);
+      if (!candidates.length) err('No eligible room can host this assignment', `${course.code} · strength ${need}`);
       if (course.requiredRoomType !== 'none' && course.mode !== 'online') {
         const maxCap = Math.max(0, ...ds.rooms.filter((r) => r.type === course.requiredRoomType).map((r) => Number(r.capacity) || 0));
-        const need = Math.max(...a.sectionIds.map((sid) => ds.sections.find((s) => s.id === sid)?.strength || 0));
         if (maxCap < need) warn('Section strength exceeds every eligible room', `${course.code} · ${need} students · largest room ${maxCap}`);
       }
     }
     if (a.blockPattern?.length && a.blockPattern.reduce((x, y) => x + y, 0) !== (course?.contactHours || 0)) {
-      warn('Assignment block pattern does not match the course contact hours', `${course?.code || a.courseId}`);
+      err('Assignment block pattern does not match the course contact hours', `${course?.code || a.courseId}`);
     }
     if (course?.type === 'lab' && a.blockPattern?.length && (a.blockPattern.length !== 1 || a.blockPattern[0] !== 3)) {
       warn('Lab assignment pattern was normalised to one 3-hour block', `${course.code} · ${a.id}`);
@@ -525,6 +545,9 @@ export function validateDataset(ds = state.dataset) {
     const load = teacherLoads.get(t.id) || 0;
     if (load > Number(t.maxWeeklyHours || 0)) warn('Teacher load exceeds the weekly cap', `${t.name} · ${load}h / ${t.maxWeeklyHours}h`);
     if (t.role === 'regular' && load === 0) warn('Regular teacher has no assignments', t.name);
+    for (const window of [...(t.availableWindows || []), ...(t.hardUnavailable || [])]) {
+      if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Teacher availability uses an unknown day or slot', t.name);
+    }
   });
   ds.sections.forEach((s) => {
     const load = sectionLoads.get(s.id) || 0;
@@ -551,10 +574,10 @@ export function validateDataset(ds = state.dataset) {
   const checks = [
     { id: 'entities', label: 'Core entities', ok: ds.teachers.length > 0 && ds.rooms.length > 0 && ds.courses.length > 0 && ds.sections.length > 0, detail: `${ds.teachers.length} teachers · ${ds.rooms.length} rooms · ${ds.courses.length} courses · ${ds.sections.length} sections`, route: 'teachers' },
     { id: 'assignments', label: 'Course assignments', ok: ds.assignments.length > 0 && !errors.some((e) => e.message.includes('Assignment') || e.message.includes('assigned twice')), detail: `${ds.assignments.length} assignments`, route: 'assignments' },
-    { id: 'capacity', label: 'Room capacity coverage', ok: !errors.some((e) => e.message.includes('eligible room')) && !warnings.some((w) => w.message.includes('exceeds every eligible room')), detail: 'Every assignment has a room that can seat its largest section', route: 'rooms' },
+    { id: 'capacity', label: 'Room capacity coverage', ok: !errors.some((e) => e.message.includes('eligible room')) && !warnings.some((w) => w.message.includes('exceeds every eligible room')), detail: 'Rooms must fit the expected attendance for each assignment', route: 'rooms' },
     { id: 'teacher-load', label: 'Teacher load caps', ok: !warnings.some((w) => w.message.includes('weekly cap')), detail: 'Assigned hours stay within weekly caps', route: 'teachers' },
     { id: 'timetable', label: 'Timetable generated', ok: Boolean(state.schedule) && !isScheduleStale(), detail: state.schedule ? (isScheduleStale() ? 'Data changed since the last run' : 'Schedule is current') : 'No schedule yet', route: 'generate' },
-    { id: 'conflicts', label: 'Hard constraints & coverage', ok: Boolean(state.schedule) && (state.schedule.violations || []).length === 0 && (state.schedule.unassigned || []).length === 0, detail: state.schedule ? `${(state.schedule.violations || []).length} hard conflicts · ${(state.schedule.unassigned || []).length} unplaced` : 'Run the solver to verify', route: 'timetable' },
+    { id: 'conflicts', label: 'Hard constraints & coverage', ok: Boolean(state.schedule) && !isScheduleStale() && (state.schedule.violations || []).length === 0 && (state.schedule.unassigned || []).length === 0, detail: state.schedule ? (isScheduleStale() ? 'Run checks again after dataset changes' : `${(state.schedule.violations || []).length} hard conflicts · ${(state.schedule.unassigned || []).length} unplaced`) : 'Run the scheduler to check', route: 'timetable' },
   ];
   const ready = checks.filter((c) => c.ok).length;
   return {
@@ -634,7 +657,11 @@ export function importJSON(raw, kind = 'auto', mode = 'merge') {
   const scheduleSnapshot = state.schedule;
 
   if (mode === 'replace' && detected === 'full') {
-    state.dataset = normalizeDataset(src);
+    const candidate = normalizeDataset(src);
+    const invalid = validateDataset(candidate).errors.filter((issue) =>
+      issue.message.startsWith('Assignment references') || issue.message.startsWith('Assignment has no sections') || issue.message.startsWith('Duplicate'));
+    if (invalid.length) return { ok: false, errors: invalid.map((issue) => `${issue.message}: ${issue.detail}`), detected, incoming: {} };
+    state.dataset = candidate;
     state.schedule = null;
     persist();
     return { ok: true, detected, counts: countsOf(incoming), replaced: true };
@@ -656,7 +683,7 @@ export function importJSON(raw, kind = 'auto', mode = 'merge') {
     const course = courseBy.get(a.courseId) || courseBy.get(String(a.courseId).toUpperCase());
     const teacher = teacherBy.get(a.teacherId) || teacherBy.get(String(a.teacherId).toLowerCase());
     const sectionIds = a.sectionIds.map((s) => sectionBy.get(s) || sectionBy.get(String(s).toUpperCase())).filter(Boolean).map((s) => s.id);
-    if (!course || !teacher || !sectionIds.length) {
+    if (!course || !teacher || !sectionIds.length || sectionIds.length !== a.sectionIds.length) {
       errors.push(`Could not resolve assignment ${a.id || a.courseId}.`);
       return;
     }
@@ -712,6 +739,7 @@ export function compileSolveRequest(ds = state.dataset, settings = state.setting
   return {
     schema: 'orarium.solve.request.v1',
     requestId: `req-${Date.now().toString(36)}`,
+    problem: compileEngineProblem(ds),
     meta: { ...ds.meta, generatedAt: new Date().toISOString() },
     timeGrid: {
       days: [...grid.days],
@@ -737,12 +765,13 @@ export function compileSolveRequest(ds = state.dataset, settings = state.setting
       maxTeacherDailyHours: ds.constraints.maxTeacherDailyHours,
       gapTarget: ds.constraints.gapTarget,
       enforceFourDay: ds.constraints.enforceFourDay,
+      hardCourseSpread: ds.constraints.hardCourseSpread !== false,
       protectLunch: ds.constraints.protectLunch,
     },
     options: {
       mode: settings.mode,
       timeLimitSec: Number(settings.timeLimitSec) || 30,
-      seed: Number(settings.seed) || 42,
+      seed: Number(settings.seed ?? 42),
       returnFormat: 'sessions',
     },
   };
@@ -767,41 +796,48 @@ export function compileEngineProblem(ds = state.dataset) {
     teachers: ds.teachers.map((t) => ({
       teacher_id: t.id, name: t.name, role: t.role === 'visiting' ? 'VFM' : 'PFM',
       max_weekly_hours: Number(t.maxWeeklyHours) || 15, max_daily_hours: Number(t.maxDailyHours) || 5,
-      available_windows: [], unavailable: (t.hardUnavailable || []).map((w) => ({ day: w.day, slots: w.slots, reason: w.reason || '' })),
+      available_windows: (t.availableWindows || []).map((w) => ({ day: w.day, slots: w.slots, reason: w.reason || '' })), unavailable: (t.hardUnavailable || []).map((w) => ({ day: w.day, slots: w.slots, reason: w.reason || '' })),
       fixed_busy: [], preferences: {
         avoid_days: t.soft?.avoidDays || [],
         prefer_days: t.soft?.preferDays || [],
-        avoid_slots: t.soft?.avoidSlots || [],
+        avoid_slots: [...(t.soft?.avoidSlots || []), ...(t.soft?.avoidEarly ? [slotId(grid.slots[0])] : []), ...(t.soft?.avoidLate ? [slotId(grid.slots[grid.slots.length - 1])] : [])],
         avoid_early: Boolean(t.soft?.avoidEarly),
         avoid_late: Boolean(t.soft?.avoidLate),
       }, qualified_courses: t.qualifiedCourses || [],
     })),
     sections: ds.sections.map((s) => ({
       section_id: s.id, program: s.program, semester: Number(s.semester) || 1, label: s.label,
-      student_count: Number(s.strength) || 0, target_days: Number(s.targetDays) || 4,
+      student_count: Number(s.strength) || 0, target_days: Math.min(Number(s.targetDays) || 4, Number(ds.constraints.maxDaysPerSection) || 4),
       active_days: [], preferred_days: [], in_scope: true,
     })),
     courses: ds.courses.map((c) => ({
       course_id: c.id, code: c.code, title: c.title, credit_hours: Number(c.creditHours) || Number(c.contactHours) || 0,
       course_type: c.type === 'lab' ? 'lab' : 'theory', block_pattern: patternFor(c, {}),
       required_room_type: c.requiredRoomType, required_room_ids: c.roomLock || [], required_features: c.requiredFeatures || [],
+      required_weekly_slots: Number(c.contactHours) || null,
       excluded_room_ids: [], lab_category: c.labCategory || '', mode: c.mode === 'online' ? 'online' : 'physical',
     })),
     offerings: ds.assignments.map((a) => ({
       offering_id: a.id, course_id: a.courseId, section_ids: a.sectionIds, teacher_id: a.teacherId,
       block_pattern: patternFor(courseMap.get(a.courseId) || {}, a), elective_group: a.electiveGroup || '',
+      student_count: a.studentCount ?? null,
+      fixed_time: a.pinned ? [a.pinned.day, Number(a.pinned.slot)] : [],
       shared_group: a.shared ? a.id : '', original_placements: [], out_of_scope: false,
     })),
     rules: {
       max_days_per_section: Number(ds.constraints.maxDaysPerSection) || 4,
+      min_days_per_section: Number(ds.constraints.minDaysPerSection) || 1,
       hard_4day: Boolean(ds.constraints.enforceFourDay),
       hard_teacher_weekly_cap: true,
-      hard_teacher_daily_cap: false,
+      hard_teacher_daily_cap: true,
       max_daily_hours: Number(ds.constraints.maxTeacherDailyHours) || 5,
+      max_section_daily_slots: Number(ds.constraints.maxDailyHours) || 7,
       slot8_theory_allowed: true,
       avoid_slot8_theory: true,
-      gap_target_slots: Number(ds.constraints.gapTarget) || 1,
+      gap_target_slots: Number(ds.constraints.gapTarget ?? 1),
       hard_gap_cap: false,
+      hard_distinct_course_days: ds.constraints.hardCourseSpread !== false,
+      lunch_preference_slot: ds.constraints.protectLunch && grid.slots.length ? slotId(grid.slots.find((s) => s.start === '12:30') || grid.slots[Math.min(4, grid.slots.length - 1)]) : null,
     },
   };
 }
@@ -818,8 +854,9 @@ export function normalizeScheduleResponse(data, ds = state.dataset, source = 'ap
       const start = Number(p.start_slot ?? p.startSlot ?? (p.slots?.[0] ?? 0));
       const duration = Number(p.duration ?? (p.slots?.length || 1));
       return {
-        id: p.id || `${p.offering_id || p.assignmentId}-${p.block_index ?? i}`,
+        id: p.id || `${p.offering_id || p.assignmentId}::${p.block_index ?? i}`,
         assignmentId: p.offering_id || p.assignmentId || p.assignment_id,
+        blockIndex: p.block_index ?? p.blockIndex ?? i,
         offeringId: p.offering_id || p.offeringId || p.assignmentId || p.assignment_id,
         courseId: a?.courseId || p.course_id || p.courseId,
         sectionIds: a?.sectionIds || p.section_ids || p.sectionIds || [],
@@ -852,14 +889,35 @@ export function normalizeScheduleResponse(data, ds = state.dataset, source = 'ap
       : normalized;
   });
   const violations = validateSessions(ds, sessions, ds.constraints).violations;
+  if ((data?.report?.verification?.hard_violations || 0) > 0) {
+    violations.push({ type: 'ENGINE_VERIFICATION', count: data.report.verification.hard_violations });
+  }
+  // API implementations may omit `unassigned`; independently compare the
+  // returned session durations with the expected offering blocks.
+  const remaining = new Map();
+  ds.assignments.forEach((a) => {
+    const course = ds.courses.find((c) => c.id === a.courseId);
+    if (course) remaining.set(a.id, [...patternFor(course, a)]);
+  });
+  sessions.forEach((session) => {
+    const expected = remaining.get(session.offeringId || session.assignmentId);
+    const index = expected?.indexOf(session.duration) ?? -1;
+    if (index < 0) violations.push({ type: 'UNEXPECTED_BLOCK', session: session.id });
+    else expected.splice(index, 1);
+  });
+  const missing = [];
+  remaining.forEach((durations, offeringId) => durations.forEach((duration, i) => {
+    missing.push({ id: `${offeringId}::missing-${i}`, assignmentId: offeringId, duration });
+  }));
   return {
     schema: 'orarium.schedule.v1',
     generatedAt: raw.generatedAt || new Date().toISOString(),
     source,
     solver: raw.solver || data?.solver || {},
-    stats: raw.stats || scheduleStats(ds, sessions, raw.unassigned || [], ds.constraints),
-    unassigned: raw.unassigned || [],
+    stats: raw.stats || scheduleStats(ds, sessions, missing, ds.constraints),
+    unassigned: missing,
     violations,
+    verification: data?.report?.verification || null,
     sessions,
   };
 }
@@ -885,7 +943,8 @@ export function exportCSV(ds = state.dataset, schedule = state.schedule) {
     });
   });
   return rows.map((row) => row.map((cell) => {
-    const text = String(cell ?? '');
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    let text = String(cell ?? '');
+    if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   }).join(',')).join('\n');
 }

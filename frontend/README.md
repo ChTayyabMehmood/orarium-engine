@@ -14,7 +14,7 @@ From the project root, use the launcher:
 python3 run_frontend.py
 ```
 
-It starts a local server, prints the address and opens the studio at
+It starts a local server and Python solver API, prints the address and opens the studio at
 `http://127.0.0.1:8000/frontend/`. Options: `--port 8899` and `--no-browser`.
 
 Serving over HTTP matters: the studio uses ES modules and `fetch()`, which
@@ -37,7 +37,7 @@ footer to restore the original seed.
 | **Sections** | Add/edit batch label, program, semester, strength, target days |
 | **Assignments** | Course → teacher → one or many sections; duplicate detection; capacity checks; shared classes; lecture and lab as separate assignments |
 | **Quick JSON** | Paste or upload a full dataset, or a single entity array; auto-detect, preview, merge by ID or replace |
-| **Generate** | Compile a solve request, run the local preview scheduler, or POST to a solver endpoint with mock fallback |
+| **Generate** | Run the bundled Python solver, or choose the browser preview scheduler |
 | **Timetable** | Weekly grid by Section, Teacher or Room; lab blocks span their full window; protected breaks; stale/unplaced/conflict state |
 | **Repair** | Teacher unavailability or room closure; moves affected sessions, persists the constraint, falls back to a full re-solve if a local move is impossible |
 | **Export** | CSV (one row per section-session), full studio JSON, solve payload JSON |
@@ -56,14 +56,16 @@ footer to restore the original seed.
 workbook: 22 sections, 78 teachers, 16 rooms/labs, 86 courses and 180
 assignments (245 atomic session blocks).
 
-`data/seed-schedule.json` is a local-preview run of that dataset. It places
-**245/245** sessions with **0 hard violations**, exactly **4 active days** per
-section, a **7-hour daily section cap** and 13 idle gaps. The workbook's
+`data/seed-schedule.json` is a historical local-preview run of that dataset.
+It is checked again when loaded, including the current shared-attendance
+capacity rules. The workbook's
 `SEN 320` theory/lab code collision and the `GSL 113` / `CEL 122` electronics
 room lock are preserved.
 
-Room capacities in the seed are editable placeholders (50 seats). Replace them
-with the department's real capacities before using the output operationally.
+Room capacities and section sizes in the seed are editable placeholders.
+Shared electives do not have verified enrollment counts. Enter the real room
+capacities and expected attendance for each shared assignment before solving.
+When attendance is blank, the total size of all selected sections is used.
 
 ## JSON dataset shape
 
@@ -184,6 +186,7 @@ atomic: if reference resolution fails, nothing is committed.
 {
   "schema": "orarium.solve.request.v1",
   "requestId": "req-…",
+  "problem": { "problem_id": "…", "time_grid": {}, "rooms": [], "teachers": [], "sections": [], "courses": [], "offerings": [], "rules": {} },
   "meta": { "term": "Fall 2026" },
   "timeGrid": { "days": [], "slots": [], "labWindows": [], "blocked": [] },
   "teachers": [],
@@ -196,7 +199,9 @@ atomic: if reference resolution fails, nothing is committed.
 }
 ```
 
-POST it to the endpoint configured in **Solver settings**. The UI accepts either:
+The bundled `/api/solve` endpoint uses the canonical `problem` field and runs
+Tabu, LNS and SA. It returns a schedule only when the Python verifier reports
+no hard violations. The UI also accepts compatible external responses:
 
 ```json
 { "sessions": [ { "id": "…", "assignmentId": "…", "day": "Mon", "startSlot": 0, "duration": 2, "roomId": "B-101" } ] }
@@ -216,9 +221,10 @@ The **Engine problem** tab compiles the same dataset into the canonical
 `sections`, `courses`, `offerings`, `rules`), ready for the bundled Python
 engine or an adapter. Room locks are emitted as `required_room_ids`.
 
-Repair requests keep the existing week fixed and add the disruption to the
-teacher/room context. If a local repair cannot place every affected session,
-the studio runs a full re-solve and reports how many sessions changed.
+Repair currently runs in the browser. It keeps unaffected sessions fixed first;
+if local repair cannot place every affected session, it can try a full browser
+re-solve and reports how many sessions changed. If no complete valid repair is
+found, the original schedule and availability remain unchanged.
 
 ## Local preview scheduler
 

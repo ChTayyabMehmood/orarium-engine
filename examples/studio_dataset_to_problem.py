@@ -132,6 +132,7 @@ def convert(data: dict) -> Problem:
             offering_id=a.get("offeringId", a["id"]), course_id=a["courseId"],
             section_ids=list(a.get("sectionIds", [])), teacher_id=a["teacherId"],
             block_pattern=list(a.get("blockPattern", [2, 1])), fixed_time=fixed,
+            student_count=a.get("studentCount"),
         ))
         for extra in a.get("coTeacherIds", []) or []:
             diagnostics.append({"offering": a["id"], "unsupported": "co-teacher", "value": extra})

@@ -8,7 +8,7 @@ import {
   updateSettings, updateConstraints, compileSolveRequest, compileEngineProblem,
   normalizeScheduleResponse, exportCSV, examplePayload, importJSON, detectImportKind,
   normalizeDataset, normalizeTeacher, normalizeRoom, normalizeCourse, normalizeSection,
-  isScheduleStale, makeId, slotId, slotTime, labWindows, blockedWindows,
+  isScheduleStale, datasetSignature, makeId, slotId, slotTime, labWindows, blockedWindows,
 } from './js/store.mjs';
 import { generateSchedule, repairSchedule, expandSessions } from './js/scheduler.mjs';
 import {
@@ -39,7 +39,7 @@ const ui = {
   },
   filterTimer: null,
   focusCaret: null,
-  generate: { payloadTab: 'solve', running: false, result: null, log: [], source: null },
+  generate: { payloadTab: 'run', running: false, result: null, log: [], source: null },
   import: { raw: '', kind: 'auto', mode: 'merge' },
 };
 
@@ -307,7 +307,7 @@ function renderOverview() {
       </div>
 
       <div class="panel span-5">
-        <div class="panel-head"><div><h3>Latest run</h3><p>${schedule ? `${sourceLabel(schedule.source)} · ${relativeTime(schedule.generatedAt)}` : 'No timetable generated yet.'}</p></div>${schedule ? `<span class="status-chip ${(schedule.violations || []).length || (schedule.unassigned || []).length ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${(schedule.violations || []).length || (schedule.unassigned || []).length ? 'needs attention' : 'verified'}</span>` : ''}</div>
+        <div class="panel-head"><div><h3>Latest run</h3><p>${schedule ? `${sourceLabel(schedule.source)} · ${relativeTime(schedule.generatedAt)}` : 'No timetable generated yet.'}</p></div>${schedule ? `<span class="status-chip ${(schedule.violations || []).length || (schedule.unassigned || []).length || isScheduleStale() ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${isScheduleStale() ? 'out of date' : (schedule.violations || []).length || (schedule.unassigned || []).length ? 'needs attention' : 'local checks passed'}</span>` : ''}</div>
         <div class="panel-body">
           ${schedule ? `
             <div class="run-stats">
@@ -649,7 +649,7 @@ function renderAssignments() {
     const teacher = ds().teachers.find((t) => t.id === a.teacherId);
     if (!course || !teacher) return [{ level: 'error', text: 'Missing reference' }];
     if (a.sectionIds.some((sid) => (pairCount.get(`${a.courseId}|${sid}`) || 0) > 1)) warnings.push({ level: 'error', text: 'Duplicate course-section' });
-    if (!roomCandidatesFor(ds(), course, a.sectionIds).length) warnings.push({ level: 'error', text: 'No eligible room' });
+    if (!roomCandidatesFor(ds(), course, a.sectionIds, a.studentCount).length) warnings.push({ level: 'error', text: 'No eligible room' });
     if ((teacherLoads.get(a.teacherId) || 0) > teacher.maxWeeklyHours) warnings.push({ level: 'warn', text: 'Teacher over cap' });
     return warnings;
   };
@@ -723,7 +723,7 @@ function renderGenerate() {
     ${pageHeader({
       kicker: 'Solver',
       title: 'Generate',
-      body: 'Compile the studio into a clean solve request, run it locally, or point the request at your backend solver.',
+      body: 'Create a browser preview or connect a solver API to generate a timetable.',
       actions: `<button class="btn btn-ghost" type="button" data-action="open-quick-import">${icon('upload-simple')} Import data</button><button class="btn btn-ghost" type="button" data-action="open-settings">${icon('gear')} Settings</button>`,
     })}
     <div class="generate-hero">
@@ -732,7 +732,7 @@ function renderGenerate() {
         <h2>Turn the dataset into a week that works.</h2>
         <p>Every assignment, teacher window, room capacity and break is compiled into one request. The local preview scheduler runs in the browser; the same payload is ready for your solver API.</p>
         <div class="hero-actions">
-          <button class="btn btn-signal" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon(ui.generate.running ? 'circle-notch' : 'magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate best timetable'}</button>
+          <button class="btn btn-signal" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon(ui.generate.running ? 'circle-notch' : 'magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate timetable'}</button>
           <button class="btn btn-ghost" style="color:var(--rail-ink);border-color:#4b473c" type="button" data-action="open-timetable">${icon('calendar-dots')} Open timetable</button>
         </div>
         <div class="hero-note">${icon('info')} ${state.settings.mode === 'api' ? `POST ${esc(state.settings.endpoint || '/api/solve')}` : 'Local preview · no network required'}</div>
@@ -749,7 +749,8 @@ function renderGenerate() {
     <div class="generate-grid">
       <section class="panel run-config">
         <h3>Run configuration</h3>
-        <p>Mock runs in this browser. API sends the request envelope to your endpoint and falls back to mock when enabled.</p>
+        <p>The local preview runs in your browser. API mode sends the request to a configured solver endpoint.</p>
+        ${state.settings.mode === 'mock' ? '<div class="alert is-info"><div><b>Preview mode</b><span>This uses the browser scheduler. It does not run the Python hybrid engine.</span></div></div>' : '<div class="alert is-info"><div><b>Solver API</b><span>The local launcher provides the Python hybrid solver at /api/solve.</span></div></div>'}
         <div class="config-block">
           <div class="config-label"><span>Solver mode</span><span class="config-value">${state.settings.mode === 'api' ? 'API' : 'LOCAL'}</span></div>
           <div class="seg" role="group" aria-label="Solver mode">
@@ -769,12 +770,12 @@ function renderGenerate() {
         <div class="config-block">
           <div class="config-label"><span>Day policy</span><span class="config-value">${ds().constraints.minDaysPerSection}–${ds().constraints.maxDaysPerSection} days</span></div>
           <div class="config-row">
-            <div class="mini-field"><label for="minDays">Min days</label><input id="minDays" type="number" min="1" max="5" data-constraint="minDaysPerSection" value="${esc(ds().constraints.minDaysPerSection)}" /></div>
-            <div class="mini-field"><label for="maxDays">Max days</label><input id="maxDays" type="number" min="1" max="5" data-constraint="maxDaysPerSection" value="${esc(ds().constraints.maxDaysPerSection)}" /></div>
+            <div class="mini-field"><label for="minDays">Preferred minimum days</label><input id="minDays" type="number" min="1" max="${ds().timeGrid.days.length}" data-constraint="minDaysPerSection" value="${esc(ds().constraints.minDaysPerSection)}" /></div>
+            <div class="mini-field"><label for="maxDays">Max days</label><input id="maxDays" type="number" min="1" max="${ds().timeGrid.days.length}" data-constraint="maxDaysPerSection" value="${esc(ds().constraints.maxDaysPerSection)}" /></div>
           </div>
           <div class="config-row" style="margin-top:8px">
             <div class="mini-field"><label for="maxDaily">Max section hours/day</label><input id="maxDaily" type="number" min="3" max="9" data-constraint="maxDailyHours" value="${esc(ds().constraints.maxDailyHours)}" /></div>
-            <div class="mini-field"><label for="gapTarget">Max idle gap</label><input id="gapTarget" type="number" min="0" max="4" data-constraint="gapTarget" value="${esc(ds().constraints.gapTarget)}" /></div>
+            <div class="mini-field"><label for="gapTarget">Idle gap target</label><input id="gapTarget" type="number" min="0" max="4" data-constraint="gapTarget" value="${esc(ds().constraints.gapTarget)}" /></div>
           </div>
         </div>
         <div class="config-block">
@@ -783,12 +784,16 @@ function renderGenerate() {
             <button class="toggle ${ds().constraints.protectLunch ? 'is-on' : ''}" type="button" data-action="toggle-lunch" aria-label="Toggle lunch protection" aria-pressed="${ds().constraints.protectLunch}"></button>
           </div>
           <div class="toggle-row">
+            <div class="toggle-copy"><b>Separate course days</b><span>Require sessions of the same offering on different days.</span></div>
+            <button class="toggle ${ds().constraints.hardCourseSpread !== false ? 'is-on' : ''}" type="button" data-action="toggle-course-spread" aria-label="Require separate course days" aria-pressed="${ds().constraints.hardCourseSpread !== false}"></button>
+          </div>
+          <div class="toggle-row">
             <div class="toggle-copy"><b>Fallback to local</b><span>Use the browser preview if the API fails.</span></div>
             <button class="toggle ${state.settings.fallbackMock ? 'is-on' : ''}" type="button" data-action="toggle-fallback" aria-label="Toggle mock fallback" aria-pressed="${state.settings.fallbackMock}"></button>
           </div>
         </div>
         <div class="solver-status ${v.errors.length ? 'is-warn' : ''}">${icon(v.errors.length ? 'warning-circle' : 'check-circle')} ${v.errors.length ? `${v.errors.length} blocking issues must be fixed first` : 'Dataset is structurally ready'}</div>
-        <button class="btn btn-primary btn-block" style="margin-top:12px" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon('magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate best timetable'}</button>
+        <button class="btn btn-primary btn-block" style="margin-top:12px" type="button" data-action="run-generate" ${ui.generate.running ? 'disabled' : ''}>${icon('magic-wand')} ${ui.generate.running ? 'Solving…' : 'Generate timetable'}</button>
       </section>
 
       <section class="panel payload-panel">
@@ -832,7 +837,7 @@ function renderRunSummary(result, stats, stale) {
     <div class="run-log">
       <p>${icon('check-circle')} <b>${esc(sourceLabel(result.source))}</b> · ${esc(relativeTime(result.generatedAt))}</p>
       <p>${icon('clock')} ${num(stats?.sections ?? ds().sections.length)} sections · ${num(stats?.labBlocks ?? 0)} lab blocks</p>
-      <p>${icon('info')} ${conflicts ? `${conflicts} hard-constraint findings in the current pattern` : 'Every hard constraint checked out clean'}</p>
+      <p>${icon('info')} ${conflicts ? `${conflicts} findings in the current pattern` : 'No conflicts found by the Studio checks'}</p>
       <p>${icon('warning')} ${num(result.unassigned?.length || 0)} unplaced sessions</p>
     </div>
     <div class="inline-actions" style="margin-top:12px">
@@ -892,7 +897,7 @@ function renderTimetable() {
         </div>
         <span class="toolbar-spacer"></span>
         <div class="toolbar-group">
-          <span class="status-chip ${conflicts || unplaced ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${conflicts || unplaced ? 'needs attention' : 'verified'}</span>
+          <span class="status-chip ${conflicts || unplaced || isScheduleStale() ? 'is-warn' : 'is-ok'}"><span class="status-dot"></span>${isScheduleStale() ? 'out of date' : conflicts || unplaced ? 'needs attention' : schedule.verification ? 'engine verified' : 'local checks passed'}</span>
           <button class="btn btn-ghost btn-sm" type="button" data-action="print">${icon('printer')} Print</button>
         </div>
       </div>
@@ -1071,6 +1076,12 @@ function openTeacherDrawer(id) {
   const editing = Boolean(teacher);
   const t = teacher || { name: '', role: 'regular', maxWeeklyHours: 15, maxDailyHours: 5, hardUnavailable: [], soft: {} };
   const hard = new Set((t.hardUnavailable || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
+  if (t.availableWindows?.length) {
+    const allowed = new Set(t.availableWindows.flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
+    ds().timeGrid.days.forEach((day) => ds().timeGrid.slots.forEach((slot) => {
+      if (!allowed.has(`${day}|${slotId(slot)}`)) hard.add(`${day}|${slotId(slot)}`);
+    }));
+  }
   const softSlots = new Set((t.soft?.avoidSlots || []).flatMap((w) => w.slots.map((s) => `${w.day}|${s}`)));
   const avoidDays = new Set(t.soft?.avoidDays || []);
   const preferDays = new Set(t.soft?.preferDays || []);
@@ -1095,15 +1106,15 @@ function openTeacherDrawer(id) {
         <div class="form-help">${icon('info')} The solver treats these limits as hard occupancy rules. Soft preferences below are traded against compactness.</div>
       </div>
       <div class="form-section">
-        <div class="form-section-head"><div><h3>Hard unavailability</h3><p>Blocked for scheduling — meetings, other campus duties, commute.</p></div><span class="chip is-warn" id="hardCount">${hard.size} slots</span></div>
+        <div class="form-section-head"><div><h3>Hard unavailability</h3><p>Blocked for scheduling — meetings, other campus duties, commute.${t.availableWindows?.length ? ' Imported availability windows are shown as blocked slots outside those windows.' : ''}</p></div><span class="chip is-warn" id="hardCount">${hard.size} slots</span></div>
         ${slotGridHTML(hard, 'hard', 'Unavailable')}
       </div>
       <div class="form-section">
         <div class="form-section-head"><div><h3>Soft preferences</h3><p>Preferences the solver tries to honour, not hard blocks.</p></div></div>
         <div class="field"><label>Preferred off-days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${avoidDays.has(d) ? 'is-on is-warn' : ''}" data-day-toggle="avoid" data-day="${attr(d)}" aria-pressed="${avoidDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
         <div class="field"><label>Preferred teaching days</label><div class="day-chips">${ds().timeGrid.days.map((d) => `<button type="button" class="day-chip ${preferDays.has(d) ? 'is-on' : ''}" data-day-toggle="prefer" data-day="${attr(d)}" aria-pressed="${preferDays.has(d)}">${esc(d)}</button>`).join('')}</div></div>
-        <div class="toggle-row"><div class="toggle-copy"><b>Avoid early mornings</b><span>Penalise the first slot of the day.</span></div><button class="toggle ${avoidEarly ? 'is-on' : ''}" type="button" data-soft-toggle="early" aria-pressed="${avoidEarly}"></button></div>
-        <div class="toggle-row"><div class="toggle-copy"><b>Avoid late afternoons</b><span>Penalise the final slot of the day.</span></div><button class="toggle ${avoidLate ? 'is-on' : ''}" type="button" data-soft-toggle="late" aria-pressed="${avoidLate}"></button></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Avoid early mornings</b><span>Penalise the first slot of the day.</span></div><button class="toggle ${avoidEarly ? 'is-on' : ''}" type="button" data-soft-toggle="early" aria-label="Avoid early mornings" aria-pressed="${avoidEarly}"></button></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Avoid late afternoons</b><span>Penalise the final slot of the day.</span></div><button class="toggle ${avoidLate ? 'is-on' : ''}" type="button" data-soft-toggle="late" aria-label="Avoid late afternoons" aria-pressed="${avoidLate}"></button></div>
         <div class="field"><label>Slots to avoid</label>${slotGridHTML(softSlots, 'soft', 'Avoid')}</div>
       </div>
       <div class="form-error" id="formError"></div>
@@ -1152,6 +1163,7 @@ function openTeacherDrawer(id) {
         id: idValue, name, role: String(data.get('role') || 'regular'),
         maxWeeklyHours: Number(data.get('maxWeeklyHours')) || 15,
         maxDailyHours: Number(data.get('maxDailyHours')) || 5,
+        availableWindows: [],
         hardUnavailable: collectWindows(hard),
         soft: { avoidDays: [...avoidDays], preferDays: [...preferDays], avoidSlots: collectWindows(softSlots), avoidEarly, avoidLate },
         qualifiedCourses: teacher?.qualifiedCourses || [],
@@ -1345,6 +1357,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
           <div class="field"><label for="aTeacher">Teacher <span class="req">*</span></label><select id="aTeacher" name="teacherId">${ds().teachers.map((t) => `<option value="${attr(t.id)}" ${t.id === a.teacherId ? 'selected' : ''}>${esc(t.name)} · ${esc(t.role)}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>Sections <span class="req">*</span></label><div class="check-list-grid">${sortedSections.map((s) => `<label class="check-card"><input type="checkbox" name="sections" value="${attr(s.id)}" ${a.sectionIds.includes(s.id) ? 'checked' : ''} /><span class="check-card-copy"><b>${esc(s.label)}</b><small>${esc(s.program)} · ${num(s.strength)} students</small></span></label>`).join('')}</div><small>Select multiple sections for a shared class. The same course can be assigned again to a different teacher for other sections.</small></div>
+        <div class="field"><label for="aStudentCount">Expected attendance</label><input id="aStudentCount" name="studentCount" type="number" min="1" step="1" value="${attr(a.studentCount ?? '')}" placeholder="Sum of selected section sizes" /><small>Optional. For a shared elective, enter the actual total enrollment. Leave blank when all selected sections attend.</small></div>
         <div class="field"><label for="aNotes">Notes</label><textarea id="aNotes" name="notes" placeholder="Optional note for the department…">${esc(a.notes || '')}</textarea></div>
         <div id="assignmentValidation"></div>
         <div class="form-error" id="formError"></div>
@@ -1357,6 +1370,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
       const courseSelect = panel.querySelector('#aCourse');
       const teacherSelect = panel.querySelector('#aTeacher');
       const notes = panel.querySelector('#aNotes');
+      const attendance = panel.querySelector('#aStudentCount');
       const validate = () => {
         const courseId = courseSelect.value;
         const teacherId = teacherSelect.value;
@@ -1368,8 +1382,9 @@ function openAssignmentDrawer(id, copyFrom = null) {
         const duplicate = ds().assignments.find((x) => x.id !== (editing ? a.id : '__new__') && x.courseId === courseId && x.sectionIds.some((sid) => sectionIds.includes(sid)));
         if (duplicate) issues.push({ level: 'error', text: `This course is already assigned to ${duplicate.sectionIds.filter((sid) => sectionIds.includes(sid)).map((sid) => ds().sections.find((s) => s.id === sid)?.label || sid).join(', ')}.` });
         if (course && sectionIds.length) {
-          const candidates = roomCandidatesFor(ds(), course, sectionIds);
-          if (!candidates.length) issues.push({ level: 'error', text: `No ${course.requiredRoomType} room can seat ${Math.max(...sectionIds.map((sid) => ds().sections.find((s) => s.id === sid)?.strength || 0))} students with the required features.` });
+          const expected = attendance.value ? Number(attendance.value) : null;
+          const candidates = roomCandidatesFor(ds(), course, sectionIds, expected);
+          if (!candidates.length) issues.push({ level: 'error', text: `No eligible ${course.requiredRoomType} room can accommodate this attendance and the required features.` });
         }
         if (course && teacher) {
           const load = assignedHoursByTeacher().get(teacher.id) || 0;
@@ -1384,6 +1399,7 @@ function openAssignmentDrawer(id, copyFrom = null) {
       };
       courseSelect.addEventListener('change', validate);
       teacherSelect.addEventListener('change', validate);
+      attendance.addEventListener('input', validate);
       panel.querySelectorAll('input[name="sections"]').forEach((x) => x.addEventListener('change', validate));
       validate();
     },
@@ -1391,15 +1407,17 @@ function openAssignmentDrawer(id, copyFrom = null) {
       const courseId = String(data.get('courseId') || '');
       const teacherId = String(data.get('teacherId') || '');
       const sectionIds = data.getAll('sections').map(String);
+      const studentCount = data.get('studentCount') ? Number(data.get('studentCount')) : null;
       if (!courseId || !teacherId || !sectionIds.length) { showFormError('Choose a course, a teacher and at least one section.'); return; }
       const duplicate = ds().assignments.find((x) => x.id !== (editing ? a.id : '__new__') && x.courseId === courseId && x.sectionIds.some((sid) => sectionIds.includes(sid)));
       if (duplicate) { showFormError('This course is already assigned to one of the selected sections.'); return; }
       const course = ds().courses.find((c) => c.id === courseId);
-      if (!roomCandidatesFor(ds(), course, sectionIds).length) { showFormError('No eligible room can seat this section with the required room features.'); return; }
+      if (studentCount !== null && (!Number.isInteger(studentCount) || studentCount < 1)) { showFormError('Expected attendance must be a positive whole number.'); return; }
+      if (!roomCandidatesFor(ds(), course, sectionIds, studentCount).length) { showFormError('No eligible room can seat this class with the required room features.'); return; }
       const assignment = {
         ...(existing || {}),
         id: editing ? existing.id : `A-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-        courseId, teacherId, sectionIds: [...new Set(sectionIds)],
+        courseId, teacherId, sectionIds: [...new Set(sectionIds)], studentCount,
         kind: course?.type || 'lecture', blockPattern: [], shared: sectionIds.length > 1,
         notes: String(data.get('notes') || '').trim(),
       };
@@ -1418,18 +1436,20 @@ async function runGenerate() {
   if (ui.generate.running) return;
   const v = validation();
   if (v.errors.length) {
-    toast('Fix the blocking dataset issues first', 'error', v.errors[0].message);
+    toast('Fix the blocking dataset issues first', 'error', [v.errors[0].message, v.errors[0].detail].filter(Boolean).join(' · '));
     go('assignments');
     return;
   }
   ui.generate.running = true;
+  const runDatasetSignature = datasetSignature(ds());
   ui.generate.log = [{ at: new Date().toISOString(), text: 'Compiled dataset into a solve request.' }];
   render();
   await new Promise((r) => setTimeout(r, 80));
 
   try {
     let schedule;
-    if (state.settings.mode === 'api' && state.settings.endpoint) {
+    if (state.settings.mode === 'api') {
+      if (!state.settings.endpoint.trim()) throw new Error('Enter a solver API endpoint in settings.');
       try {
         schedule = await callSolverApi();
         ui.generate.log.push({ at: new Date().toISOString(), text: `Solver API responded with ${schedule.sessions?.length || 0} sessions.` });
@@ -1443,6 +1463,9 @@ async function runGenerate() {
     } else {
       schedule = generateLocal();
       ui.generate.log.push({ at: new Date().toISOString(), text: `Local preview placed ${schedule.sessions.length} sessions in ${schedule.solver.elapsedMs || 0} ms.` });
+    }
+    if (datasetSignature(ds()) !== runDatasetSignature) {
+      throw new Error('The dataset changed during the solve. Generate again with the latest data.');
     }
     setSchedule(schedule);
     ui.generate.result = schedule;
@@ -1465,7 +1488,7 @@ async function runGenerate() {
 function generateLocal() {
   const result = generateSchedule(ds(), {
     ...ds().constraints,
-    seed: Number(state.settings.seed) || 42,
+    seed: Number(state.settings.seed ?? 42),
     restarts: 8,
     maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
     minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
@@ -1478,7 +1501,7 @@ function generateLocal() {
     schema: 'orarium.schedule.v1',
     generatedAt: result.generatedAt,
     source: 'mock',
-    solver: { mode: 'mock', seed: Number(state.settings.seed) || 42, elapsedMs: result.elapsedMs },
+    solver: { mode: 'mock', seed: Number(state.settings.seed ?? 42), elapsedMs: result.elapsedMs },
     stats: result.stats,
     unassigned: result.unassigned,
     violations: result.violations,
@@ -1497,8 +1520,8 @@ async function callSolverApi() {
       body: JSON.stringify(request),
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status} ${res.statusText}`);
     return normalizeScheduleResponse(data, ds(), 'api');
   } finally {
     clearTimeout(timeout);
@@ -1507,6 +1530,10 @@ async function callSolverApi() {
 
 function openRepair() {
   if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
+  if (isScheduleStale() || (state.schedule.unassigned || []).length || (state.schedule.violations || []).length) {
+    toast('Repair needs a current, complete timetable', 'error', 'Resolve existing issues and generate a current timetable first.');
+    return;
+  }
   const teachers = ds().teachers;
   const rooms = ds().rooms;
   let type = ui.timetable.mode === 'room' ? 'room' : 'teacher';
@@ -1551,11 +1578,11 @@ function openRepair() {
         const day = panel.querySelector('#repairDay').value;
         const reason = panel.querySelector('#repairReason').value;
         const disruption = { type, id: entity.value, day, slots: [...slots].sort((a, b) => a - b), reason };
-        // Keep the disruption in the entity record so a later regeneration
-        // respects it, not just this one repair pass.
+        // Work on a copy until a complete, valid repair is available.
+        const candidateDataset = structuredClone(ds());
         const target = type === 'teacher'
-          ? ds().teachers.find((t) => t.id === disruption.id)
-          : ds().rooms.find((r) => r.id === disruption.id);
+          ? candidateDataset.teachers.find((t) => t.id === disruption.id)
+          : candidateDataset.rooms.find((r) => r.id === disruption.id);
         if (target) {
           const keyName = type === 'teacher' ? 'hardUnavailable' : 'unavailable';
           const list = target[keyName] || [];
@@ -1563,10 +1590,9 @@ function openRepair() {
           if (existing) existing.slots = [...new Set([...existing.slots, ...disruption.slots])].sort((a, b) => a - b);
           else list.push({ day, slots: [...disruption.slots], reason });
           target[keyName] = list;
-          persist();
         }
-        let result = repairSchedule(ds(), state.schedule, disruption, {
-          seed: Number(state.settings.seed) || 42,
+        let result = repairSchedule(candidateDataset, state.schedule, disruption, {
+          seed: Number(state.settings.seed ?? 42),
           maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
           minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
           maxDailyHours: Number(ds().constraints.maxDailyHours) || 7,
@@ -1586,9 +1612,9 @@ function openRepair() {
         // than leaving a session unplaced. This is the only path that may move
         // unaffected sessions, and the toast says so.
         if (result.unassigned.length) {
-          const full = generateSchedule(ds(), {
+          const full = generateSchedule(candidateDataset, {
             ...ds().constraints,
-            seed: Number(state.settings.seed) || 42,
+            seed: Number(state.settings.seed ?? 42),
             restarts: 10,
             maxDaysPerSection: Number(ds().constraints.maxDaysPerSection) || 4,
             minDaysPerSection: Number(ds().constraints.minDaysPerSection) || 4,
@@ -1610,6 +1636,17 @@ function openRepair() {
             };
             usedFullResolve = true;
           }
+        }
+        if ((schedule.unassigned || []).length || (schedule.violations || []).length) {
+          toast('Repair could not find a complete timetable', 'error', 'The current timetable and availability were kept unchanged.');
+          return;
+        }
+        const originalTarget = type === 'teacher'
+          ? ds().teachers.find((t) => t.id === disruption.id)
+          : ds().rooms.find((r) => r.id === disruption.id);
+        if (originalTarget && target) {
+          const keyName = type === 'teacher' ? 'hardUnavailable' : 'unavailable';
+          originalTarget[keyName] = target[keyName];
         }
         setSchedule(schedule);
         ui.generate.result = schedule;
@@ -1746,7 +1783,7 @@ function openSettings() {
         <div class="field"><label for="setEndpoint">Endpoint</label><input id="setEndpoint" name="endpoint" value="${attr(state.settings.endpoint)}" placeholder="/api/solve" /></div>
         <div class="field"><label for="setToken">Bearer token (optional)</label><input id="setToken" name="token" type="password" value="${attr(state.settings.token)}" placeholder="Only stored in this browser" /></div>
         <div class="field-grid"><div class="field"><label for="setTime">Time limit (s)</label><input id="setTime" name="timeLimitSec" type="number" min="5" max="300" value="${attr(state.settings.timeLimitSec)}" /></div><div class="field"><label for="setSeed">Seed</label><input id="setSeed" name="seed" type="number" value="${attr(state.settings.seed)}" /></div></div>
-        <div class="toggle-row"><div class="toggle-copy"><b>Fallback to local preview</b><span>When the API fails, generate in the browser instead.</span></div><button class="toggle ${state.settings.fallbackMock ? 'is-on' : ''}" type="button" data-settings-toggle="fallbackMock" aria-pressed="${state.settings.fallbackMock}"></button></div>
+        <div class="toggle-row"><div class="toggle-copy"><b>Fallback to local preview</b><span>When the API fails, generate in the browser instead.</span></div><button class="toggle ${state.settings.fallbackMock ? 'is-on' : ''}" type="button" data-settings-toggle="fallbackMock" aria-label="Fallback to local preview" aria-pressed="${state.settings.fallbackMock}"></button></div>
       </div>
       <div class="form-section">
         <div class="form-section-head"><div><h3>Default constraints</h3><p>Applied to new solves and the local preview.</p></div></div>
@@ -1756,7 +1793,7 @@ function openSettings() {
           <div class="field"><label for="setMaxDaily">Max section hours/day</label><input id="setMaxDaily" name="maxDailyHours" type="number" min="3" max="9" value="${attr(c.maxDailyHours)}" /></div>
           <div class="field"><label for="setTeacherDaily">Max teacher hours/day</label><input id="setTeacherDaily" name="maxTeacherDailyHours" type="number" min="1" max="9" value="${attr(c.maxTeacherDailyHours)}" /></div>
           <div class="field"><label for="setGap">Gap target (slots)</label><input id="setGap" name="gapTarget" type="number" min="0" max="4" value="${attr(c.gapTarget)}" /></div>
-          <div class="field"><label>Lunch preference</label><div class="toggle-row" style="padding:0"><div class="toggle-copy"><span>Penalise 12:30–13:25</span></div><button class="toggle ${c.protectLunch ? 'is-on' : ''}" type="button" data-settings-toggle="protectLunch" aria-pressed="${c.protectLunch}"></button></div></div>
+          <div class="field"><label>Lunch preference</label><div class="toggle-row" style="padding:0"><div class="toggle-copy"><span>Penalise 12:30–13:25</span></div><button class="toggle ${c.protectLunch ? 'is-on' : ''}" type="button" data-settings-toggle="protectLunch" aria-label="Prefer a lunch break" aria-pressed="${c.protectLunch}"></button></div></div>
         </div>
       </div>
       <div class="form-error" id="formError"></div>
@@ -1783,7 +1820,7 @@ function openSettings() {
       panel.querySelector('#settingsForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        updateSettings({ mode, fallbackMock, endpoint: String(data.get('endpoint') || '').trim(), token: String(data.get('token') || ''), timeLimitSec: Number(data.get('timeLimitSec')) || 30, seed: Number(data.get('seed')) || 42 });
+        updateSettings({ mode, fallbackMock, endpoint: String(data.get('endpoint') || '').trim(), token: String(data.get('token') || ''), timeLimitSec: Number(data.get('timeLimitSec')) || 30, seed: Number(data.get('seed') ?? 42) });
         updateConstraints({ maxDaysPerSection: Number(data.get('maxDaysPerSection')) || 4, minDaysPerSection: Number(data.get('minDaysPerSection')) || 4, maxDailyHours: Number(data.get('maxDailyHours')) || 7, maxTeacherDailyHours: Number(data.get('maxTeacherDailyHours')) || 5, gapTarget: Number(data.get('gapTarget')) || 0, protectLunch });
         closeOverlay();
         toast('Settings saved', 'success');
@@ -1812,7 +1849,6 @@ function openTermMenu() {
       <div class="alert is-warn">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
       <div class="alert is-info">${icon('upload-simple')}<div><b>Use your own dataset.</b><span>One click opens a JSON file picker, deletes the default demo data and loads yours in its place. The existing timetable is cleared.</span></div></div>
       <button class="btn btn-primary btn-sm" type="button" data-action="load-my-data">${icon('upload-simple')} Load my data (replace all)</button>
-      <div class="alert is-warn" style="margin-top:8px">${icon('warning')}<div><b>Reset replaces your local dataset.</b><span>Use the demo seed from the Fall 2026 workbook and clear all local edits.</span></div></div>
       <button class="btn btn-danger btn-sm" type="button" data-action="reset-demo">${icon('arrow-counter-clockwise')} Reset to demo seed</button>
       <button class="btn btn-danger btn-sm" type="button" data-action="delete-all" style="margin-top:6px">${icon('trash')} Delete all data</button>
     </div>`,
@@ -1852,6 +1888,7 @@ function handleAction(event) {
     case 'delete-assignment': confirmDelete('assignment', id, 'assignments'); break;
     case 'solver-mode': updateSettings({ mode: el.dataset.mode }); render(); break;
     case 'toggle-lunch': updateConstraints({ protectLunch: !ds().constraints.protectLunch }); render(); break;
+    case 'toggle-course-spread': updateConstraints({ hardCourseSpread: ds().constraints.hardCourseSpread === false }); render(); break;
     case 'toggle-fallback': updateSettings({ fallbackMock: !state.settings.fallbackMock }); render(); break;
     case 'run-generate': runGenerate(); break;
     case 'sort-table': {
@@ -1944,6 +1981,7 @@ function exportStudioJSON() {
 
 function exportStudioCSV() {
   if (!state.schedule) { toast('Generate a timetable first', 'info'); return; }
+  if (isScheduleStale()) { toast('Timetable is out of date', 'error', 'Generate a current timetable before exporting CSV.'); return; }
   downloadFile('orarium-timetable.csv', exportCSV(ds(), state.schedule), 'text/csv');
   toast('CSV exported', 'success');
 }

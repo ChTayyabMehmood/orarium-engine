@@ -22,13 +22,20 @@ from collections import defaultdict
 
 from .context import EngineContext
 from .models import Problem, Schedule
+from .validation import validate_problem
 
 # --- PHASE 12 · def verify: engine stage marker ---
 
 
 def verify(problem: Problem, schedule: Schedule) -> list[dict]:
+    input_errors = validate_problem(problem)
+    if input_errors:
+        return [{"type": "INVALID_PROBLEM", "detail": error} for error in input_errors]
     ctx = EngineContext(problem)
     violations: list[dict] = []
+    if schedule.problem_id != problem.problem_id:
+        violations.append({"type": "PROBLEM_MISMATCH", "expected": problem.problem_id,
+                           "got": schedule.problem_id})
     pmap: dict[tuple[str, int], object] = {
         (p.offering_id, p.block_index): p for p in schedule.placements
     }
@@ -56,6 +63,11 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
         if block is None:
             continue
         offering = offerings[block.offering_id]
+        if place.day not in ctx.days:
+            violations.append({"type": "DAY_RANGE", "offering": block.offering_id, "day": place.day})
+        if offering.fixed_time and block.block_index == 0 and [place.day, place.start_slot] != list(offering.fixed_time):
+            violations.append({"type": "FIXED_TIME", "offering": block.offering_id,
+                               "expected": list(offering.fixed_time)})
         if place.duration != block.duration:
             violations.append({"type": "DURATION_MISMATCH", "offering": block.offering_id,
                                "block": block.block_index, "expected": block.duration,
@@ -65,6 +77,9 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
                                "block": block.block_index, "slots": place.slots})
         if any(s not in ctx.slot_ids for s in place.slots):
             violations.append({"type": "SLOT_RANGE", "offering": block.offering_id})
+        if (block.course_type == "theory" and not ctx.rules.get("slot8_theory_allowed", True)
+                and ctx.last_slot_id in place.slots):
+            violations.append({"type": "LAST_SLOT_THEORY", "offering": block.offering_id})
         if any((place.day, s) in ctx.blocked for s in place.slots):
             violations.append({"type": "BLOCKED_SLOT", "offering": block.offering_id,
                                "day": place.day, "slots": place.slots})
@@ -92,13 +107,16 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
                 if block.required_room_ids and room.room_id not in block.required_room_ids:
                     violations.append({"type": "ROOM_LOCK", "offering": block.offering_id,
                                        "room": room.room_id, "allowed": list(block.required_room_ids)})
+                if room.room_id in block.excluded_room_ids:
+                    violations.append({"type": "EXCLUDED_ROOM", "offering": block.offering_id,
+                                       "room": room.room_id})
                 if any(f not in room.features for f in block.required_features):
                     violations.append({"type": "ROOM_FEATURE", "offering": block.offering_id,
                                        "room": room.room_id, "required": list(block.required_features)})
                 if not ctx._room_ok(room.room_id, place.day, place.slots):
                     violations.append({"type": "ROOM_UNAVAILABLE", "offering": block.offering_id,
                                        "room": room.room_id, "day": place.day})
-        elif block.mode != "online":
+        elif block.mode != "online" and block.required_room_type != "none":
             violations.append({"type": "MISSING_ROOM", "offering": block.offering_id})
 
         if (block.course_type == "lab" and block.duration == 3
@@ -124,7 +142,7 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
 
     for oid, days in offering_days.items():
         offering = offerings[oid]
-        if len(offering.block_pattern) > 1 and len(days) < len(offering.block_pattern):
+        if ctx.hard_distinct_course_days and len(offering.block_pattern) > 1 and len(days) < len(offering.block_pattern):
             violations.append({"type": "SPLIT_DAYS", "offering": oid,
                                "days": sorted(days), "blocks": len(offering.block_pattern)})
 
@@ -134,9 +152,10 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
             violations.append({"type": "TEACHER_WEEKLY_CAP", "teacher": tid,
                                "hours": hours, "cap": teacher.max_weekly_hours})
     for (tid, day), slots in teacher_day.items():
-        if len(slots) > ctx.max_daily and ctx.hard_teacher_daily:
+        cap = min(ctx.max_daily, ctx.teachers[tid].max_daily_hours) if tid in ctx.teachers else ctx.max_daily
+        if len(slots) > cap and ctx.hard_teacher_daily:
             violations.append({"type": "TEACHER_DAILY_CAP", "teacher": tid,
-                               "day": day, "hours": len(slots)})
+                               "day": day, "hours": len(slots), "cap": cap})
 
     used_days: dict[str, set[str]] = defaultdict(set)
     for (sid, day) in section_day:
@@ -147,6 +166,12 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
             if len(days) > target:
                 violations.append({"type": "SECTION_DAYS", "section": sid,
                                    "days": sorted(days), "target": target})
+
+    if ctx.max_section_daily is not None:
+        for (sid, day), slots in section_day.items():
+            if len(slots) > int(ctx.max_section_daily):
+                violations.append({"type": "SECTION_DAILY_CAP", "section": sid, "day": day,
+                                   "slots": len(slots), "cap": int(ctx.max_section_daily)})
 
     if ctx.hard_gap_cap:
         for (sid, day), slots in section_day.items():
@@ -175,9 +200,10 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
             pmap[(o.offering_id, i)].duration
             for i in range(len(o.block_pattern)) if (o.offering_id, i) in pmap
         )
-        if got != sum(o.block_pattern):
+        expected = course.required_weekly_slots if course.required_weekly_slots is not None else sum(o.block_pattern)
+        if got != expected:
             violations.append({"type": "COURSE_HOURS", "offering": o.offering_id,
-                               "expected": sum(o.block_pattern), "got": got})
+                               "expected": expected, "got": got})
 
     return violations
 

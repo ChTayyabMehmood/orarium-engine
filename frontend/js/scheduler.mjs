@@ -137,6 +137,8 @@ export function expandSessions(dataset) {
         offeringId: a.offeringId || a.id,
         courseId: a.courseId,
         sectionIds: [...a.sectionIds],
+        studentCount: a.studentCount ?? null,
+        pinned: a.pinned || null,
         teacherId: a.teacherId,
         kind: course.type,
         blockIndex,
@@ -155,6 +157,13 @@ export function expandSessions(dataset) {
 function hardTeacherSlots(dataset) {
   const map = new Map();
   dataset.teachers.forEach((t) => {
+    if (t.availableWindows?.length) {
+      const allowed = new Set(t.availableWindows.flatMap((w) => w.slots.map((slot) => key(w.day, slot))));
+      dataset.timeGrid.days.forEach((day) => dataset.timeGrid.slots.forEach((slot) => {
+        const id = slotNumber(slot);
+        if (!allowed.has(key(day, id))) map.set(key(t.id, day, id), true);
+      }));
+    }
     (t.hardUnavailable || []).forEach((w) => {
       w.slots.forEach((slot) => map.set(key(t.id, w.day, slot), true));
     });
@@ -180,9 +189,9 @@ function blockedSlots(dataset) {
   return set;
 }
 
-function roomCandidates(dataset, course, sectionIds, roomsById, sectionsById) {
+function roomCandidates(dataset, course, sectionIds, roomsById, sectionsById, studentCount = null) {
   if (course.mode === 'online' || course.requiredRoomType === 'none') return [null];
-  const strength = Math.max(...sectionIds.map((sid) => sectionsById.get(sid)?.strength || 0));
+  const strength = studentCount ?? sectionIds.reduce((sum, sid) => sum + (sectionsById.get(sid)?.strength || 0), 0);
   const locked = Array.isArray(course.roomLock) ? course.roomLock : [];
   return dataset.rooms
     .filter((r) => {
@@ -284,7 +293,7 @@ function candidateScore(ctx, session, candidate, rng) {
   if (newDays && avgDays >= maxDays) score += 1000;
 
   // Room fit: prefer the smallest room that still fits the largest section.
-  if (room) score += (room.capacity - Math.max(...session.sectionIds.map((sid) => sectionsById.get(sid)?.strength || 0))) * 0.12;
+  if (room) score += (room.capacity - (session.studentCount ?? session.sectionIds.reduce((sum, sid) => sum + (sectionsById.get(sid)?.strength || 0), 0))) * 0.12;
   score += softPenalty(teacher, day, startSlot, session.duration);
   score += (rng() - 0.5) * 2.2;
   return score;
@@ -294,13 +303,14 @@ function canPlace(ctx, session, candidate) {
   const { state, blocked, teacherBusy, roomBusy, teachersById, sectionsById, options } = ctx;
   const { day, startSlot, room } = candidate;
   const slots = Array.from({ length: session.duration }, (_, i) => startSlot + i);
+  if (session.blockIndex === 0 && session.pinned && (day !== session.pinned.day || startSlot !== Number(session.pinned.slot))) return false;
   const teacher = teachersById.get(session.teacherId);
   const maxDaily = Number(options.maxDailyHours) || 7;
   const maxTeacherDaily = Number(options.maxTeacherDailyHours) || 5;
   const maxDays = Number(options.maxDaysPerSection) || 4;
-  const maxSlot = Math.max(...ctx.dataset.timeGrid.slots.map(slotNumber));
+  const validSlots = new Set(ctx.dataset.timeGrid.slots.map(slotNumber));
 
-  if (slots.some((s) => s < 0 || s > maxSlot || blocked.has(key(day, s)))) return false;
+  if (slots.some((s) => !validSlots.has(s) || blocked.has(key(day, s)))) return false;
   if (slots.some((s) => {
     const k = key(session.teacherId, day, s);
     return teacherBusy.has(k) || state.teacherBusy.has(k);
@@ -310,16 +320,17 @@ function canPlace(ctx, session, candidate) {
     return roomBusy.has(k) || state.roomBusy.has(k);
   })) return false;
   if (teacher && session.duration + (state.teacherHours.get(teacher.id) || 0) > (Number(teacher.maxWeeklyHours) || 15)) return false;
-  if (session.duration + (state.teacherDayHours.get(key(session.teacherId, day)) || 0) > maxTeacherDaily) return false;
+  if (session.duration + (state.teacherDayHours.get(key(session.teacherId, day)) || 0) > Math.min(maxTeacherDaily, Number(teacher?.maxDailyHours) || maxTeacherDaily)) return false;
 
   for (const sid of session.sectionIds) {
     if (slots.some((s) => state.sectionBusy.has(key(sid, day, s)))) return false;
     if (session.duration + (state.sectionDayHours.get(key(sid, day)) || 0) > maxDaily) return false;
     const days = state.sectionDays.get(sid) || new Set();
-    if (!days.has(day) && days.size >= maxDays) return false;
+    const sectionCap = Math.min(maxDays, Number(sectionsById.get(sid)?.targetDays) || maxDays);
+    if (options.enforceFourDay !== false && !days.has(day) && days.size >= sectionCap) return false;
   }
 
-  if (session.patternLength > 1) {
+  if (session.patternLength > 1 && options.hardCourseSpread !== false) {
     const used = state.assignmentDays.get(session.assignmentId) || new Set();
     if (used.has(day)) return false;
   }
@@ -331,7 +342,7 @@ function placeSession(ctx, session, rng) {
   const course = ctx.coursesById.get(session.courseId);
   const teacher = teachersById.get(session.teacherId);
   if (!course || !teacher) return null;
-  const rooms = roomCandidates(dataset, course, session.sectionIds, roomsById, sectionsById);
+  const rooms = roomCandidates(dataset, course, session.sectionIds, roomsById, sectionsById, session.studentCount);
   if (!rooms.length) return null;
   const starts = startSlotsFor(dataset, session);
   let best = null;
@@ -388,7 +399,7 @@ function availableDayCount(ctx, session) {
 
 function sessionDifficulty(ctx, session) {
   const course = ctx.coursesById.get(session.courseId);
-  const rooms = roomCandidates(ctx.dataset, course, session.sectionIds, ctx.roomsById, ctx.sectionsById);
+  const rooms = roomCandidates(ctx.dataset, course, session.sectionIds, ctx.roomsById, ctx.sectionsById, session.studentCount);
   const availDays = availableDayCount(ctx, session);
   return [
     availDays,
@@ -425,7 +436,7 @@ export function generateSchedule(dataset, options = {}) {
   const started = performance.now();
   const constraints = { ...(dataset.constraints || {}), ...options };
   const restarts = clamp(Number(constraints.restarts) || 7, 1, 20);
-  const seed = Number(constraints.seed) || 42;
+  const seed = Number(constraints.seed ?? 42);
   const baseSessions = expandSessions(dataset);
   let best = null;
 
@@ -498,7 +509,7 @@ export function repairSchedule(dataset, schedule, disruption, options = {}) {
     else if (disruption.type === 'room') ctx.roomBusy.set(key(disruption.id, disruption.day, slot), true);
   });
   fixed.forEach((s) => applySession(ctx.state, s));
-  const rng = mulberry32((Number(constraints.seed) || 42) + hashSeed(disruption.id + disruption.day));
+  const rng = mulberry32(Number(constraints.seed ?? 42) + hashSeed(disruption.id + disruption.day));
   const moved = [];
   const unassigned = [];
   affected
@@ -545,12 +556,12 @@ export function validateSessions(dataset, sessions, options = {}) {
   const sectionDayHours = new Map();
   const teacherHours = new Map();
   const teacherDayHours = new Map();
+  const offeringDays = new Map();
   const maxDays = Number(options.maxDaysPerSection || dataset.constraints?.maxDaysPerSection || 4);
   const maxDaily = Number(options.maxDailyHours || dataset.constraints?.maxDailyHours || 7);
   const maxTeacherDaily = Number(options.maxTeacherDailyHours || dataset.constraints?.maxTeacherDailyHours || 5);
   const gridSlotIds = dataset.timeGrid.slots.map((s) => Number(s.id ?? s.slot_id));
-  const minSlot = Math.min(...gridSlotIds);
-  const maxSlot = Math.max(...gridSlotIds);
+  const validSlots = new Set(gridSlotIds);
 
   sessions.forEach((s) => {
     const course = courses.get(s.courseId);
@@ -559,6 +570,8 @@ export function validateSessions(dataset, sessions, options = {}) {
     if (!course) { violations.push({ type: 'UNKNOWN_COURSE', session: s.id }); return; }
     if (!teacher) { violations.push({ type: 'UNKNOWN_TEACHER', session: s.id }); return; }
     if (s.day == null || !s.slots?.length) { violations.push({ type: 'UNSCHEDULED', session: s.id }); return; }
+    if (!dataset.timeGrid.days.includes(s.day)) violations.push({ type: 'DAY_RANGE', session: s.id, day: s.day });
+    if (s.slots.length !== s.duration) violations.push({ type: 'DURATION_MISMATCH', session: s.id });
 
     // The teacher and the section list belong to the offering, never to the
     // course or to a free-floating session.
@@ -570,6 +583,9 @@ export function validateSessions(dataset, sessions, options = {}) {
       const a = [...offering.sectionIds].sort().join(',');
       const b = [...(s.sectionIds || [])].sort().join(',');
       if (a !== b) violations.push({ type: 'OFFERING_SECTION_MISMATCH', session: s.id, sections: b });
+      if (s.blockIndex === 0 && offering.pinned && (s.day !== offering.pinned.day || Number(s.startSlot) !== Number(offering.pinned.slot))) violations.push({ type: 'FIXED_TIME', session: s.id });
+      const dayKey = key(offering.id, s.day);
+      offeringDays.set(dayKey, (offeringDays.get(dayKey) || 0) + 1);
     }
     if (s.slots.some((slot, i) => slot !== Number(s.startSlot) + i)) {
       violations.push({ type: 'NON_CONTIGUOUS', session: s.id, day: s.day, slots: s.slots });
@@ -583,7 +599,7 @@ export function validateSessions(dataset, sessions, options = {}) {
     }
 
     s.slots.forEach((slot) => {
-      if (slot < minSlot || slot > maxSlot) violations.push({ type: 'SLOT_RANGE', session: s.id, day: s.day, slot });
+      if (!validSlots.has(slot)) violations.push({ type: 'SLOT_RANGE', session: s.id, day: s.day, slot });
       if (blocked.has(key(s.day, slot))) violations.push({ type: 'BLOCKED', session: s.id, day: s.day, slot });
       if (teacherHard.has(key(s.teacherId, s.day, slot))) violations.push({ type: 'TEACHER_UNAVAILABLE', session: s.id, teacher: s.teacherId, day: s.day });
       const tk = key(s.teacherId, s.day, slot);
@@ -605,7 +621,7 @@ export function validateSessions(dataset, sessions, options = {}) {
       if (!room) violations.push({ type: 'MISSING_ROOM', session: s.id });
       else {
         if (room.type !== course.requiredRoomType) violations.push({ type: 'ROOM_TYPE', session: s.id, room: room.id });
-        const strength = Math.max(...s.sectionIds.map((sid) => sections.get(sid)?.strength || 0));
+        const strength = offering?.studentCount ?? s.sectionIds.reduce((sum, sid) => sum + (sections.get(sid)?.strength || 0), 0);
         if (Number(room.capacity) < strength) violations.push({ type: 'ROOM_CAPACITY', session: s.id, room: room.id });
         if ((course.roomLock || []).length && !course.roomLock.includes(room.id)) violations.push({ type: 'ROOM_LOCK', session: s.id, room: room.id });
         if ((course.requiredFeatures || []).some((f) => !(room.features || []).includes(f))) violations.push({ type: 'ROOM_FEATURE', session: s.id, room: room.id });
@@ -623,13 +639,19 @@ export function validateSessions(dataset, sessions, options = {}) {
   });
 
   // Aggregate day counts per section.
+  if (options.hardCourseSpread !== false) {
+    offeringDays.forEach((count, dayKey) => {
+      if (count > 1) violations.push({ type: 'SPLIT_DAYS', key: dayKey });
+    });
+  }
   const sectionDayCount = new Map();
   sectionDays.forEach((_, k) => {
     const [sid] = k.split('|');
     sectionDayCount.set(sid, (sectionDayCount.get(sid) || 0) + 1);
   });
   sectionDayCount.forEach((days, sid) => {
-    if (days > maxDays) violations.push({ type: 'SECTION_DAYS', section: sid, days, maxDays });
+    const sectionCap = Math.min(maxDays, Number(sections.get(sid)?.targetDays) || maxDays);
+    if (options.enforceFourDay !== false && days > sectionCap) violations.push({ type: 'SECTION_DAYS', section: sid, days, maxDays: sectionCap });
   });
   sectionDayHours.forEach((hours, k) => {
     if (hours > maxDaily) violations.push({ type: 'SECTION_DAILY_LOAD', key: k, hours, maxDaily });
@@ -641,7 +663,9 @@ export function validateSessions(dataset, sessions, options = {}) {
     }
   });
   teacherDayHours.forEach((hours, k) => {
-    if (hours > maxTeacherDaily) violations.push({ type: 'TEACHER_DAILY_LOAD', key: k, hours, maxTeacherDaily });
+    const tid = k.split('|')[0];
+    const cap = Math.min(maxTeacherDaily, Number(teachers.get(tid)?.maxDailyHours) || maxTeacherDaily);
+    if (hours > cap) violations.push({ type: 'TEACHER_DAILY_LOAD', key: k, hours, maxTeacherDaily: cap });
   });
 
   return { violations, sectionDayCount };

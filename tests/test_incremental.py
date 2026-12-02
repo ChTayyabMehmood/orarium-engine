@@ -95,3 +95,21 @@ def test_sa_uses_own_iteration_budget():
     _, _, stats = simulated_annealing(ctx, placements, opts, deadline=time.perf_counter() + 2.0)
     assert stats["iterations"] > 0
     assert stats["iterations"] <= 150
+
+
+def test_incremental_scoring_matches_full_with_studio_preferences_and_section_cap():
+    problem = make_problem()
+    problem.rules.update(min_days_per_section=3, lunch_preference_slot=4, max_section_daily_slots=3)
+    problem.teachers[0].preferences = {"preferred_days": ["Mon"], "avoid_slots": [4]}
+    assign_patterns(problem)
+    ctx = EngineContext(problem)
+    placements = ctx.construct(seed=7)
+    assert placements is not None
+    state = ctx.build_state(placements)
+    assert_scores_equal(ctx.evaluate(placements), ctx._score_state(state, len(placements)))
+    for key in list(placements)[:5]:
+        old = placements[key]
+        for new in ctx.domains[key][:10]:
+            full = ctx.evaluate({**placements, key: new})
+            incremental = ctx.evaluate_move(placements, state, key, old, new)
+            assert_scores_equal(full, incremental)

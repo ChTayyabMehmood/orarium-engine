@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -78,8 +79,9 @@ class EvalResult:
 
 class EngineContext:
     # --- PHASE 10 · def __init__: engine stage marker ---
-    def __init__(self, problem: Problem):
+    def __init__(self, problem: Problem, deadline: float | None = None):
         self.p = problem
+        self.deadline = deadline
         self.rules = problem.rules
         self.weights = self.rules.get("weights", {})
         self.days = list(problem.time_grid.days)
@@ -92,8 +94,10 @@ class EngineContext:
         self.hard_teacher_cap = bool(self.rules.get("hard_teacher_weekly_cap", True))
         self.hard_teacher_daily = bool(self.rules.get("hard_teacher_daily_cap", False))
         self.max_daily = int(self.rules.get("max_daily_hours", 5))
+        self.max_section_daily = self.rules.get("max_section_daily_slots")
         self.gap_target = max(0, int(self.rules.get("gap_target_slots", 1)))
         self.hard_gap_cap = bool(self.rules.get("hard_gap_cap", False))
+        self.hard_distinct_course_days = bool(self.rules.get("hard_distinct_course_days", True))
         configured_last = self.rules.get("last_slot_id")
         self.last_slot_id = (int(configured_last) if configured_last is not None
                              else max(self.slot_ids, default=8))
@@ -145,7 +149,8 @@ class EngineContext:
             course = self.courses[o.course_id]
             if course.mode == "unscheduled" or not o.block_pattern:
                 continue
-            max_size = max(self.section_size[s] for s in o.section_ids if s in self.section_size)
+            max_size = (o.student_count if o.student_count is not None else
+                        sum(self.section_size[s] for s in o.section_ids if s in self.section_size))
             for idx, duration in enumerate(o.block_pattern):
                 block = Block(
                     offering_id=o.offering_id,
@@ -224,9 +229,9 @@ class EngineContext:
             return []
 
         if block.course_type == "lab" and block.duration == 3:
-            starts = [w[0] for w in self.lab_windows]
+            starts = [w[0] for w in self.lab_windows if len(w) == 3 and tuple(range(w[0], w[0] + 3)) == w]
         else:
-            starts = list(range(len(self.slot_ids) - block.duration + 1))
+            starts = list(self.slot_ids)
 
         out: list[Placement] = []
         offering = self.offering_map.get(block.offering_id)
@@ -234,6 +239,8 @@ class EngineContext:
                              if offering is not None else set())
         slot8_allowed = bool(self.rules.get("slot8_theory_allowed", True))
         for day in self.days:
+            if self.deadline is not None and time.perf_counter() >= self.deadline:
+                raise TimeoutError("Time limit reached while building placement domains")
             if day not in allowed_days:
                 continue
             for start in starts:
@@ -261,7 +268,7 @@ class EngineContext:
                         duration=block.duration,
                     ))
         offering = self.offering_map.get(block.offering_id)
-        if offering is not None and offering.fixed_time:
+        if offering is not None and offering.fixed_time and block.block_index == 0:
             fixed_day, fixed_start = str(offering.fixed_time[0]), int(offering.fixed_time[1])
             out = [p for p in out if p.day == fixed_day and p.start_slot == fixed_start]
         return out
@@ -383,7 +390,9 @@ class EngineContext:
             block = blocks[i]
             fresh: list[tuple] = []
             fallback: list[tuple] = []
-            for place in self.domains[block.key]:
+            for index, place in enumerate(self.domains[block.key]):
+                if index % 256 == 0 and self.deadline is not None and time.perf_counter() >= self.deadline:
+                    return False
                 entry = (self._score(block, place, occ, rng), place,
                          conflicts_of(block, place))
                 if block.pattern_len > 1 and place.day in used_days:
@@ -430,9 +439,9 @@ class EngineContext:
     # --- PHASE 10 · def _new_occ: engine stage marker ---
     def _new_occ() -> dict:
         return {
-            "teacher": set(),
-            "room": set(),
-            "section": set(),
+            "teacher": Counter(),
+            "room": Counter(),
+            "section": Counter(),
             "section_slots": defaultdict(set),
             "section_day": defaultdict(int),
             "teacher_day": defaultdict(int),
@@ -443,11 +452,11 @@ class EngineContext:
 
     def _apply(self, block: Block, place: Placement, occ: dict) -> None:
         for s in place.slots:
-            occ["teacher"].add((block.teacher_id, place.day, s))
+            occ["teacher"][(block.teacher_id, place.day, s)] += 1
             if place.room_id is not None:
-                occ["room"].add((place.room_id, place.day, s))
+                occ["room"][(place.room_id, place.day, s)] += 1
             for sid in block.section_ids:
-                occ["section"].add((sid, place.day, s))
+                occ["section"][(sid, place.day, s)] += 1
                 occ["section_slots"][(sid, place.day)].add(s)
         for sid in block.section_ids:
             occ["section_day"][(sid, place.day)] += len(place.slots)
@@ -457,13 +466,19 @@ class EngineContext:
     # --- PHASE 10 · def _undo: engine stage marker ---
 
     def _undo(self, block: Block, place: Placement, occ: dict) -> None:
+        def remove(counter, key):
+            counter[key] -= 1
+            if counter[key] <= 0:
+                del counter[key]
+
         for s in place.slots:
-            occ["teacher"].discard((block.teacher_id, place.day, s))
+            remove(occ["teacher"], (block.teacher_id, place.day, s))
             if place.room_id is not None:
-                occ["room"].discard((place.room_id, place.day, s))
+                remove(occ["room"], (place.room_id, place.day, s))
             for sid in block.section_ids:
-                occ["section"].discard((sid, place.day, s))
-                occ["section_slots"][(sid, place.day)].discard(s)
+                remove(occ["section"], (sid, place.day, s))
+                if (sid, place.day, s) not in occ["section"]:
+                    occ["section_slots"][(sid, place.day)].discard(s)
         for sid in block.section_ids:
             occ["section_day"][(sid, place.day)] -= len(place.slots)
         occ["teacher_day"][(block.teacher_id, place.day)] -= len(place.slots)
@@ -471,9 +486,12 @@ class EngineContext:
 
     # --- PHASE 10 · def construct: engine stage marker ---
 
-    def construct(self, seed: int = 42, max_restarts: int = 30) -> dict[tuple[str, int], Placement] | None:
+    def construct(self, seed: int = 42, max_restarts: int = 30,
+                  deadline: float | None = None) -> dict[tuple[str, int], Placement] | None:
         fail_count: dict[str, int] = {}
         for attempt in range(max_restarts):
+            if deadline is not None and time.perf_counter() >= deadline:
+                break
             rng = random.Random(seed + attempt * 101)
             occ = self._new_occ()
             placements: dict[tuple[str, int], Placement] = {}
@@ -481,6 +499,8 @@ class EngineContext:
             # "Squeaky wheel": offerings that failed an earlier restart are
             # placed first on the next attempt.
             for offering in self._offering_order(rng, fail_count):
+                if deadline is not None and time.perf_counter() >= deadline:
+                    return None
                 placed = self._place_offering(offering, occ, rng)
                 if placed is None:
                     fail_count[offering.offering_id] = fail_count.get(offering.offering_id, 0) + 1
@@ -586,7 +606,7 @@ class EngineContext:
 
         # Distinct days for split courses.
         for o in self.p.offerings:
-            if len(o.block_pattern) > 1:
+            if self.hard_distinct_course_days and len(o.block_pattern) > 1:
                 days = offering_days.get(o.offering_id, set())
                 if len(days) < len(o.block_pattern):
                     hard += len(o.block_pattern) - len(days)
@@ -602,8 +622,9 @@ class EngineContext:
                 violations.append({"type": "TEACHER_WEEKLY_CAP", "teacher": tid,
                                    "hours": hours, "cap": teacher.max_weekly_hours})
         for (tid, day), slots in teacher_day_slots.items():
-            if self.hard_teacher_daily and len(slots) > self.max_daily:
-                hard += len(slots) - self.max_daily
+            cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
+            if self.hard_teacher_daily and len(slots) > cap:
+                hard += len(slots) - cap
                 violations.append({"type": "TEACHER_DAILY_CAP", "teacher": tid, "day": day})
 
         # Section 4-day rule.
@@ -617,6 +638,12 @@ class EngineContext:
                 section_hard[sid] += len(days) - target
                 violations.append({"type": "SECTION_DAYS", "section": sid,
                                    "days": sorted(days), "target": target})
+
+        if self.max_section_daily is not None:
+            for (sid, day), slots in section_day_slots.items():
+                if len(slots) > int(self.max_section_daily):
+                    hard += len(slots) - int(self.max_section_daily)
+                    violations.append({"type": "SECTION_DAILY_CAP", "section": sid, "day": day})
 
         # ---- Soft components: gaps, long gaps, fragmentation ----
         s1 = 0
@@ -710,6 +737,9 @@ class EngineContext:
                 s3 += 1
             if place.day in (prefs.get("avoid_days") or []):
                 s3 += 1
+            preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
+            if preferred_days and place.day not in preferred_days:
+                s3 += 1
 
         s5 = sum(max(0, len(rooms) - 1) for rooms in section_day_rooms.values())
 
@@ -722,10 +752,11 @@ class EngineContext:
                 mean = sum(values) / len(values)
                 s6 += int(sum(abs(v - mean) for v in values))
         if not self.hard_teacher_daily:
-            for values in teacher_daily.values():
+            for tid, values in teacher_daily.items():
+                cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
                 for h in values:
-                    if h > self.max_daily:
-                        s6 += (h - self.max_daily) * 2
+                    if h > cap:
+                        s6 += (h - cap) * 2
 
         s7 = sum(
             1 for key, place in placements.items()
@@ -779,6 +810,8 @@ class EngineContext:
         for o in self.p.offerings:
             if len(o.block_pattern) <= 1:
                 continue
+            if not self.hard_distinct_course_days and offering_days.get(o.offering_id):
+                s4 += max(0, len(o.block_pattern) - len(offering_days[o.offering_id]))
             days = sorted(
                 (d for d in offering_days.get(o.offering_id, set()) if d in day_index),
                 key=day_index.get,
@@ -796,6 +829,10 @@ class EngineContext:
                 s11 += max(0, room.capacity - block.student_count)
                 offering_rooms[block.offering_id].add(place.room_id)
         s14 = sum(max(0, len(rooms) - 1) for rooms in offering_rooms.values())
+        min_days = int(self.rules.get("min_days_per_section", 0))
+        s15 = sum(max(0, min_days - len(days)) for days in used_days.values())
+        lunch_slot = self.rules.get("lunch_preference_slot")
+        s16 = sum(lunch_slot in place.slots for place in placements.values()) if lunch_slot is not None else 0
 
         components = {
             "s1_gap": s1 * w.get("s1_gap", 15),
@@ -811,6 +848,8 @@ class EngineContext:
             "s12_gap_excess": gap_excess * w.get("s12_gap_excess", 120),
             "s13_fragmentation": fragmentation * w.get("s13_fragmentation", 60),
             "s14_room_stability": s14 * w.get("s14_room_stability", 8),
+            "s15_min_days": s15 * w.get("s15_min_days", 20),
+            "s16_lunch": s16 * w.get("s16_lunch", 40),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
@@ -889,6 +928,7 @@ class EngineContext:
             "s3": 0,
             "s7": 0,
             "s11": 0,
+            "s16": 0,
         }
         for key, place in placements.items():
             self._state_update(st, key, place, +1)
@@ -1052,8 +1092,13 @@ class EngineContext:
                 st["s3"] += sign
             if day in (prefs.get("avoid_days") or []):
                 st["s3"] += sign
+            preferred_days = prefs.get("preferred_days") or prefs.get("prefer_days") or []
+            if preferred_days and day not in preferred_days:
+                st["s3"] += sign
         if block.course_type == "theory" and self.last_slot_id in slots:
             st["s7"] += sign
+        if self.rules.get("lunch_preference_slot") is not None and self.rules["lunch_preference_slot"] in slots:
+            st["s16"] += sign
         if rid is not None:
             room = self.rooms.get(rid)
             if room is not None:
@@ -1116,7 +1161,7 @@ class EngineContext:
 
         for oid, days in st["offering_days"].items():
             o = self.offering_map.get(oid)
-            if o is not None and len(o.block_pattern) > 1 and len(days) < len(o.block_pattern):
+            if self.hard_distinct_course_days and o is not None and len(o.block_pattern) > 1 and len(days) < len(o.block_pattern):
                 hard += len(o.block_pattern) - len(days)
 
         for tid, hours in st["teacher_hours"].items():
@@ -1124,13 +1169,18 @@ class EngineContext:
             if teacher and self.hard_teacher_cap and hours > teacher.max_weekly_hours:
                 hard += hours - teacher.max_weekly_hours
         for (tid, day), slots in st["teacher_day_slots"].items():
-            if self.hard_teacher_daily and len(slots) > self.max_daily:
-                hard += len(slots) - self.max_daily
+            cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
+            if self.hard_teacher_daily and len(slots) > cap:
+                hard += len(slots) - cap
 
         for sid, days_used in st["sec_days"].items():
             sec = self.sections.get(sid)
             if sec and self.hard_4day and days_used > sec.target_days:
                 hard += days_used - sec.target_days
+
+        if self.max_section_daily is not None:
+            hard += sum(max(0, len(slots) - int(self.max_section_daily))
+                        for slots in st["section_day_slots"].values())
 
         if self.hard_gap_cap:
             for (sid, day), stats in st["sd_stats"].items():
@@ -1150,6 +1200,8 @@ class EngineContext:
             o = self.offering_map.get(oid)
             if o is None or len(o.block_pattern) <= 1:
                 continue
+            if not self.hard_distinct_course_days and days:
+                s4 += max(0, len(o.block_pattern) - len(days))
             ordered = sorted((d for d in days if d in day_index), key=day_index.get)
             for a, b in itertools.pairwise(ordered):
                 if day_index[b] - day_index[a] == 1:
@@ -1159,17 +1211,19 @@ class EngineContext:
 
         teacher_daily: dict[str, list[int]] = defaultdict(list)
         for (tid, _), slots in st["teacher_day_slots"].items():
-            teacher_daily[tid].append(len(slots))
+            if slots:
+                teacher_daily[tid].append(len(slots))
         s6 = 0
         for values in teacher_daily.values():
             if len(values) > 1:
                 mean = sum(values) / len(values)
                 s6 += int(sum(abs(v - mean) for v in values))
         if not self.hard_teacher_daily:
-            for values in teacher_daily.values():
+            for tid, values in teacher_daily.items():
+                cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
                 for h in values:
-                    if h > self.max_daily:
-                        s6 += (h - self.max_daily) * 2
+                    if h > cap:
+                        s6 += (h - cap) * 2
 
         s7 = st["s7"]
         s8 = 0
@@ -1199,6 +1253,8 @@ class EngineContext:
                 s9 += max(values) - min(values)
 
         s11 = st["s11"]
+        min_days = int(self.rules.get("min_days_per_section", 0))
+        s15 = sum(max(0, min_days - count) for count in st["sec_days"].values() if count > 0)
         components = {
             "s1_gap": s1 * w.get("s1_gap", 15),
             "s2_consecutive": s2 * w.get("s2_consecutive", 20),
@@ -1213,6 +1269,8 @@ class EngineContext:
             "s12_gap_excess": gap_excess * w.get("s12_gap_excess", 120),
             "s13_fragmentation": fragmentation * w.get("s13_fragmentation", 60),
             "s14_room_stability": st["total_s14"] * w.get("s14_room_stability", 8),
+            "s15_min_days": s15 * w.get("s15_min_days", 20),
+            "s16_lunch": st["s16"] * w.get("s16_lunch", 40),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft

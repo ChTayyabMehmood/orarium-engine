@@ -14,6 +14,11 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const seed = JSON.parse(fs.readFileSync(join(here, '..', 'data', 'seed.json'), 'utf8'));
 const ds = normalizeDataset(seed);
+// The seed has no enrollment counts for shared electives. For the generation
+// fixture, use explicit test-only estimates; real users must enter actual counts.
+ds.assignments.filter((a) => a.sectionIds.length > 1).forEach((a) => {
+  a.studentCount = Math.max(...a.sectionIds.map((sid) => ds.sections.find((s) => s.id === sid).strength));
+});
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -38,6 +43,15 @@ test('import detection distinguishes a single entity list from a full dataset', 
   assert.equal(detectImportKind(seed), 'full');
 });
 
+test('normalization keeps incomplete assignments visible as validation errors', () => {
+  const data = structuredClone(seed);
+  data.assignments.push({ id: 'broken', courseId: 'CSC 113', sectionIds: [] });
+  const normalized = normalizeDataset(data);
+  assert.ok(normalized.assignments.some((a) => a.id === 'broken'));
+  assert.ok(validateDataset(normalized).errors.some((error) => error.message.includes('missing teacher')));
+  assert.ok(validateDataset(normalized).errors.some((error) => error.message.includes('no sections')));
+});
+
 test('engine problem preserves the full block count and room locks', () => {
   const engine = compileEngineProblem(ds);
   assert.equal(engine.offerings.length, 180);
@@ -53,6 +67,50 @@ test('solve request is complete and uses the configured seed', () => {
   assert.equal(request.assignments.length, 180);
   assert.equal(request.options.seed, 7);
   assert.equal(request.options.timeLimitSec, 45);
+});
+
+test('shared attendance is preserved for the engine and checked against room capacity', () => {
+  const shared = ds.assignments.find((a) => a.sectionIds.length > 1);
+  const engine = compileEngineProblem(ds);
+  assert.equal(engine.offerings.find((o) => o.offering_id === shared.id).student_count, shared.studentCount);
+  const copy = structuredClone(ds);
+  const target = copy.assignments.find((a) => a.id === shared.id);
+  target.studentCount = 10000;
+  assert.ok(validateDataset(copy).errors.some((e) => e.message.includes('No eligible room')));
+});
+
+test('pinned sessions are preserved and unsupported constraints are reported', () => {
+  const copy = structuredClone(ds);
+  const assignment = copy.assignments[0];
+  assignment.pinned = { day: 'Mon', slot: 0 };
+  assert.deepEqual(compileEngineProblem(copy).offerings[0].fixed_time, ['Mon', 0]);
+  const session = expandSessions(copy).find((s) => s.assignmentId === assignment.id && s.blockIndex === 0);
+  session.day = 'Tue'; session.startSlot = 0; session.slots = Array.from({ length: session.duration }, (_, i) => i);
+  assert.ok(validateSessions(copy, [session], copy.constraints).violations.some((v) => v.type === 'FIXED_TIME'));
+  assignment.coTeacherIds = ['another'];
+  assert.ok(validateDataset(copy).errors.some((e) => e.message.includes('Co-teachers')));
+});
+
+test('imported teacher availability reaches both preview validation and Python payload', () => {
+  const copy = structuredClone(ds);
+  const teacher = copy.teachers[0];
+  teacher.availableWindows = [{ day: 'Tue', slots: [0, 1], reason: 'Campus' }];
+  const expected = expandSessions(copy).find((s) => s.teacherId === teacher.id);
+  assert.ok(expected);
+  expected.day = 'Mon'; expected.startSlot = 0;
+  expected.slots = Array.from({ length: expected.duration }, (_, i) => i);
+  assert.ok(validateSessions(copy, [expected], copy.constraints).violations.some((v) => v.type === 'TEACHER_UNAVAILABLE'));
+  assert.deepEqual(compileEngineProblem(copy).teachers.find((t) => t.teacher_id === teacher.id).available_windows[0].slots, [0, 1]);
+});
+
+test('same-day course sessions can be configured as a preference', () => {
+  const offering = ds.assignments.find((a) => patternFor(ds.courses.find((c) => c.id === a.courseId), a).length > 1);
+  const sessions = expandSessions(ds).filter((s) => s.assignmentId === offering.id).slice(0, 2);
+  sessions.forEach((s, i) => {
+    s.day = 'Tue'; s.startSlot = i * 3; s.slots = Array.from({ length: s.duration }, (_, n) => s.startSlot + n);
+  });
+  assert.ok(validateSessions(ds, sessions, { ...ds.constraints, hardCourseSpread: true }).violations.some((v) => v.type === 'SPLIT_DAYS'));
+  assert.ok(!validateSessions(ds, sessions, { ...ds.constraints, hardCourseSpread: false }).violations.some((v) => v.type === 'SPLIT_DAYS'));
 });
 
 const generated = generateSchedule(ds, { ...ds.constraints, seed: 42, restarts: 8 });
@@ -215,6 +273,7 @@ test('API responses cannot reassign an offering’s teacher or sections', () => 
   assert.equal(normalized.sessions[0].teacherId, offering.teacherId);
   assert.equal(normalized.sessions[0].courseId, offering.courseId);
   assert.deepEqual(normalized.sessions[0].sectionIds, offering.sectionIds);
+  assert.ok(normalized.unassigned.length > 0, 'missing API sessions must be reported');
 });
 
 test('CSV export contains one row per section-session', () => {
@@ -224,6 +283,13 @@ test('CSV export contains one row per section-session', () => {
   const lines = csv.split('\n');
   assert.ok(lines.length > generated.sessions.length);
   assert.equal(lines[0], 'Section,Program,Course code,Course title,Teacher,Room,Day,Start,End,Duration (h),Type');
+});
+
+test('CSV export neutralizes spreadsheet formulas in names', () => {
+  const copy = structuredClone(ds);
+  const first = generated.sessions[0];
+  copy.teachers.find((t) => t.id === first.teacherId).name = '=1+1';
+  assert.ok(exportCSV(copy, { sessions: [first] }).includes("'=1+1"));
 });
 
 let failed = 0;
