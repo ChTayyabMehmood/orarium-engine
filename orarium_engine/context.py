@@ -209,6 +209,8 @@ class EngineContext:
             return [None]
         out = []
         for room in self.rooms.values():
+            if not room.active:
+                continue
             if room.type != block.required_room_type:
                 continue
             if room.capacity < block.student_count:

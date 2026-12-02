@@ -91,11 +91,14 @@ def verify(problem: Problem, schedule: Schedule) -> list[dict]:
             violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id,
                                "teacher": block.teacher_id, "day": place.day})
         if place.room_id is not None:
-            room = ctx.rooms.get(place.room_id)
+            room = problem.room_map.get(place.room_id)
             if room is None:
                 violations.append({"type": "UNKNOWN_ROOM", "offering": block.offering_id,
                                    "room": place.room_id})
             else:
+                if not room.active:
+                    violations.append({"type": "ROOM_INACTIVE", "offering": block.offering_id,
+                                       "room": room.room_id})
                 if room.type != block.required_room_type:
                     violations.append({"type": "ROOM_TYPE", "offering": block.offering_id,
                                        "room": room.room_id, "expected": block.required_room_type,

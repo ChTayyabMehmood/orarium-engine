@@ -48,3 +48,21 @@ def test_conversion_preserves_contacts_and_allocation_room_restrictions():
     assert offering.required_room_ids == assignment["roomLock"]
     assert len(problem.time_grid.blocked) == len(data["timeGrid"].get("blocked", []))
     assert problem.rules["lunch_preference_slot"] == 4
+
+
+def test_synthetic_import_rejects_missing_patterns_and_keeps_attendance(tmp_path):
+    from orarium_engine.synthetic import import_synthetic_problem
+    path = Path(__file__).resolve().parents[1] / 'dataset' / 'synthetic_timetable_dataset.clean.json'
+    data = json.loads(path.read_text())
+    data['offerings'][0]['student_count'] = 17
+    data['offerings'][0]['required_room_ids'] = ['R-test']
+    target = tmp_path / 'synthetic.json'
+    target.write_text(json.dumps(data))
+    offering = import_synthetic_problem(target).offerings[0]
+    assert offering.student_count == 17
+    assert offering.required_room_ids == ['R-test']
+    data['offerings'][0]['block_pattern'] = []
+    target.write_text(json.dumps(data))
+    import pytest
+    with pytest.raises(ValueError, match='no schedulable blocks'):
+        import_synthetic_problem(target)

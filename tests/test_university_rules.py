@@ -100,6 +100,13 @@ def test_lab_specific_availability_and_preference_are_enforced():
     assert ctx._score_state(state, 1).components['s3_teacher_pref'] == ctx.evaluate({('O1', 0): tuesday}).components['s3_teacher_pref']
 
 
+def test_inactive_rooms_are_not_eligible_and_are_verified():
+    problem = make_problem()
+    problem.rooms[0].active = False
+    assert not EngineContext(problem).domains[('O1', 0)]
+    assert 'ROOM_INACTIVE' in findings(problem)
+
+
 def test_teacher_specific_daily_cap():
     problem = make_problem()
     problem.offerings[0].block_pattern = [2]
