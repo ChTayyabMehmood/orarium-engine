@@ -167,18 +167,23 @@ def convert(data: dict) -> Problem:
         diagnostics.append({"unsupported": "priorities", "value": constraints["priorities"]})
 
     rules = dict(DEFAULT_RULES)
-    # Four days is a departmental preference, including for older imports
-    # that stored enforceFourDay as a hard policy.
-    rules["hard_4day"] = False
+    # Four days is a preference unless the department makes it mandatory with
+    # hardFourDay; the older enforceFourDay flag is not treated as mandatory.
     rules["max_days_per_section"] = int(constraints.get("maxDaysPerSection", 4))
     rules["min_days_per_section"] = int(constraints.get("minDaysPerSection", 1))
     # The same mandatory rules as the Studio compiler (frontend/js/store.mjs).
-    rules["hard_teacher_weekly_cap"] = True
-    rules["hard_teacher_daily_cap"] = True
     rules["max_daily_hours"] = int(constraints.get("maxTeacherDailyHours", 5))
     rules["max_section_daily_slots"] = int(constraints.get("maxDailyHours", 7))
     rules["hard_distinct_course_days"] = constraints.get("hardCourseSpread") is not False
     rules["gap_target_slots"] = int(constraints.get("gapTarget", 1))
+    rules["hard_teacher_weekly_cap"] = constraints.get("hardWeeklyCap") is not False
+    rules["hard_teacher_daily_cap"] = constraints.get("hardDailyCap") is not False
+    rules["hard_4day"] = bool(constraints.get("hardFourDay"))
+    rules["slot8_theory_allowed"] = constraints.get("allowLastSlotTheory") is not False
+    rules["hard_gap_cap"] = bool(constraints.get("hardGapCap"))
+    rules["short_day_hours"] = int(constraints.get("shortDayHours", DEFAULT_RULES["short_day_hours"]))
+    slot_ids = sorted(s.get("slot_id", 0) for s in slots)
+    rules["early_start_slot"] = int(constraints.get("earlyStartSlot", slot_ids[:2][-1] if slot_ids else 0))
     rules["last_slot_id"] = last_slot
     rules["lunch_preference_slot"] = (int(constraints.get("lunchSlot", 4))
                                      if constraints.get("protectLunch") else None)

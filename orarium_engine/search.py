@@ -445,6 +445,72 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     return best, best_eval, {"iterations": iterations, "algorithm": "lns"}
 
 
+def polish_early_starts(ctx: EngineContext, placements: dict, deadline: float) -> dict:
+    """Pull late short days towards the morning wherever that lowers the score.
+
+    Moves single blocks, or a whole section day together, and keeps a change
+    only when ``(hard, soft)`` strictly improves. Pinned blocks have a single
+    placement in their domain, so they cannot move.
+    """
+    if not ctx.weights["s19_early_start"]:
+        return placements
+    current = dict(placements)
+    state = ctx.build_state(current)
+    best = _rank(ctx._score_state(state, len(current)))
+
+    def attempt(changes: list) -> bool:
+        nonlocal best
+        score = _rank(ctx.evaluate_moves(current, state, changes))
+        if score >= best:
+            return False
+        for key, old, new in changes:
+            ctx._state_update(state, key, old, -1)
+            ctx._state_update(state, key, new, +1)
+            current[key] = new
+        best = score
+        return True
+
+    improved = True
+    while improved and time.perf_counter() < deadline:
+        improved = False
+        late = sorted(group for group, stats in state["sd_stats"].items() if stats[4])
+        for sid, day in late:
+            if time.perf_counter() >= deadline:
+                break
+            keys = sorted((k for k, p in current.items()
+                           if p.day == day and sid in ctx.block_map[k].section_ids),
+                          key=lambda k: current[k].start_slot)
+            if not keys:
+                continue
+            moved = False
+            # The whole day moves up by the same number of periods.
+            for delta in range(current[keys[0]].start_slot - ctx.early_start_slot + 1, 0, -1):
+                changes = []
+                for key in keys:
+                    old = current[key]
+                    options = [p for p in ctx.domains[key]
+                               if p.day == day and p.start_slot == old.start_slot - delta]
+                    if not options:
+                        break
+                    free = [p for p in options
+                            if not any(state["room_occ"].get((p.room_id, day, s)) for s in p.slots)]
+                    pool = free or options
+                    changes.append((key, old, next((p for p in pool if p.room_id == old.room_id), pool[0])))
+                if len(changes) == len(keys) and attempt(changes):
+                    moved = True
+                    break
+            # Otherwise move single blocks to a better day or time.
+            if not moved:
+                for key in reversed(keys):
+                    old = current[key]
+                    if any(attempt([(key, old, p)]) for p in ctx.domains[key]
+                           if p.start_slot < old.start_slot or p.day != day):
+                        moved = True
+                        break
+            improved = improved or moved
+    return current
+
+
 def _schedule(ctx: EngineContext, placements: dict[tuple[str, int], Placement],
               options: SolveOptions, stats: dict) -> Schedule:
     ordered = sorted(
@@ -620,6 +686,8 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 section.active_days = list(best_patterns[section.section_id])
 
     placements, evaluation, ctx, stats = best
+    placements = polish_early_starts(
+        ctx, placements, time.perf_counter() + min(3.0, 0.1 * options.time_limit_sec))
     # Incremental scores omit detailed metrics; rebuild them for the final result.
     evaluation = ctx.evaluate(placements)
     schedule = _schedule(ctx, placements, options, {

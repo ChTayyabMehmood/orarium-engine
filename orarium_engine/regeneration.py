@@ -89,7 +89,10 @@ def _exact_search(ctx: EngineContext, original: dict, movable: list, deadline: f
 
 
 def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, int]],
-               locked: set[tuple[str, int]], options: SolveOptions) -> tuple[Schedule, dict]:
+               locked: set[tuple[str, int]], options: SolveOptions,
+               avoid: set[tuple[str, int]] = frozenset()) -> tuple[Schedule, dict]:
+    """Re-place the selected, unlocked blocks. Blocks in ``avoid`` must also
+    leave their current day and start ("find another time")."""
     errors = validate_problem(problem)
     if errors:
         raise SolveFailure("Invalid timetable problem: " + "; ".join(errors), INVALID_INPUT)
@@ -100,14 +103,20 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
     ctx = EngineContext(problem, deadline=deadline)
     original = {(p.offering_id, p.block_index): p for p in schedule.placements}
     expected = set(ctx.block_map)
-    if len(original) != len(schedule.placements) or set(original) != expected:
-        raise SolveFailure("A complete schedule with unique session IDs is required.", INVALID_INPUT)
+    if len(original) != len(schedule.placements) or not set(original) <= expected:
+        raise SolveFailure("The schedule contains unknown or repeated sessions.", INVALID_INPUT)
+    missing = expected - set(original)
+    if not missing <= selected - locked:
+        raise SolveFailure("Every unplaced session must be selected and unlocked.", INVALID_INPUT)
     if not selected or not selected <= expected or not locked <= expected:
         raise SolveFailure("Select existing sessions and provide valid lock IDs.", INVALID_INPUT)
     movable = selected - locked
     if not movable:
         raise SolveFailure("All selected sessions are locked.", INVALID_INPUT)
 
+    existing = movable - missing
+    if not avoid <= existing:
+        raise SolveFailure("Only selected, placed sessions can be asked to change time.", INVALID_INPUT)
     protected = {key: original[key] for key in expected - movable}
     illegal = ctx.pin(protected)
     if illegal:
@@ -115,6 +124,9 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
             f"Protected sessions are no longer legal: {_label(illegal)}. "
             "Expand the scope or unlock them.", PROTECTED_ILLEGAL,
             [{"code": "PROTECTED_ILLEGAL", "offering": o, "block": i} for o, i in illegal])
+    for key in avoid:
+        old = (original[key].day, original[key].start_slot)
+        ctx.domains[key] = [p for p in ctx.domains[key] if (p.day, p.start_slot) != old]
     occupied = {cell for key, place in protected.items() for cell in _cells(ctx, key, place)}
     blocked = []
     for key in sorted(movable):
@@ -133,6 +145,10 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
         raise SolveFailure("The selected scope cannot be scheduled. "
                            + " ".join(i["message"] for i in issues[:3]), PROVEN_INFEASIBLE, issues[:100])
 
+    # A new block has no earlier placement; any legal one is its starting point.
+    for key in sorted(missing):
+        original[key] = ctx.domains[key][0]
+
     exact, exhausted = _exact_search(ctx, original, sorted(movable),
                                      start + 0.5 * options.time_limit_sec)
     if exhausted and exact is None:
@@ -141,7 +157,7 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
             "Expand the scope or unlock sessions.", PROVEN_INFEASIBLE)
 
     def rank(placements, evaluation):
-        return evaluation.hard, sum(placements[k] != original[k] for k in movable), evaluation.soft
+        return evaluation.hard, sum(placements[k] != original[k] for k in existing), evaluation.soft
 
     rng = random.Random(options.seed)
     best = dict(exact) if exact is not None else dict(original)
@@ -182,8 +198,8 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
                            "This does not prove that none exists.", SEARCH_INCOMPLETE)
     if any(best[key] != original[key] for key in expected - movable):
         raise SolveFailure("Protected sessions changed during regeneration.", SEARCH_INCOMPLETE)
-    changed = sum(best[k] != original[k] for k in movable)
-    minimum = None if not exhausted else sum(exact[k] != original[k] for k in movable)
-    return result, {"verification": verification, "changed": changed,
+    changed = sum(best[k] != original[k] for k in existing)
+    minimum = None if not exhausted else sum(exact[k] != original[k] for k in existing)
+    return result, {"verification": verification, "changed": changed, "added": len(missing),
                     "minimal_change_proven": minimum is not None and changed == minimum,
                     "evaluation": evaluation.to_dict()}

@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler
 from urllib.parse import unquote, urlsplit
 
 from .diagnostics import INVALID_INPUT, TIMEOUT, SolveFailure, preflight
+from .editing import check, placement_options
 from .history import (
     export_backup,
     get_version,
@@ -31,12 +32,15 @@ _solve_lock = threading.Lock()
 MAX_BODY = 8 * 1024 * 1024
 MAX_BACKUP_BODY = 64 * 1024 * 1024
 DATA_ROUTES = {"/api/versions", "/api/backup", "/api/xlsx/read", "/api/xlsx/write"}
-POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight"}
+POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight",
+                             "/api/check", "/api/options", "/api/publish"}
 
 
 def _data_request(path, request):
     """Version history, backup and spreadsheet requests (no solving involved)."""
     if path == "/api/versions":
+        if request.get("kind") == "published":
+            raise ValueError("Use /api/publish to publish a timetable.")
         version_id = save_version(request.get("name"), request.get("snapshot"),
                                   request.get("kind", "manual"))
         return HTTPStatus.CREATED, {"id": version_id}
@@ -47,6 +51,26 @@ def _data_request(path, request):
         return HTTPStatus.OK, {"sheets": read_workbook(data)}
     content = write_workbook(request["sheets"])
     return HTTPStatus.OK, {"content": base64.b64encode(content).decode("ascii")}
+
+
+def _publish(request):
+    """Save a version as published only if the engine verifies its own placements."""
+    problem = Problem.from_dict(request["problem"])
+    snapshot = request["snapshot"]
+    assignments = {a["id"] for a in snapshot["dataset"]["assignments"]}
+    if assignments != {o.offering_id for o in problem.offerings}:
+        raise ValueError("The rules sent do not match the dataset being published.")
+    placements = [Placement(
+        offering_id=s["offeringId"], block_index=int(s["blockIndex"]), day=s["day"],
+        start_slot=int(s["startSlot"]), slots=[int(x) for x in s["slots"]],
+        room_id=s.get("roomId"), duration=int(s["duration"]),
+    ) for s in snapshot["schedule"]["sessions"]]
+    result = check(problem, Schedule(problem.problem_id, placements))
+    if result["hard_violations"] or not placements:
+        return HTTPStatus.UNPROCESSABLE_ENTITY, {
+            "error": "Only a complete timetable without problems can be published.",
+            "status": "violations", "issues": result["violations"]}
+    return HTTPStatus.CREATED, {"id": save_version(request.get("name"), snapshot, "published")}
 
 
 def _placements(items):
@@ -71,7 +95,10 @@ class StudioHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the page was closed or reloaded before the answer arrived
 
     def _local_host(self):
         return self.headers.get("Host", "").split(":", 1)[0].lower() in {"localhost", "127.0.0.1"}
@@ -123,6 +150,17 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 raise TypeError("Request must be a JSON object.")
             if path in DATA_ROUTES:
                 return self._json(*_data_request(path, request))
+            if path == "/api/publish":
+                return self._json(*_publish(request))
+            if path in {"/api/check", "/api/options"}:
+                problem = Problem.from_dict(request["problem"])
+                schedule = Schedule.from_dict(request["schedule"])
+                if path == "/api/options":
+                    key = (str(request["block"][0]), int(request["block"][1]))
+                    return self._json(HTTPStatus.OK, placement_options(problem, schedule, key))
+                baseline = request.get("baseline")
+                return self._json(HTTPStatus.OK, check(
+                    problem, schedule, Schedule.from_dict(baseline) if baseline else None))
             if path == "/api/preflight":
                 return self._json(HTTPStatus.OK, preflight(Problem.from_dict(request["problem"])))
             if path == "/api/verify":
@@ -146,10 +184,14 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 schedule = Schedule.from_dict(request["schedule"])
                 selected = {(str(item[0]), int(item[1])) for item in request["selected"]}
                 locked = {(str(item[0]), int(item[1])) for item in request.get("locked", [])}
+                avoid = {(str(item[0]), int(item[1])) for item in request.get("avoid", [])}
             solver_options = SolveOptions(seed=int(options.get("seed", 42)), time_limit_sec=seconds,
                                           restarts=1, pattern_variants=1, use_sa=True)
             if path == "/api/solve":
                 solver_options.locked = _placements(request.get("locked", []))
+        except SolveFailure as exc:
+            return self._json(HTTPStatus.UNPROCESSABLE_ENTITY,
+                              {"error": str(exc), "status": exc.status, "issues": exc.issues})
         except (KeyError, IndexError, ValueError, TypeError, binascii.Error) as exc:
             return self._json(HTTPStatus.BAD_REQUEST,
                               {"error": f"Invalid request: {exc}", "status": INVALID_INPUT})
@@ -157,7 +199,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "A solve is already running."})
         try:
             if path == "/api/regenerate":
-                updated, report = regenerate(problem, schedule, selected, locked, solver_options)
+                updated, report = regenerate(problem, schedule, selected, locked, solver_options, avoid)
                 return self._json(HTTPStatus.OK, {"schedule": updated.to_dict(), "report": report})
             result = solve(problem, solver_options)
             if result.report["verification"]["hard_violations"]:

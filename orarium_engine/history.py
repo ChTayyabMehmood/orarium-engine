@@ -8,6 +8,7 @@ from pathlib import Path
 
 BACKUP_SCHEMA = 'orarium.backup.v1'
 AUTO_KEEP = 40
+KINDS = ('manual', 'auto', 'published')
 
 
 def database_path():
@@ -49,7 +50,7 @@ def _check(name, payload):
 
 
 def save_version(name, payload, kind='manual'):
-    if kind not in ('manual', 'auto'):
+    if kind not in KINDS:
         raise ValueError('Unknown version kind.')
     name, semester, text = _check(name, payload)
     with connect() as db:
@@ -105,7 +106,7 @@ def import_backup(backup):
         except (TypeError, ValueError) as exc:
             raise ValueError(f'Backup entry {number}: {exc}') from exc
         kind = entry.get('kind', 'manual')
-        if kind not in ('manual', 'auto') or not isinstance(entry.get('created'), str):
+        if kind not in KINDS or not isinstance(entry.get('created'), str):
             raise ValueError(f'Backup entry {number} is malformed.')
         prepared.append((name, entry['created'], text, kind, semester))
     added = 0

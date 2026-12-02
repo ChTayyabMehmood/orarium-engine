@@ -9,7 +9,7 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from .models import Offering, Placement, Problem
+from .models import DEFAULT_RULES, Offering, Placement, Problem
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,9 @@ class EngineContext:
         self.p = problem
         self.deadline = deadline
         self.rules = problem.rules
-        self.weights = self.rules.get("weights", {})
+        # One set of defaults for the Studio, the library and the command line;
+        # a problem only needs to name the weights it changes.
+        self.weights = {**DEFAULT_RULES["weights"], **(self.rules.get("weights") or {})}
         self.days = list(problem.time_grid.days)
         self.slot_ids = [s["slot_id"] for s in problem.time_grid.slots]
         self.blocked = {
@@ -82,6 +84,12 @@ class EngineContext:
         configured_last = self.rules.get("last_slot_id")
         self.last_slot_id = (int(configured_last) if configured_last is not None
                              else max(self.slot_ids, default=8))
+
+        # Short section days should start early.
+        self.short_day_hours = int(self.rules.get("short_day_hours", DEFAULT_RULES["short_day_hours"]))
+        configured_early = self.rules.get("early_start_slot")
+        self.early_start_slot = (int(configured_early) if configured_early is not None
+                                 else sorted(self.slot_ids)[:2][-1] if self.slot_ids else 0)
 
         self.rooms = {r.room_id: r for r in problem.rooms if r.active}
         self.teachers = {t.teacher_id: t for t in problem.teachers}
@@ -192,6 +200,27 @@ class EngineContext:
         window = self.teacher_windows.get((teacher_id, day))
         return not (window is not None and any(s not in window for s in slots))
 
+    def _early_units(self, slots: set[int], day: str) -> int:
+        """Hours a short day starts after the early-start period; days of one or
+        two hours count double."""
+        if not slots or len(slots) > self.short_day_hours:
+            return 0
+        first = min(slots)
+        late = sum(1 for s in self.slot_ids
+                   if self.early_start_slot <= s < first and (day, s) not in self.blocked)
+        return late * (2 if len(slots) <= 2 else 1)
+
+    def _early_cost(self, units_by_section: dict[str, int]) -> int:
+        """Weighted early-start penalty. A section's penalty always stays below
+        the price of one extra teaching day, so a four-day week wins."""
+        weight = self.weights["s19_early_start"]
+        if not weight:
+            return 0
+        extra_day = self.weights["s8_extra_day"]
+        cap = max(0, extra_day - 1) if extra_day else None
+        return sum(units * weight if cap is None else min(units * weight, cap)
+                   for units in units_by_section.values())
+
     def _preference_units(self, teacher_id: str, day: str, slots: list[int], course_type: str) -> int:
         """Soft preference misses of one placement; shared by full and incremental scoring."""
         teacher = self.teachers.get(teacher_id)
@@ -204,6 +233,11 @@ class EngineContext:
                 if item.get("day") == day and any(s in item.get("slots", []) for s in slots):
                     units += int(item.get("weight", 1))
             elif isinstance(item, int) and item in slots:
+                units += 1
+        preferred = prefs.get("preferred_slots") or []
+        if preferred:
+            wanted = {s for item in preferred if item.get("day") == day for s in item.get("slots", [])}
+            if any(s not in wanted for s in slots):
                 units += 1
         for window in (prefs.get("type_avoid") or {}).get(course_type, []):
             if window["day"] == day and any(s in window["slots"] for s in slots):
@@ -843,6 +877,15 @@ class EngineContext:
         lunch_slot = self.rules.get("lunch_preference_slot")
         s16 = sum(lunch_slot in place.slots for place in placements.values()) if lunch_slot is not None else 0
 
+        early_units: dict[str, int] = defaultdict(int)
+        for (sid, day), slots in section_day_slots.items():
+            units = self._early_units(slots, day)
+            if units:
+                early_units[sid] += units
+                if w["s19_early_start"]:
+                    soft_hot.update(blocks_by_section_day.get((sid, day), ()))
+                    hot_section_days.add((sid, day))
+
         components = {
             "s1_gap": s1 * w.get("s1_gap", 15),
             "s2_consecutive": s2 * w.get("s2_consecutive", 20),
@@ -861,6 +904,7 @@ class EngineContext:
             "s16_lunch": s16 * w.get("s16_lunch", 40),
             "s17_teacher_idle": s17 * w.get("s17_teacher_idle", 6),
             "s18_teacher_visits": s18 * w.get("s18_teacher_visits", 10),
+            "s19_early_start": self._early_cost(early_units),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
@@ -919,7 +963,8 @@ class EngineContext:
             "section_hours": defaultdict(int),
             # Cached per-group statistics: a move only recomputes the few
             # section-days and teacher-days it actually touches.
-            "sd_stats": {},                 # (sid, day) -> (gaps, excess, frag)
+            "sd_stats": {},                 # (sid, day) -> (gaps, excess, frag, runs, early)
+            "sec_early": defaultdict(int),  # sid -> late hours on short days
             "td_penalty": {},               # (tid, day) -> consecutive-over-3
             "sec_days": Counter(),          # sid -> number of active days
             "sec_gaps": defaultdict(int),
@@ -989,6 +1034,7 @@ class EngineContext:
             st["total_frag"] -= old[2]
             st["total_s2_sec"] -= old[3]
             st["sec_gaps"][sid] -= old[0]
+            st["sec_early"][sid] -= old[4]
         slots = st["section_day_slots"].get(group, set())
         if slots:
             runs = self._gap_runs(slots, day)
@@ -997,15 +1043,17 @@ class EngineContext:
                 sum(max(0, r - self.gap_target) for r in runs),
                 self._group_count(slots, day) - 1,
                 self._consecutive(slots),
+                self._early_units(slots, day),
             )
             st["sd_stats"][group] = new
         else:
-            new = (0, 0, 0, 0)
+            new = (0, 0, 0, 0, 0)
         st["total_s1"] += new[0]
         st["total_excess"] += new[1]
         st["total_frag"] += new[2]
         st["total_s2_sec"] += new[3]
         st["sec_gaps"][sid] += new[0]
+        st["sec_early"][sid] += new[4]
 
     def _update_td_stats(self, st: dict, tid: str, day: str) -> None:
         """Recompute one teacher-day's cached consecutive-hours penalty."""
@@ -1266,6 +1314,7 @@ class EngineContext:
             "s16_lunch": st["s16"] * w.get("s16_lunch", 40),
             "s17_teacher_idle": st["total_idle"] * w.get("s17_teacher_idle", 6),
             "s18_teacher_visits": self._visit_units(teacher_daily) * w.get("s18_teacher_visits", 10),
+            "s19_early_start": self._early_cost(st["sec_early"]),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft

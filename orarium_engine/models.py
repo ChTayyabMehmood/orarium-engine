@@ -283,6 +283,7 @@ DEFAULT_RULES: dict[str, Any] = {
     "gap_target_slots": 1,          # maximum acceptable idle gap between classes
     "hard_gap_cap": False,          # if true, gaps above target are hard violations
     "fairness_weight": 1.0,
+    "short_day_hours": 4,           # a section day this short should start early
     "weights": {
         "hard": 100_000,
         "s1_gap": 20,
@@ -300,6 +301,9 @@ DEFAULT_RULES: dict[str, Any] = {
         "s13_fragmentation": 40,    # penalise each extra class-group on a section-day
         "s14_room_stability": 8,    # extra rooms used by one offering across the week
         "s17_teacher_idle": 6,      # idle periods inside a teacher's day
+        "s15_min_days": 20,         # days short of min_days_per_section
+        "s16_lunch": 40,            # classes across the lunch period, when enabled
         "s18_teacher_visits": 10,   # campus days beyond the fewest possible
+        "s19_early_start": 6,       # late start of a short section day (per hour)
     },
 }

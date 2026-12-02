@@ -13,11 +13,17 @@ from .models import Problem, Schedule
 from .validation import validate_problem
 
 
-def verify(problem: Problem, schedule: Schedule) -> list[dict]:
-    input_errors = validate_problem(problem)
-    if input_errors:
-        return [{"type": "INVALID_PROBLEM", "detail": error} for error in input_errors]
-    ctx = EngineContext(problem)
+def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = None) -> list[dict]:
+    """List every broken mandatory rule.
+
+    ``ctx`` lets a caller that checks many variants of one already validated
+    problem avoid rebuilding it each time.
+    """
+    if ctx is None:
+        input_errors = validate_problem(problem)
+        if input_errors:
+            return [{"type": "INVALID_PROBLEM", "detail": error} for error in input_errors]
+        ctx = EngineContext(problem)
     violations: list[dict] = []
     if schedule.problem_id != problem.problem_id:
         violations.append({"type": "PROBLEM_MISMATCH", "expected": problem.problem_id,

@@ -52,16 +52,26 @@ def _sheet_names(sheets: list[dict]) -> list[str]:
     return names
 
 
-def _sheet_xml(rows: list[list], header_rows: set[int]) -> str:
+# Named cell styles a caller may assign; the number is the index in cellXfs.
+STYLES = {"title": 3, "head": 4, "time": 5, "lecture": 6, "lab": 7, "free": 8, "closed": 9}
+_REFERENCE = re.compile(r"^[A-Z]{1,3}[0-9]{1,5}(:[A-Z]{1,3}[0-9]{1,5})?$")
+
+
+def _sheet_xml(sheet: dict) -> str:
+    rows, header_rows = sheet["rows"], set(sheet.get("headerRows", [0]))
+    named = sheet.get("styles") or {}
     widths: dict[int, int] = {}
     body = []
     for r, row in enumerate(rows):
         cells = []
         for c, value in enumerate(row):
-            if value is None or value == "":
-                continue
             reference = f"{_column_name(c)}{r + 1}"
-            style = ' s="1"' if r in header_rows else ' s="2"'
+            chosen = STYLES.get(named.get(reference))
+            if value is None or value == "":
+                if chosen is not None:
+                    cells.append(f'<c r="{reference}" s="{chosen}"/>')
+                continue
+            style = f' s="{chosen if chosen is not None else 1 if r in header_rows else 2}"'
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 cells.append(f'<c r="{reference}"{style}><v>{value}</v></c>')
                 length = len(str(value))
@@ -70,22 +80,75 @@ def _sheet_xml(rows: list[list], header_rows: set[int]) -> str:
                 cells.append(f'<c r="{reference}" t="inlineStr"{style}>'
                              f'<is><t xml:space="preserve">{escape(text)}</t></is></c>')
                 length = max((len(line) for line in text.split("\n")), default=0)
-            widths[c] = max(widths.get(c, 8), min(length + 2, 40))
+            if named.get(reference) != "title":
+                widths[c] = max(widths.get(c, 8), min(length + 2, 40))
         body.append(f'<row r="{r + 1}">{"".join(cells)}</row>')
+    for index, width in enumerate(sheet.get("widths") or []):
+        widths[index] = max(4, min(int(width), 80))
     columns = "".join(f'<col min="{c + 1}" max="{c + 1}" width="{w}" customWidth="1"/>'
                       for c, w in sorted(widths.items()))
+    merges = [m for m in sheet.get("merges") or [] if isinstance(m, str) and _REFERENCE.match(m)]
+    breaks = sorted({int(b) for b in sheet.get("pageBreaks") or [] if 0 < int(b) < len(rows)})
+    freeze = int(sheet.get("freeze") or 0)
+    orientation = "landscape" if sheet.get("landscape") else "portrait"
+    pane = (f'<sheetViews><sheetView workbookViewId="0"><pane ySplit="{freeze}" topLeftCell="A{freeze + 1}" '
+            'activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>') if freeze > 0 else ""
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             f'<worksheet xmlns="{NS[1:-1]}">'
             '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+            + pane
             + (f"<cols>{columns}</cols>" if columns else "")
             + f'<sheetData>{"".join(body)}</sheetData>'
-            '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0" footer="0"/>'
-            '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
-            "</worksheet>")
+            + (f'<mergeCells count="{len(merges)}">'
+               + "".join(f'<mergeCell ref="{m}"/>' for m in merges) + "</mergeCells>" if merges else "")
+            + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
+            + f'<pageSetup paperSize="9" orientation="{orientation}" fitToWidth="1" fitToHeight="0"/>'
+            + (f'<rowBreaks count="{len(breaks)}" manualBreakCount="{len(breaks)}">'
+               + "".join(f'<brk id="{b}" max="16383" man="1"/>' for b in breaks) + "</rowBreaks>" if breaks else "")
+            + "</worksheet>")
+
+
+def _styles_xml() -> str:
+    def fill(color: str) -> str:
+        return f'<fill><patternFill patternType="solid"><fgColor rgb="FF{color}"/></patternFill></fill>'
+
+    side = '<{0} style="thin"><color rgb="FFBFBAAE"/></{0}>'
+    border = "".join(side.format(name) for name in ("left", "right", "top", "bottom"))
+
+    def xf(font: int, fill_id: int, border_id: int, align: str) -> str:
+        return (f'<xf fontId="{font}" fillId="{fill_id}" borderId="{border_id}" applyFont="1" '
+                f'applyFill="1" applyBorder="1" applyAlignment="1"><alignment {align} wrapText="1"/></xf>')
+
+    middle = 'horizontal="center" vertical="center"'
+    formats = ["<xf/>",
+               '<xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+               '<xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+               '<xf fontId="2" applyFont="1"/>',
+               xf(3, 2, 1, middle), xf(1, 3, 1, middle), xf(0, 4, 1, middle),
+               xf(0, 5, 1, middle), xf(0, 0, 1, middle), xf(4, 6, 1, middle)]
+    fonts = ['<font><sz val="10"/><name val="Calibri"/></font>',
+             '<font><b/><sz val="10"/><name val="Calibri"/></font>',
+             '<font><b/><sz val="15"/><name val="Calibri"/></font>',
+             '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>',
+             '<font><i/><sz val="9"/><color rgb="FF6B675E"/><name val="Calibri"/></font>']
+    fills = ['<fill><patternFill patternType="none"/></fill>',
+             '<fill><patternFill patternType="gray125"/></fill>',
+             fill("15140F"), fill("F1EEE6"), fill("E4E9FF"), fill("FCEFD2"), fill("E7E4DC")]
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            f'<styleSheet xmlns="{NS[1:-1]}">'
+            f'<fonts count="{len(fonts)}">{"".join(fonts)}</fonts>'
+            f'<fills count="{len(fills)}">{"".join(fills)}</fills>'
+            f'<borders count="2"><border/><border>{border}</border></borders>'
+            f'<cellStyleXfs count="1"><xf/></cellStyleXfs>'
+            f'<cellXfs count="{len(formats)}">{"".join(formats)}</cellXfs></styleSheet>')
 
 
 def write_workbook(sheets: list[dict]) -> bytes:
-    """Build a workbook from ``[{"name", "rows", "headerRows"?}]``."""
+    """Build a workbook from ``[{"name", "rows", ...}]``.
+
+    Optional sheet keys: ``headerRows``, ``styles`` (cell to a name in ``STYLES``),
+    ``widths``, ``merges``, ``pageBreaks``, ``freeze`` and ``landscape``.
+    """
     if not isinstance(sheets, list) or not 0 < len(sheets) <= MAX_SHEETS:
         raise ValueError(f"A workbook needs between 1 and {MAX_SHEETS} sheets.")
     for sheet in sheets:
@@ -116,19 +179,10 @@ def write_workbook(sheets: list[dict]) -> bytes:
                   for i in range(1, len(sheets) + 1))
         + f'<Relationship Id="rId{len(sheets) + 1}" Type="{office}/styles" Target="styles.xml"/>'
         "</Relationships>",
-        "xl/styles.xml": head + f'<styleSheet xmlns="{NS[1:-1]}">'
-        '<fonts count="2"><font><sz val="10"/><name val="Calibri"/></font>'
-        '<font><b/><sz val="10"/><name val="Calibri"/></font></fonts>'
-        '<fills count="2"><fill><patternFill patternType="none"/></fill>'
-        '<fill><patternFill patternType="gray125"/></fill></fills>'
-        '<borders count="1"><border/></borders>'
-        '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/>'
-        '<xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
-        '<xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
-        "</cellXfs></styleSheet>",
+        "xl/styles.xml": _styles_xml(),
     }
     for i, sheet in enumerate(sheets, 1):
-        parts[f"xl/worksheets/sheet{i}.xml"] = _sheet_xml(sheet["rows"], set(sheet.get("headerRows", [0])))
+        parts[f"xl/worksheets/sheet{i}.xml"] = _sheet_xml(sheet)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for path, text in parts.items():
