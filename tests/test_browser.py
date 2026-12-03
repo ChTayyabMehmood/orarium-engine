@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from orarium_engine.studio_server import StudioHandler
-from orarium_engine.xlsx import read_workbook, write_workbook
+from orarium_engine.xlsx import read_workbook
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,6 +106,26 @@ def clashing():
     schedule = timetable()
     schedule["sessions"][2] = session("A2", 0, "Mon", 0, 2, "R1")  # on top of A1 for section A
     return schedule
+
+
+def test_quick_json_input_updates_sections_and_availability(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), route="availability")
+        page.get_by_role("button", name="Quick JSON input").click()
+        page.locator("#quickText").fill(json.dumps({
+            "sections": [{"id": "S1", "strength": 25}],
+            "teachers": [{"id": "T1", "hardUnavailable": [{"day": "Mon", "slots": [0]}]}],
+        }))
+        page.get_by_role("button", name="Check JSON").click()
+        page.get_by_role("button", name="Apply changes").click()
+        page.get_by_text("JSON data applied").wait_for()
+        result = saved(page)
+        assert next(s for s in result["dataset"]["sections"] if s["id"] == "S1")["strength"] == 25
+        assert next(t for t in result["dataset"]["teachers"] if t["id"] == "T1")["hardUnavailable"][0]["slots"] == [0]
+        assert len(result["dataset"]["assignments"]) == 4
+        assert result["schedule"] is not None
+        assert not errors
+        context.close()
 
 
 def open_page(browser, url, seed=None, schedule=None, route="home", viewport=(1400, 900)):
@@ -471,43 +491,32 @@ def test_availability_painting_settings_and_priorities(browser):
 
 
 def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
-    bad = tmp_path / "bad.csv"
-    bad.write_text("id,courseId,teacherId,sectionIds,studentCount\nA2,C2,T2,S1,0\nA2,C2,T2,,5\n")
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"teachers": [{"id": "T1", "hardUnavailable": [{"day": "Bad", "slots": [0]}]}]}')
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset())
         # Slow animation frames, as on a loaded machine.
         page.evaluate("window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400)")
         page.click("#importButton")
-        page.set_input_files("#importFile", str(bad))
-        page.get_by_text("Row 3: duplicate assignment ID A2.").wait_for(timeout=5000)
+        page.set_input_files("#quickFile", str(bad))
+        page.locator("#quickText").wait_for()
+        page.get_by_role("button", name="Check JSON").click()
+        page.get_by_text("Nothing was changed.", exact=False).wait_for(timeout=5000)
         assert errors == []
         context.close()
 
 
-def test_workbook_import_export_and_print(browser, tmp_path):
+def test_json_import_excel_export_and_print(browser, tmp_path):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), timetable(), "data/rooms")
         page.click("#importButton")
-        with page.expect_download() as download:
-            page.click("#overlayPanel [data-template]")
-        template = tmp_path / "data.xlsx"
-        download.value.save_as(template)
-        sheets = read_workbook(template.read_bytes())
-        rooms = next(s for s in sheets if s["name"] == "Rooms")["rows"]
-        column = rooms[0].index("capacity")
-        rooms[1][column] = "many"
-        edited = tmp_path / "edited.xlsx"
-        edited.write_bytes(write_workbook(sheets))
-        page.set_input_files("#importFile", str(edited))
-        page.get_by_text("Rooms row 2: capacity must be a positive whole number.").wait_for()
-        assert page.locator("#overlayPanel [data-apply]").is_disabled()
-        rooms[1][column] = "90"
-        fixed = tmp_path / "fixed.xlsx"
-        fixed.write_bytes(write_workbook(sheets))
-        page.set_input_files("#importFile", str(fixed))
-        page.click("#overlayPanel [data-apply]:not([disabled])")
-        toast(page, "Data imported")
-        assert saved(page)["dataset"]["rooms"][0]["capacity"] == 90
+        assert page.locator('#quickFile').get_attribute('accept') == '.json,application/json'
+        assert page.get_by_text('Build your JSON').is_visible()
+        page.locator('#quickText').fill(json.dumps({"rooms": [{"id": "R1", "capacity": 90}]}))
+        page.get_by_role('button', name='Check JSON').click()
+        page.get_by_role('button', name='Apply changes').click()
+        toast(page, 'JSON data applied')
+        assert saved(page)['dataset']['rooms'][0]['capacity'] == 90
 
         goto(page, "timetable")
         status(page, "draft")

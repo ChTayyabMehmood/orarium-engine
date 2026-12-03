@@ -57,7 +57,8 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 | `js/api.mjs` | Server calls and failure labels |
 | `js/availability.mjs` | Paintable weeks to and from dataset fields |
 | `js/quality.mjs`, `js/priorities.mjs` | Quality report and comparison; priority presets |
-| `js/workbook.mjs`, `js/csv.mjs` | Department workbook; CSV and availability rows |
+| `js/quick-json.mjs` | Validate and merge JSON records |
+| `js/workbook.mjs`, `js/csv.mjs` | Spreadsheet and CSV utilities; structural checks |
 | `js/exports.mjs` | Excel sheets and print grids |
 | `js/ui.mjs` | Escaping, icons, drawers, modals, toasts |
 | `js/views/` | One module per page, plus `forms`, `import`, `generate`, `editing`, `publish`, `week-grid`, `common` |

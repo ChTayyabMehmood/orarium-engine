@@ -83,27 +83,11 @@ Rules:
 
 ## Spreadsheets
 
-### Department workbook
+### JSON import
 
-**Import → Download workbook** writes the current records; the same file loads back. Sheets (any subset may be loaded):
+The Studio imports department records from JSON only. Use **Import** to paste JSON or select a file. The dialog contains an example and field guide; [JSON import reference](JSON_IMPORT.md) describes the full supported format and availability semantics. The semester menu also downloads a complete dataset and timetable as JSON for later replacement.
 
-| Sheet | Columns |
-|---|---|
-| `Teachers` | `id, name, role, maxWeeklyHours, maxDailyHours` |
-| `Rooms` | `id, name, type, capacity, building, features` |
-| `Courses` | `id, code, title, type, contactHours, requiredFeatures, roomLock, mode` |
-| `Sections` | `id, label, program, semester, strength, targetDays` |
-| `Allocations` | `id, courseId, teacherId, sectionIds, studentCount, roomLock, blockPattern` |
-| `Availability` | `teacherId, kind, appliesTo, day, periods, reason` |
-| `Periods`, `Help` | Reference only |
-
-Separate lists with `|` and write patterns as `2+1`. `kind` is `unavailable` (mandatory), `avoid` or `prefer` (wishes; `prefer` applies to all classes only); `appliesTo` is `all`, `lab` or `theory`; `periods` are one-based numbers or `all`. Availability rows replace that teacher's entries of the same kind and scope. Room closures and department closures are not in the workbook; paint them on the Availability page.
-
-Errors are reported with sheet and row, and nothing is applied if any row fails. *Merge* updates records by ID; *Replace* keeps only the records in the workbook (details not in the workbook, such as availability, are kept for IDs that remain).
-
-A single allocation or availability CSV, or a complete JSON dataset, can also be imported.
-
-`.xlsx` limits: 50 sheets, 20,000 rows, 200 columns, 32 MB unpacked.
+Excel timetable export is still available for sharing. The spreadsheet and CSV utilities remain in the codebase for compatibility, but are not Studio import options.
 
 ## Sample data
 

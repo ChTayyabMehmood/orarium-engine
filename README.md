@@ -24,7 +24,7 @@ Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer fo
 
 ## What it does
 
-- Loads a whole department from one Excel workbook, with errors reported by sheet and row.
+- Imports all department data from JSON, with a built-in reference and validation.
 - Records availability by painting a week for each teacher, room or the department.
 - Generates a complete timetable for all sections together and verifies it independently; says why when it cannot.
 - Lets the coordinator click a class to lock, move or change its room, rearrange a selection, and handle an absent teacher or closed room, with preview and undo.
@@ -52,7 +52,8 @@ run_frontend.py   Starts the Studio and the local solver
 | [Setup and deployment](docs/SETUP.md) | Installation, configuration, command line, backups |
 | [Architecture](docs/ARCHITECTURE.md) | Components, module map, how to extend the system |
 | [Scheduling](docs/SCHEDULING.md) | Constraints, algorithms, verification, failure reasons |
-| [Data and storage](docs/DATA.md) | Dataset format, spreadsheet templates, database |
+| [Data and storage](docs/DATA.md) | Dataset format and database |
+| [JSON import reference](docs/JSON_IMPORT.md) | Fields, examples and teacher availability |
 | [API](docs/API.md) | HTTP endpoints, Python and command-line interfaces |
 | [Testing](docs/TESTING.md) | Test suites and continuous integration |
 | [Limitations and next steps](docs/LIMITATIONS.md) | Known gaps, pending department decisions, future work |
@@ -67,6 +68,8 @@ pip install -e ".[test]" "ruff==0.17.6"
 ruff check orarium_engine tests examples run_frontend.py
 pytest -q
 node frontend/tests/engine.test.mjs
+node frontend/tests/persistence.test.mjs
+node frontend/tests/quick-json.test.mjs
 ```
 
 ## License

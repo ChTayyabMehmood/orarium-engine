@@ -36,6 +36,9 @@ export async function api(path, body, { timeoutMs = 60000, token = '', method } 
       throw new ApiError(`Could not reach the local solver service (${error.message}). Start it with python3 run_frontend.py.`, 'unreachable');
     }
     const data = await res.json().catch(() => null);
+    if (!data && (res.status === 404 || res.status === 501)) {
+      throw new ApiError(`The server at this address does not provide ${path}. Start or restart the current app with python3 run_frontend.py, then open its displayed URL.`, 'unreachable');
+    }
     if (!res.ok || !data) throw new ApiError(data?.error || `HTTP ${res.status} ${res.statusText}`, data?.status || 'unreachable', data?.issues || []);
     return data;
   } finally {

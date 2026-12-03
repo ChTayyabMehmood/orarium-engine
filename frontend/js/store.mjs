@@ -23,21 +23,30 @@ export const onChange = (listener) => listeners.add(listener);
 const changed = () => listeners.forEach((listener) => listener());
 
 let persistTimer = null;
+function flushPersist() {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  if (!state.dataset) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      dataset: state.dataset, schedule: state.schedule, settings: state.settings, savedAt: new Date().toISOString(),
+    }));
+  } catch (error) {
+    console.error('Could not save in this browser', error);
+    globalThis.dispatchEvent?.(new CustomEvent('orarium:storage-failed'));
+  }
+}
+
+// Register once: a new pagehide listener per edit accumulates for the entire
+// session and repeats the expensive serialization when leaving the page.
+globalThis.addEventListener?.('pagehide', () => {
+  if (persistTimer !== null) flushPersist();
+});
+
 export function persist() {
   if (!state.dataset) return;
-  const write = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        dataset: state.dataset, schedule: state.schedule, settings: state.settings, savedAt: new Date().toISOString(),
-      }));
-    } catch (error) {
-      console.error('Could not save in this browser', error);
-      globalThis.dispatchEvent?.(new CustomEvent('orarium:storage-failed'));
-    }
-  };
   clearTimeout(persistTimer);
-  persistTimer = setTimeout(write, 120);
-  globalThis.addEventListener?.('pagehide', write, { once: true });
+  persistTimer = setTimeout(flushPersist, 120);
 }
 
 const snapshot = () => JSON.stringify({ dataset: state.dataset, schedule: state.schedule });

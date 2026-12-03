@@ -3,6 +3,7 @@ import { assignedHoursByTeacher, slotId } from '../model.mjs';
 import { ds, commit } from '../store.mjs';
 import { cellKey, teacherPaint, paintTeacher, roomPaint, departmentPaint, toWindows, openPeriods, departmentSupply } from '../availability.mjs';
 import { $, $$, esc, attr, icon, on, options, plural, pageHeader, tabs, emptyState, toast } from '../ui.mjs';
+import { openQuickJson } from './import.mjs';
 
 const view = { brush: 'cannot', scope: 'all', search: '', reason: '' };
 const BRUSHES = { cannot: 'Cannot', avoid: 'Prefer not', prefer: 'Prefer', clear: 'Clear' };
@@ -122,11 +123,12 @@ export function render(root, params, rerender) {
       <div class="toolbar">${brushBar(['cannot', 'clear'])}</div>${gridHTML(roomPaint(current), { blocked: blockedMap(), label: `Closed periods of ${current.name}` })}</section>`;
   }
 
-  root.innerHTML = `${pageHeader({ title: 'Availability', body: 'Changes save immediately and can be undone.' })}
+  root.innerHTML = `${pageHeader({ title: 'Availability', body: 'Changes save immediately and can be undone.', actions: '<button type="button" class="btn btn-ghost" data-quick-json>Quick JSON input</button>' })}
     ${tabs([['teachers', 'Teachers', '#/availability/teachers'], ['rooms', 'Rooms', '#/availability/rooms'], ['department', 'Department', '#/availability/department']], tab)}
     ${tab === 'department' ? main : `<div class="split"><aside class="panel pick-list"><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" value="${attr(view.search)}" /><div class="pick-items">${items}</div></aside>${main}</div>`}`;
 
   const filter = () => $$('.pick-item', root).forEach((a) => { a.hidden = !a.dataset.name.includes(view.search.toLowerCase()); });
+  on(root, 'click', '[data-quick-json]', openQuickJson);
   filter();
   const active = $('.pick-item.is-active', root);
   if (active) requestAnimationFrame(() => { const box = active.parentElement; if (box) box.scrollTop = active.offsetTop - box.offsetTop - box.clientHeight / 2; });

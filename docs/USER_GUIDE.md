@@ -10,14 +10,9 @@ A new installation opens with a fictional sample department, so you can try ever
 
 One term holds the whole department: every program and section is scheduled together.
 
-**With Excel (recommended)**
+**With JSON:** click **Import**, or **Availability → Quick JSON input**. Paste JSON or select a `.json` file, choose **Check JSON**, then **Apply changes**. The dialog contains the field reference and a downloadable example for sections, teachers, rooms, courses and assignments. See the full [JSON import reference](JSON_IMPORT.md).
 
-1. Click **Import** → **Download workbook**.
-2. Fill in the sheets: `Teachers`, `Rooms`, `Courses`, `Sections`, `Allocations` and, if wanted, `Availability`. The `Help` and `Periods` sheets explain the values.
-3. Choose **Replace all records with the workbook** (first load) or **Add new records and update existing ones** (later changes), then choose the file.
-4. Every mistake is listed with its sheet and row. Nothing is imported until the whole file is correct.
-
-An **allocation** says which teacher teaches which course to which section or sections. The program chooses day, time and room; it does not choose teachers.
+An **assignment** links a teacher, course and one or more sections. Include teacher availability in each teacher record; the scheduler uses it for that teacher's assigned classes. Existing IDs are updated, new IDs are added, and other data is retained. Importing a complete saved dataset is a replacement and the preview makes this clear.
 
 **By hand:** the **Data** page has a tab for each kind of record. Numbers can be changed directly in the table; select several rows to change or delete them together. Allocations can be grouped by section or teacher to see weekly hours.
 

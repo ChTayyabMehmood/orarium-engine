@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import json
 import threading
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from .diagnostics import INVALID_INPUT, TIMEOUT, SolveFailure, preflight
@@ -34,6 +36,11 @@ MAX_BACKUP_BODY = 64 * 1024 * 1024
 DATA_ROUTES = {"/api/versions", "/api/backup", "/api/xlsx/read", "/api/xlsx/write"}
 POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight",
                              "/api/check", "/api/options", "/api/publish"}
+
+
+def studio_identity(directory):
+    """Identify the checkout without exposing its filesystem path over HTTP."""
+    return hashlib.sha256(str(Path(directory).resolve()).encode()).hexdigest()
 
 
 def _data_request(path, request):
@@ -112,7 +119,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if not self._local_host():
             return self.send_error(HTTPStatus.FORBIDDEN)
         if path == "/api/health":
-            return self._json(HTTPStatus.OK, {"status": "ok"})
+            return self._json(HTTPStatus.OK, {"status": "ok", "service": "orarium-studio",
+                                              "checkout": studio_identity(self.directory)})
         if path == "/api/versions":
             return self._json(HTTPStatus.OK, {"versions": list_versions()})
         if path == "/api/backup":

@@ -10,7 +10,7 @@ import { openImport } from './import.mjs';
 import { openAbsence } from './editing.mjs';
 
 function nextStep(status, errors, missing) {
-  if (!ds().assignments.length) return ['Add your academic data', 'Import a workbook or add teachers, courses, sections, rooms and allocations.', 'import', 'Import data'];
+  if (!ds().assignments.length) return ['Add your academic data', 'Import JSON or add teachers, courses, sections, rooms and allocations.', 'import', 'Import data'];
   if (errors) return ['Fix the data problems', 'The timetable cannot be generated until these are corrected.', null];
   if (status === 'none') return ['Generate the first timetable', 'The data passes the basic checks.', 'generate', 'Generate timetable'];
   if (status === 'problems') return ['Correct the timetable', 'Move the marked classes, or rearrange them automatically.', 'problems', 'Show problems'];

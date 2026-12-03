@@ -98,7 +98,7 @@ export function render(root, params, rerender) {
       <div class="toolbar"><input type="search" id="dataSearch" placeholder="Search ${KINDS[kind].plural.toLowerCase()}" value="${attr(view.search[tab] || '')}" aria-label="Search" />
         ${tab === 'allocations' ? `<label for="groupBy">Group by</label><select id="groupBy">${[['none', 'Nothing'], ['section', 'Section'], ['teacher', 'Teacher']].map(([v, l]) => `<option value="${v}" ${view.group === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div>
       <div class="bulk ${chosen ? '' : 'is-hidden'}"><b data-count>${chosen} selected</b><label for="bulkField">Set</label><select id="bulkField">${spec.bulk.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select><label for="bulkValue">to</label>${bulkValue}<button class="btn btn-ghost btn-sm" type="button" data-bulk>Apply</button><button class="btn btn-ghost btn-sm" type="button" data-bulk-delete>${icon('trash')} Delete</button></div>
-      ${spec.rows.length ? groups(spec) : emptyState({ icon: 'tray', title: `No ${KINDS[kind].plural.toLowerCase()} yet`, body: 'Add one here, or import a workbook.' })}
+      ${spec.rows.length ? groups(spec) : emptyState({ icon: 'tray', title: `No ${KINDS[kind].plural.toLowerCase()} yet`, body: 'Add one here, or import JSON.' })}
     </div>`;
 
   const filter = () => {

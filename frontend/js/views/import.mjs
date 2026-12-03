@@ -1,103 +1,104 @@
-/* Loading and saving the academic data as files. */
-import { normalizeDataset } from '../model.mjs';
+/* JSON data entry and semester controls. */
+import { normalizeDataset, slotId } from '../model.mjs';
 import { state, ds, commit, demoWork, replaceWork } from '../store.mjs';
-import { readSheets, buildWorkbook, XLSX_TYPE } from '../api.mjs';
-import { parseCSVRows, rowsToAssignments, applyAvailabilityRows, sheetWithHeaders } from '../csv.mjs';
-import { dataSheets, readDataWorkbook, mergeAllocations, structuralProblems, emptyDataset, kindName } from '../workbook.mjs';
-import { $, esc, attr, icon, plural, openModal, closeOverlay, confirmDialog, downloadFile, toast, formError } from '../ui.mjs';
+import { structuralProblems, emptyDataset } from '../workbook.mjs';
+import { $, esc, attr, icon, openModal, closeOverlay, confirmDialog, downloadFile, toast } from '../ui.mjs';
 import { safetyCopy } from './history.mjs';
+import { prepareQuickJson } from '../quick-json.mjs';
 
 const fileName = (suffix) => `orarium-${(ds().meta.term || 'data').toLowerCase().replace(/[^a-z0-9]+/g, '-')}${suffix}`;
 
-export async function downloadWorkbook() {
-  try {
-    downloadFile(fileName('-data.xlsx'), await buildWorkbook(dataSheets(ds())), XLSX_TYPE);
-  } catch (error) { toast('Could not create the workbook', 'error', error.message); }
+function exampleFor(grid) {
+  const day = grid.days[0], ids = grid.slots.map(slotId);
+  return {
+    sections: [{ id: 'BSCS-1A', label: 'BSCS 1A', program: 'BSCS', semester: 1, strength: 40, targetDays: 4 }],
+    teachers: [{ id: 'T-1', name: 'Teacher 1', role: 'regular', maxWeeklyHours: 15, maxDailyHours: 5,
+      availableWindows: [{ day, slots: ids.slice(0, 3) }], hardUnavailable: [{ day, slots: ids.slice(2, 3), reason: 'Meeting' }] }],
+    rooms: [{ id: 'R-1', name: 'Room 1', type: 'lecture', capacity: 50, features: [], unavailable: [] }],
+    courses: [{ id: 'CS-101', code: 'CS 101', title: 'Introduction to Computing', type: 'lecture', contactHours: 2, mode: 'physical', requiredFeatures: [] }],
+    assignments: [{ id: 'A-1', courseId: 'CS-101', teacherId: 'T-1', sectionIds: ['BSCS-1A'], blockPattern: [2] }],
+  };
 }
 
-/* Turn a chosen file into a candidate: {problems, summary, apply}. */
-async function readFile(file, mode) {
-  const name = file.name.toLowerCase();
-  if (name.endsWith('.json')) {
-    const raw = JSON.parse(await file.text());
-    const source = raw.dataset || raw;
-    if (!['teachers', 'rooms', 'courses', 'sections', 'assignments'].every((k) => Array.isArray(source[k]))) throw new Error('A JSON file must be a complete dataset.');
-    const dataset = normalizeDataset(source);
-    const problems = structuralProblems(dataset);
-    return { problems, summary: `Complete dataset: ${plural(dataset.assignments.length, 'allocation')}. It replaces all current data.`,
-      apply: () => replaceWork(dataset, raw.schedule || null, 'Load dataset') };
-  }
-  const sheets = name.endsWith('.csv') ? null : await readSheets(file);
-  const isData = sheets?.some((s) => /^(teachers|rooms|courses|sections|allocations|availability)$/i.test(s.name.trim()));
-  if (isData) {
-    const result = readDataWorkbook(sheets, ds(), mode);
-    return { problems: result.problems,
-      summary: Object.entries(result.counts).map(([k, n]) => `${n} ${k === 'availability' ? 'teachers with availability' : kindName(k).toLowerCase()}`).join(' · '),
-      apply: () => commit('Import workbook', () => { state.dataset = result.dataset; if (mode === 'replace') state.schedule = null; }) };
-  }
-  const rows = sheets ? (() => {
-    try { return sheetWithHeaders(sheets, ['courseId', 'sectionIds']); } catch { return sheetWithHeaders(sheets, ['teacherId', 'periods']); }
-  })() : parseCSVRows(await file.text());
-  const header = (rows.find((r) => r.some((c) => String(c).trim())) || []).map((c) => String(c).trim());
-  const next = structuredClone(ds());
-  if (header.includes('periods')) {
-    const teachers = applyAvailabilityRows(next, rows);
-    teachers.forEach((t) => { next.teachers[next.teachers.findIndex((x) => x.id === t.id)] = t; });
-    return { problems: [], summary: `Availability for ${plural(teachers.length, 'teacher')}.`, apply: () => commit('Import availability', () => { state.dataset = next; }) };
-  }
-  const incoming = rowsToAssignments(rows);
-  const problems = [];
-  mergeAllocations(next, incoming, problems);
-  if (!problems.length) problems.push(...structuralProblems(next));
-  return { problems, summary: `${plural(incoming.length, 'allocation')} to add or update.`, apply: () => commit('Import allocations', () => { state.dataset = normalizeDataset(next); }) };
-}
+const GUIDE = [
+  ['sections', 'id, label; optional: program, semester, strength, targetDays'],
+  ['teachers', 'id, name; optional: role, maxWeeklyHours, maxDailyHours, availableWindows, hardUnavailable, typeUnavailable, soft'],
+  ['rooms', 'id, name, type, capacity; optional: building, features, category, unavailable'],
+  ['courses', 'id, code, type, contactHours; optional: title, creditHours, mode, requiredFeatures, roomLock, labCategory'],
+  ['assignments', 'id, courseId, teacherId, sectionIds; optional: studentCount, roomLock, blockPattern, pinned, electiveGroup, notes'],
+];
 
-export function openImport() {
-  let candidate = null;
-  let file = null;
-  openModal({
-    title: 'Import data', wide: true,
-    body: `<div class="form">
-      <p>The easiest way: <b>download the workbook</b>, fill it in Excel, and load it back. Allocation or availability CSV files and complete JSON datasets also work.</p>
-      <div class="toolbar"><button type="button" class="btn btn-ghost" data-template>${icon('download-simple')} Download workbook</button></div>
-      <div class="field"><label for="importMode">What should the file do?</label><select id="importMode"><option value="merge">Add new records and update existing ones</option><option value="replace">Replace all records with the workbook</option></select></div>
-      <div class="field"><label for="importFile">File (.xlsx, .csv or .json)</label><input id="importFile" type="file" accept=".xlsx,.csv,.json" /></div>
-      <div id="importPreview" aria-live="polite"></div>
-      <div class="form-error" id="formError" role="alert"></div></div>`,
-    footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-apply disabled>Import</button>',
+export function openQuickJson() {
+  const grid = ds().timeGrid, example = exampleFor(grid);
+  let candidate = null, revision = 0;
+  const describe = (counts) => Object.entries(counts).map(([kind, count]) => `${count} ${kind}`).join(' · ');
+  const prepare = (raw) => {
+    if (raw?.dataset) {
+      const source = raw.dataset;
+      if (!['teachers', 'rooms', 'courses', 'sections', 'assignments'].every((key) => Array.isArray(source[key]))) throw new Error('A saved dataset must contain all five record arrays.');
+      const dataset = normalizeDataset(source), problems = structuralProblems(dataset);
+      if (problems.length) throw new Error(problems.join(' '));
+      return { dataset, schedule: raw.schedule || null, replace: true, summary: 'Complete saved dataset: replaces current records and timetable.' };
+    }
+    const result = prepareQuickJson(ds(), raw);
+    return { ...result, replace: false, summary: `Add or update: ${describe(result.counts)}. Existing records and timetable are kept.` };
+  };
+  openModal({ title: 'Import JSON data', wide: true,
+    body: `<div class="json-import form">
+      <p>Import the whole department or update only selected records. Match existing records by ID; omitted records and fields stay unchanged. A saved dataset downloaded from the semester menu replaces the current dataset and timetable.</p>
+      <div class="json-guide"><div class="json-guide-head"><div><span class="json-kicker">DATA REFERENCE</span><h3>Build your JSON</h3></div><span class="chip">5 record types</span></div>
+      <p>Use arrays named below. New records require the fields before “optional”. IDs must be unique within each array.</p>
+      <dl>${GUIDE.map(([name, fields]) => `<div><dt><code>${esc(name)}</code></dt><dd>${esc(fields)}</dd></div>`).join('')}</dl>
+      <p><b>Connect teaching:</b> an assignment links one <code>teacherId</code> and <code>courseId</code> to one or more <code>sectionIds</code>. IDs must exist in this import or your current data. Teachers are assigned by you.</p>
+      <p><b>Teacher time:</b> <code>availableWindows</code> permits only listed slots across the entire week; <code>hardUnavailable</code> blocks slots even inside those windows. Empty availableWindows means unrestricted. Each supplied list replaces its previous list; omitted lists stay unchanged.</p>
+      <p><b>Windows:</b> <code>{"day":"Mon","slots":[0,1],"reason":"optional"}</code>. Current days: ${esc(grid.days.join(', '))}. Slot IDs: ${esc(grid.slots.map((s) => `${slotId(s)} = ${s.start}–${s.end}`).join(', '))}.</p>
+      <details><summary>More field rules</summary><p>Roles: regular or visiting. Room and course types: lecture or lab; lab courses have 3 contact hours. Course mode: physical or online. Features, roomLock and sectionIds are arrays of IDs or names. Optional studentCount overrides total section strength. blockPattern is an array of positive hours that totals contactHours. pinned is {"day":"Mon","slot":0} for the first block.</p>
+      <p>Teacher typeUnavailable and soft.typeAvoid accept {"lab":[windows],"theory":[windows]}. soft.avoidSlots and soft.preferredSlots are window arrays. Room unavailable is a window array. Availability is mandatory; soft preferences are wishes.</p></details></div>
+      <div class="toolbar"><button type="button" class="btn btn-ghost" data-example>Insert example</button><button type="button" class="btn btn-ghost" data-download>Download example JSON</button></div>
+      <div class="field"><label for="quickFile">Choose a JSON file (optional)</label><input id="quickFile" type="file" accept=".json,application/json" /></div>
+      <div class="field"><label for="quickText">Paste or edit JSON</label><textarea id="quickText" rows="14" spellcheck="false" placeholder="Paste JSON here or insert the example"></textarea></div>
+      <div id="quickPreview" aria-live="polite"></div></div>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-ghost" data-preview>Check JSON</button><button class="btn btn-primary" data-apply disabled>Apply changes</button>',
     onMount: (panel) => {
-      const preview = $('#importPreview', panel);
-      const apply = panel.querySelector('[data-apply]');
-      const load = async () => {
-        candidate = null; apply.disabled = true; preview.innerHTML = '';
-        if (!file) return;
+      const input = $('#quickText', panel), preview = $('#quickPreview', panel), apply = panel.querySelector('[data-apply]');
+      const invalidate = () => { revision++; candidate = null; apply.disabled = true; preview.innerHTML = ''; };
+      input.addEventListener('input', invalidate);
+      panel.querySelector('[data-example]').addEventListener('click', () => { input.value = JSON.stringify(example, null, 2); invalidate(); });
+      panel.querySelector('[data-download]').addEventListener('click', () => downloadFile('orarium-data-example.json', JSON.stringify(example, null, 2), 'application/json'));
+      $('#quickFile', panel).addEventListener('change', async (event) => {
+        invalidate();
+        const file = event.target.files[0], at = revision;
         try {
-          const result = await readFile(file, $('#importMode', panel).value);
-          if (result.problems.length) {
-            preview.innerHTML = `<div class="alert is-bad"><b>${plural(result.problems.length, 'problem')}. Nothing was imported.</b><ul>${result.problems.slice(0, 30).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
-            return;
-          }
-          candidate = result; apply.disabled = false;
-          preview.innerHTML = `<div class="alert is-good"><b>Ready to import</b><p>${esc(result.summary)}</p></div>`;
-        } catch (error) {
-          const problems = error.problems || [error.message];
-          preview.innerHTML = `<div class="alert is-bad"><b>Could not read ${esc(file.name)}. Nothing was imported.</b><ul>${problems.slice(0, 30).map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
-        }
-      };
-      $('#importFile', panel).addEventListener('change', (e) => { file = e.target.files?.[0] || null; load(); });
-      $('#importMode', panel).addEventListener('change', load);
-      panel.querySelector('[data-template]').addEventListener('click', downloadWorkbook);
+          if (file && !file.name.toLowerCase().endsWith('.json')) throw new Error('Choose a .json file.');
+          const value = file ? await file.text() : '';
+          if (at === revision) input.value = value;
+        } catch (error) { if (at === revision) preview.innerHTML = `<div class="alert is-bad" role="alert">${esc(error.message)}</div>`; }
+      });
+      panel.querySelector('[data-preview]').addEventListener('click', () => {
+        invalidate();
+        try {
+          candidate = prepare(JSON.parse(input.value));
+          preview.innerHTML = `<div class="alert ${candidate.replace ? 'is-warn' : 'is-good'}"><b>Ready to import.</b><p>${esc(candidate.summary)}</p><p>Review the IDs and teacher time windows. The timetable will be checked after applying.</p></div>`;
+          apply.disabled = false;
+        } catch (error) { preview.innerHTML = `<div class="alert is-bad" role="alert">${esc(error.message)} Nothing was changed.</div>`; }
+      });
       apply.addEventListener('click', async () => {
         if (!candidate) return;
         apply.disabled = true;
-        await safetyCopy('import');
-        try { candidate.apply(); } catch (error) { formError(error.message); return; }
+        await safetyCopy('JSON import');
+        if (!panel.isConnected || !candidate) return;
+        try { candidate = prepare(JSON.parse(input.value)); }
+        catch (error) { preview.textContent = `${error.message} Nothing was changed.`; return; }
+        const result = candidate;
+        if (result.replace) replaceWork(result.dataset, result.schedule, 'Import saved dataset');
+        else commit('Import JSON data', () => { state.dataset = result.dataset; });
         closeOverlay();
-        toast('Data imported', 'success', candidate.summary);
+        toast('JSON data applied', 'success', result.summary);
       });
-    },
-  });
+    } });
 }
+
+export const openImport = openQuickJson;
 
 export function openDatasetMenu() {
   const meta = ds().meta;
@@ -108,7 +109,6 @@ export function openDatasetMenu() {
       <div class="field"><label for="metaInstitution">Department</label><input id="metaInstitution" value="${attr(meta.institution)}" /></div>
       <div class="menu">
         <button type="button" class="btn btn-ghost" data-do="import">${icon('upload-simple')} Import data</button>
-        <button type="button" class="btn btn-ghost" data-do="workbook">${icon('download-simple')} Download data workbook</button>
         <button type="button" class="btn btn-ghost" data-do="json">${icon('download-simple')} Download dataset (JSON)</button>
         <button type="button" class="btn btn-ghost" data-do="empty">${icon('file-plus')} Start with empty records</button>
         <button type="button" class="btn btn-ghost" data-do="demo">${icon('flask')} Load the sample department</button>
@@ -123,7 +123,6 @@ export function openDatasetMenu() {
       panel.querySelectorAll('[data-do]').forEach((button) => button.addEventListener('click', async () => {
         const action = button.dataset.do;
         if (action === 'import') return openImport();
-        if (action === 'workbook') return downloadWorkbook();
         if (action === 'json') return downloadFile(fileName('-dataset.json'), JSON.stringify({ dataset: ds(), schedule: state.schedule }, null, 2));
         const empty = action === 'empty';
         if (!await confirmDialog({ title: empty ? 'Start with empty records?' : 'Load the sample department?', message: 'The current data and timetable are replaced. A safety copy is saved first.', confirmLabel: 'Replace', kind: 'danger' })) return undefined;

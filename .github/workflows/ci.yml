@@ -17,3 +17,5 @@ jobs:
       - run: ruff check orarium_engine tests examples run_frontend.py
       - run: pytest -q
       - run: node frontend/tests/engine.test.mjs
+      - run: node frontend/tests/persistence.test.mjs
+      - run: node frontend/tests/quick-json.test.mjs

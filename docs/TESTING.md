@@ -5,6 +5,8 @@ pip install -e ".[test]" "ruff==0.17.6"
 ruff check orarium_engine tests examples run_frontend.py
 pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
+node frontend/tests/persistence.test.mjs # autosave on page exit
+node frontend/tests/quick-json.test.mjs  # partial JSON import and API errors
 ```
 
 Browser workflows also need `pip install playwright` and an installed Chrome or Chromium; without them they are skipped. Node-dependent Python tests are skipped without Node. A full run takes a few minutes. Solver tests are time-bounded, so a very slow machine can make them fail.

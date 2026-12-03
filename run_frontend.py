@@ -13,15 +13,31 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import errno
 import functools
 import http.server
+import json
 import threading
+import urllib.error
+import urllib.request
 import webbrowser
 from pathlib import Path
 
-from orarium_engine.studio_server import StudioHandler
+from orarium_engine.studio_server import StudioHandler, studio_identity
 
 ROOT = Path(__file__).resolve().parent
+
+
+def existing_studio(host: str, port: int) -> bool:
+    """Only reuse a responding Studio serving this checkout."""
+    try:
+        with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=2) as response:
+            data = json.load(response)
+        return (isinstance(data, dict) and data.get("status") == "ok"
+                and data.get("service") == "orarium-studio"
+                and data.get("checkout") == studio_identity(ROOT))
+    except (OSError, ValueError, urllib.error.URLError):
+        return False
 
 
 def main() -> None:
@@ -34,8 +50,20 @@ def main() -> None:
     if args.host not in {"127.0.0.1", "localhost"}:
         parser.error("This local-only server must bind to localhost.")
     handler = functools.partial(StudioHandler, directory=str(ROOT))
-    with http.server.ThreadingHTTPServer((args.host, args.port), handler) as server:
-        url = f"http://{args.host}:{args.port}/frontend/"
+    url = f"http://{args.host}:{args.port}/frontend/"
+    try:
+        server = http.server.ThreadingHTTPServer((args.host, args.port), handler)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE:
+            if existing_studio(args.host, args.port):
+                print(f"Orarium is already running at {url}")
+                if not args.no_browser:
+                    webbrowser.open(url)
+                return
+            parser.exit(1, f"Port {args.port} is unavailable. Stop the old server, or run "
+                        f"python3 run_frontend.py --port 8001.\n")
+        raise
+    with server:
         print(f"ORARIUM running at {url}")
         print("Press Ctrl+C to stop.")
         if not args.no_browser:

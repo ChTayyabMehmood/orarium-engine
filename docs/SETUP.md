@@ -28,6 +28,8 @@ python3 run_frontend.py
 | `--host localhost` | Only localhost addresses are accepted |
 
 Opening `frontend/index.html` directly from disk does not work; browsers block ES modules on `file://`.
+The command starts both the frontend and the Python API; no separate backend command is needed. Keep the terminal running. Static servers such as Live Server do not provide the API. If an older server is already running, stop it and restart this command.
+If this checkout is already running on the selected port, the launcher opens the existing Studio instead of starting another server. If an unrelated service occupies the port, the launcher reports that it is unavailable.
 
 ## Configuration
 
@@ -87,6 +89,7 @@ Pull the new code and run `pip install -e .` again. The version database adds mi
 | Symptom | Cause and action |
 |---|---|
 | "Could not reach the local solver service" | Start `run_frontend.py`; check the port |
+| API returns 404 or POST returns 501 | An old or static-only server may be serving the page. Stop it, run `python3 run_frontend.py`, and open the URL it prints. If port 8000 is occupied, use `python3 run_frontend.py --port 8001` |
 | "A solve is already running" | Wait for the current run |
 | "Proven infeasible" | Fix the listed data; more time will not help |
 | "Cannot check: server unavailable" | Restart `run_frontend.py` |

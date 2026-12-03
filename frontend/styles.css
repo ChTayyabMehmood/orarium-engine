@@ -169,6 +169,17 @@ summary { cursor: pointer; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-height: 36px; max-width: 100%; padding: 6px 10px; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
 select[multiple] { padding: 4px; }
 textarea { min-height: 70px; resize: vertical; }
+.json-guide { padding: 18px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.json-guide-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.json-guide h3 { margin: 4px 0 0; }
+.json-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.json-guide p { margin: 12px 0 0; }
+.json-guide dl { margin: 12px 0; }
+.json-guide dl div { display: grid; grid-template-columns: minmax(110px, 0.28fr) 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.json-guide dt { font-weight: 700; }
+.json-guide dd { margin: 0; overflow-wrap: anywhere; }
+.json-guide details { margin-top: 12px; }
+.json-import textarea { font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.5; }
 input:disabled, select:disabled { background: var(--surface-2); color: var(--muted); }
 input[readonly] { background: var(--surface-2); }
 .form, .settings { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
