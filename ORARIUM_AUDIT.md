@@ -8,7 +8,7 @@
 - 134 tracked files inventoried; 120 fully inspected (17,236 physical lines, including the tracked experiment summary); six vendored assets and eight data files/fixtures excluded from line-review totals. The Assignment 3 fixture was parsed for compliance counts, not treated as code.
 - Pinned source was materialized in a disposable workspace, checked against Git blob hashes, and run without changing the repository files. Isolated **119 Python non-browser tests passed**; all three Node scripts passed (20 engine checks plus autosave and Quick JSON scripts). The Chromium workflow result is stated below. Running existing tests does not certify every feature.
 - Targeted benign checks: teacher absence and room closure each repaired one affected block with no changes to locked/unselected sessions; both correctly refused when only an unaffected class was selected. A shared 75-person allocation with only a 74-seat eligible room was proven infeasible. These are synthetic checks, not departmental acceptance.
-- Linux audit environment: Python 3.12.16, Node 24.22.3. Chromium version 158.0.8127.0. No advisor input, real classroom inventory, or production schedule was used.
+- Linux x86_64 audit environment (AMD EPYC 9V74 host): Python 3.12.16, Node 24.22.3. Chromium version 158.0.8127.0. No advisor input, real classroom inventory, or production schedule was used.
 
 ## Confirmed findings
 
@@ -24,7 +24,7 @@
 | OR-008 | High | `orarium_engine/search.py:561–598`; `context.py:128–131,308–312` | Preflight honors a section's active-day mask before search clears it for a soft-only policy. | With hard four-day disabled, a supplied Mon mask and a fixed Tue block returned proven infeasible even though the independent verifier accepted Tue. | An allowable schedule can be incorrectly ruled impossible. | Normalize active days for the selected policy before preflight. | Open |
 | OR-009 | Medium | `orarium_engine/editing.py:16,86–106,184–214` | Legal-placement hints can treat unfinished siblings or improved hour coverage as new hard errors. | An empty schedule with one [2,1] split offered zero cells; adding the first block created an introduced coverage message even though it made progress. | Partial scheduling cannot always be repaired one block at a time. | Compare missing coverage monotonically and exclude unchanged sibling findings. | Open |
 | OR-010 | Medium | `orarium_engine/validation.py:19–22`; `context.py:733–768,1144–1170`; `verifier.py:182–198` | Accepted noncontiguous slot IDs create phantom gaps. | With only declared slots 0 and 2, the verifier counted nonexistent slot 1 under a hard zero-gap cap. | Valid canonical inputs can fail without an explanation of numbering requirements. | Evaluate gaps from ordered declared slots or reject noncontiguous IDs clearly. | Open |
-| OR-011 | High | `extra/research/make_assignment_report.py:117,185,214,224–225` | Report prose hardcodes experiment outcomes instead of deriving them from the supplied results. | The independently reproduced 258-placement baseline verified with soft cost 17,078; the abstract reads that result, while page 5 still prints the hard-coded 17,197. | A regenerated academic report can contradict its evidence. | Derive each statement from the same raw results and check consistency before submission. | Open |
+| OR-011 | High | `extra/research/make_assignment_report.py:117,185,214,224–225` | Report prose hardcodes experiment outcomes instead of deriving them from the supplied results. | The independently reproduced baseline soft cost was 17,078 versus hard-coded 17,197. Perturbed-run improvements were 10.65% (SA) and 0.20% (GA), versus hard-coded 9.8% and 0.15%. | A regenerated academic report can contradict its evidence. | Derive each statement from the same raw results and check consistency before submission. | Open |
 
 | OR-012 | High | `frontend/js/store.mjs:119–122`; `views/data.mjs:132–136`; `js/engine.mjs:58–69` | Deleting the last allowed room silently removes the hard room restriction. | Node fixture changed allowed candidates from R1 to R2 after removing R1. Separate feature/category constraints were not altered. | An explicit specialized-room restriction becomes unrestricted. | Block deletion or require operator to explicitly resolve each dependent restriction. | Open |
 | OR-013 | Medium | `frontend/js/views/history.mjs:57–70`; `week-grid.mjs:27–48`; `common.mjs:8–17` | Historical week rendering uses the active dataset. | Node showed the archived Monday class with active teacher/course names and 09:00 instead of its 08:30; switching active grid to Tue-only hid the class. | Historical comparison can misrepresent what was published. | Render each archived grid and labels using its own data or explicitly reconcile clocks. | Open |
@@ -47,6 +47,16 @@
 - Confirm real section strengths, eligible room/lab capacities, finalized allocations, passing-break treatment, visiting availability, departmental workbook/exports and coordinator policy. The pinned acceptance notes limit measured evidence to synthetic or fictional input. Do not treat an earlier, different repository's workbook run as verification at this SHA.
 - Coverage cautions: core test factory supplies duplicate wall clocks for some slot IDs (`tests/factories.py:17–20`); some checks of theory availability and imported blocked slots are vacuous (`tests/test_workflows.py:101–110`, `tests/test_studio_dataset.py:15–22`).
 
+## Functional coverage and limits
+
+| Area | Direct verification or existing exercise | Remaining limit |
+|---|---|---|
+| Constraints | Solver and independent verifier were inspected separately. Tests include teaching-hour coverage, same-slot teacher/room/section clashes, room capacities/features, exact faculty availability, lab windows and fixed positions. | Real clock overlap and sparse-slot findings override any universal hard-correctness claim. |
+| Preference and optimization | Four-day policy and early-start terms reviewed in full/incremental scoring; existing tests exercise parity and compare preference behavior. | No claim of optimality or that five days always means a defect. Active-day false proof and score mismatch need regressions. |
+| Repair | Existing browser and server tests plus targeted positive absence/closure/lock and impossible-scope runs. | New-block exact-search certificate failed; no acceptance of institution-sized repairs. |
+| Studio workflows | Tested configured browser suite: home/generation, quick JSON, data editors, placement, undo, locks, absence/closure, availability, settings/priorities, history, publication, workbook import, export/print workflow, recovery and phone agenda. | Dynamic coverage is not exhaustive across every input/control; source review and isolated edge tests found several data-integrity defects. |
+| Persistence and deployment | Existing temporary SQLite tests plus additional round-trip checks. Server boundary is local single operator; Studio blocks a known hard-invalid incumbent. | History-kind loss, third-party application compatibility, backups under production workload and coordinator acceptance remain open. |
+
 ## Assignment 3 compliance
 
 | Requirement | Evidence at the pinned revision | Judgment |
@@ -56,19 +66,29 @@
 | Ten seeds and scalability | Independent cold reproduction: seeds 42–51, 300 objective evaluations per algorithm/seed, 8/15/23 sections (95/180/258 blocks), all 60 runs remained infeasible. | Executed on audit Linux host. Valid evidence of failure at that budget, not acceptable timetable quality. |
 | Measured cold comparison | At full scale, GA mean hard penalties 41.9 ± 4.41, SA 31.2 ± 3.74, independently verified 0/10 feasible for each. Smaller scopes: GA/SA hard means 11.5/3.6 and 31.0/16.9. | Objective hard totals are not identical to counts of verifier findings. Do not compare soft quality as though these schedules were feasible. |
 | Feasible baseline | Independent engine baseline: 258 placements, zero verifier violations, soft cost 17,078 in 52.98 s on audit host. | Verified for fixture and one run only, not departmental performance. |
-| Convergence, sensitivity, perturbation | Research scripts retain traces, three GA mutation settings and perturbation runs. The handout asks for at least one sensitivity/ablation; it doesn't require an SA cooling sweep if the GA mutation study is valid. | See runtime evidence below; no claim based on code alone. |
+| Convergence, sensitivity, perturbation | Research scripts retain traces, three GA mutation settings and perturbation runs. The handout asks for at least one sensitivity/ablation; it doesn't require an SA cooling sweep if the GA mutation study is valid. | All 60 warm sensitivity runs and all 20 perturbed runs reproduced; see results below. |
 | Reproducibility and report | Older tracked synthetic sweep is not the same as a current full-results bundle. The report contains hard-coded results (OR-011). | Block submission clearance until prose, tables and plots agree with preserved results. |
 | Hand-in requirements | Original assignment requests a 10–15 page report, anonymized dataset and description, reproducible source, up to five-minute recorded demo with link, individual contributions, references, viva readiness and advisor consultation. | Actual final assets and sign-off were not supplied/verified in this audit. |
 
 ## Runtime scope and evidence
 
-**Chromium browser workflows:** 17/17 passed in 88.89 s. Browser smoke covers existing major desktop journeys and phone read-only layout. The first run started before vendor assets finished copying, so the matching fully materialized snapshot is being rerun. It is not an exhaustive control, browser or accessibility audit.
+**Chromium browser workflows:** 17/17 passed on the complete hash-checked snapshot in 88.96 s. Non-browser: 119 passed in 57.30 s. Node: all three scripts passed. Both Python commands reported one dependency deprecation warning. Existing Chromium journeys are not exhaustive control, cross-browser or assistive-technology coverage.
 
-**Warm sensitivity in progress:** with GA mutation 0 and 0.08 and 300 evaluations, both algorithms independently verified 10/10 feasible and showed no improvement from the reproduced baseline. The high-mutation setting and perturbed improvement runs are still being collected and are not counted as completed.
+**Research reproduction:** 140 runs using the pinned functions and one independently verified baseline. Fixture SHA-256: `ec894a5bc7862177a02debdc3a13bf7fc36b5c8711f36e70a683dbd3217c9245`. Baseline seed 42, 90 s limit, one restart, one pattern variant, SA enabled. For research, each method/setting used paired seeds 42–51, GA population 12, default mutation 0.08. Costs reported as mean ± sample SD as calculated by the benchmark. Controlled scope tests retain compatible allocations and the fixed resource pool, so this does not establish arbitrary department-scale behavior.
+
+| Experiment | Objective evaluations per start | GA | SA |
+|---|---:|---|---|
+| Cold, 8 sections | 300 | 0/10 verified; hard 11.5 ± 2.88 | 0/10 verified; hard 3.6 ± 1.71 |
+| Cold, 15 sections | 300 | 0/10 verified; hard 31.0 ± 2.54 | 0/10 verified; hard 16.9 ± 3.31 |
+| Cold, 23 sections | 300 | 0/10 verified; hard 41.9 ± 4.41; 1.641 ± 0.151 s | 0/10 verified; hard 31.2 ± 3.74; 1.607 ± 0.029 s |
+| Warm, verified baseline, each GA mutation 0 / 0.08 / 0.30 | 300 | 10/10 verified in each setting; soft 17,078 ± 0 | 10/10 verified in each setting; soft 17,078 ± 0 |
+| Shared perturbed feasible start, initial soft 40,337 | 500 | 10/10 verified; soft 40,256.5 ± 175.10; 2.320 ± 0.090 s; 0.20% mean improvement | 10/10 verified; soft 36,040.2 ± 1,058.83; 2.282 ± 0.061 s; 10.65% mean improvement |
+
+The perturbation used seed 241 and 2,400 candidate moves, keeping only hard-feasible moves with worse soft score and independently verifying the result again. In the cold 23-section run with seed 42, GA's verifier returned 31 findings, all section daily caps; SA returned 27, including 12 section daily caps. Cold starts did not establish either algorithm as a feasible standalone scheduler at this budget. The warm runs plateaued; the improvement comparison supports an SA advantage only for the tested feasible starting point, objective and budget. The audit did not generate or approve a final report or recorded demo.
 
 The targeted engine/Node/SQLite/XLSX checks use ordinary synthetic inputs and never write to a real timetable. They supplement the existing tests; no source-level security vulnerability was reproduced and no external service was tested.
 
-## Readiness verdict
+## Readiness verdict and fix order
 
 | Question | Current judgment |
 |---|---|
@@ -76,6 +96,8 @@ The targeted engine/Node/SQLite/XLSX checks use ordinary synthetic inputs and ne
 | Engine reliability | Not cleared for unattended decisions. Exact repair's minimality and canonical clock-overlap handling have reproducible correctness failures. |
 | Frontend | Not yet fully verified. Import and normalization integrity issues are confirmed. |
 | Sir Haroon / real university use | Not ready for operational adoption. Suitable only for a supervised local prototype until high findings and real-data acceptance are addressed. |
+
+Before departmental acceptance: (1) repair verification and exact-repair correctness, (2) prevent import/room edits from silently weakening constraints or changing assignments, (3) verify recovery and review/publish in the coordinator's tested workflow, and (4) validate official department inputs and several seeds with Sir Haroon. Before academic submission, prioritize the contradictory report prose, package the measured evidence and demo, and state where runs failed rather than hiding failure.
 
 ## File-by-file checklist
 
