@@ -111,7 +111,7 @@ def main():
     p("Department of Computer Science, Bahria University Lahore Campus")
     p("Group number ____________________")
     p("Group members: Tayyab Mehmood (03-134242-092)")
-    p("Samama Ahmed (x-084); Talha (x-073)")
+    p("Samama Ahmed (03-134242-084); Talha (03-134242-073)")
     h("Abstract")
     p(f"Orarium builds one weekly timetable for a department that shares faculty and rooms across programmes. On the anonymized benchmark, the production engine placed 258 sessions across 23 sections and passed independent verification with zero hard violations. The resulting soft score was {final:,}. The comparison tested custom genetic algorithm (GA) and simulated annealing (SA) implementations using ten random seeds per condition.")
     p(f"At the full cold-start workload, SA ended with a mean hard penalty of {full['sa']['hard']['mean']:.1f}, compared with {full['ga']['hard']['mean']:.1f} for GA. Both methods returned infeasible schedules in all ten cold-start runs at 300 evaluations. Starting from an already feasible schedule gave a separate test of quality improvement. The recommended deployment uses the verified hybrid search for construction and scoped repair for disruptions.")
