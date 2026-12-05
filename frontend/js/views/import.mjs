@@ -16,11 +16,35 @@ function exampleFor(grid) {
   return {
     sections: [{ id: 'BSCS-1A', label: 'BSCS 1A', program: 'BSCS', semester: 1, strength: 40, targetDays: 4 }],
     teachers: [{ id: 'T-1', name: 'Teacher 1', role: 'regular', maxWeeklyHours: 15, maxDailyHours: 5,
-      availableWindows: [{ day, slots: ids.slice(0, 3) }], hardUnavailable: [{ day, slots: ids.slice(2, 3), reason: 'Meeting' }] }],
+      hardUnavailable: [{ day, slots: ids.slice(2, 3), reason: 'Meeting' }],
+      soft: { preferredSlots: [{ day, slots: ids.slice(0, 2) }], avoidSlots: [{ day, slots: ids.slice(-1) }] } }],
     rooms: [{ id: 'R-1', name: 'Room 1', type: 'lecture', capacity: 50, features: [], unavailable: [] }],
     courses: [{ id: 'CS-101', code: 'CS 101', title: 'Introduction to Computing', type: 'lecture', contactHours: 2, mode: 'physical', requiredFeatures: [] }],
     assignments: [{ id: 'A-1', courseId: 'CS-101', teacherId: 'T-1', sectionIds: ['BSCS-1A'], blockPattern: [2] }],
   };
+}
+
+function quickSchema(grid) {
+  const text = { type: 'string', minLength: 1 };
+  const positive = { type: 'integer', minimum: 1 };
+  const windows = { type: 'array', items: { type: 'object', required: ['day', 'slots'], additionalProperties: false,
+    properties: { day: { enum: grid.days }, slots: { type: 'array', minItems: 1, items: { enum: grid.slots.map(slotId) }, uniqueItems: true }, reason: { type: 'string' } } } };
+  const typeWindows = { type: 'object', additionalProperties: false, properties: { lab: windows, theory: windows } };
+  const record = (required, properties) => ({ type: 'array', items: { type: 'object', required: ['id'], description: `New records also require: ${required.filter((field) => field !== 'id').join(', ')}. Existing IDs can be updated with partial fields.`, properties, additionalProperties: false } });
+  const strings = { type: 'array', items: text };
+  return { $schema: 'https://json-schema.org/draft/2020-12/schema', title: 'Orarium quick add', type: 'object', minProperties: 1,
+    additionalProperties: false, properties: {
+      teachers: record(['id', 'name'], { id: text, name: text, role: { enum: ['regular', 'visiting'] }, maxWeeklyHours: positive, maxDailyHours: positive,
+        maxConsecutiveHours: positive, availableWindows: windows, hardUnavailable: windows, typeUnavailable: typeWindows,
+        soft: { type: 'object', additionalProperties: false, properties: { avoidSlots: windows, preferredSlots: windows, typeAvoid: typeWindows, typePrefer: typeWindows } } }),
+      sections: record(['id', 'label'], { id: text, label: text, program: { type: 'string' }, semester: positive, strength: positive, targetDays: positive }),
+      rooms: record(['id', 'name', 'type', 'capacity'], { id: text, name: text, type: { enum: ['lecture', 'lab'] }, capacity: positive, building: { type: 'string' }, features: strings, category: { type: 'string' }, unavailable: windows }),
+      courses: record(['id', 'code', 'type', 'contactHours'], { id: text, code: text, title: { type: 'string' }, type: { enum: ['lecture', 'lab'] }, contactHours: positive, creditHours: positive,
+        mode: { enum: ['physical', 'online'] }, requiredFeatures: strings, roomLock: strings, labCategory: { type: 'string' } }),
+      assignments: record(['id', 'courseId', 'teacherId', 'sectionIds'], { id: text, courseId: text, teacherId: text, sectionIds: { ...strings, minItems: 1 },
+        studentCount: { anyOf: [positive, { type: 'null' }] }, roomLock: strings, blockPattern: { type: 'array', items: positive }, electiveGroup: { type: 'string' }, notes: { type: 'string' },
+        pinned: { anyOf: [{ type: 'null' }, { type: 'object', required: ['day', 'slot'], additionalProperties: false, properties: { day: { enum: grid.days }, slot: { enum: grid.slots.map(slotId) } } }] } }),
+    } };
 }
 
 const GUIDE = [
@@ -49,15 +73,15 @@ export function openQuickJson() {
   openModal({ title: 'Import JSON data', wide: true,
     body: `<div class="json-import form">
       <p>Import the whole department or update only selected records. Match existing records by ID; omitted records and fields stay unchanged. A saved dataset downloaded from the semester menu replaces the current dataset and timetable.</p>
-      <div class="json-guide"><div class="json-guide-head"><div><span class="json-kicker">DATA REFERENCE</span><h3>Build your JSON</h3></div><span class="chip">5 record types</span></div>
-      <p>Use arrays named below. New records require the fields before “optional”. IDs must be unique within each array.</p>
+      <details class="json-guide"><summary><b>JSON schema and field guide</b></summary><div class="json-guide-head"><div><span class="json-kicker">DATA REFERENCE</span><h3>Build your JSON</h3></div><span class="chip">5 record types</span></div>
+      <p>Use any of the arrays below. New records require the fields before “optional”. IDs must be unique within each array.</p>
       <dl>${GUIDE.map(([name, fields]) => `<div><dt><code>${esc(name)}</code></dt><dd>${esc(fields)}</dd></div>`).join('')}</dl>
       <p><b>Connect teaching:</b> an assignment links one <code>teacherId</code> and <code>courseId</code> to one or more <code>sectionIds</code>. IDs must exist in this import or your current data. Teachers are assigned by you.</p>
       <p><b>Teacher time:</b> <code>availableWindows</code> permits only listed slots across the entire week; <code>hardUnavailable</code> blocks slots even inside those windows. Empty availableWindows means unrestricted. Each supplied list replaces its previous list; omitted lists stay unchanged.</p>
       <p><b>Windows:</b> <code>{"day":"Mon","slots":[0,1],"reason":"optional"}</code>. Current days: ${esc(grid.days.join(', '))}. Slot IDs: ${esc(grid.slots.map((s) => `${slotId(s)} = ${s.start}–${s.end}`).join(', '))}.</p>
       <details><summary>More field rules</summary><p>Roles: regular or visiting. Room and course types: lecture or lab; lab courses have 3 contact hours. Course mode: physical or online. Features, roomLock and sectionIds are arrays of IDs or names. Optional studentCount overrides total section strength. blockPattern is an array of positive hours that totals contactHours. pinned is {"day":"Mon","slot":0} for the first block.</p>
-      <p>Teacher typeUnavailable and soft.typeAvoid accept {"lab":[windows],"theory":[windows]}. soft.avoidSlots and soft.preferredSlots are window arrays. Room unavailable is a window array. Availability is mandatory; soft preferences are wishes.</p></details></div>
-      <div class="toolbar"><button type="button" class="btn btn-ghost" data-example>Insert example</button><button type="button" class="btn btn-ghost" data-download>Download example JSON</button></div>
+      <p>Teacher typeUnavailable, soft.typeAvoid and soft.typePrefer accept {"lab":[windows],"theory":[windows]}. soft.avoidSlots and soft.preferredSlots are window arrays. Room unavailable is a window array. Availability is mandatory; soft preferences are wishes.</p></details></details>
+      <div class="toolbar"><button type="button" class="btn btn-ghost" data-example>Insert example</button><button type="button" class="btn btn-ghost" data-download>Download example JSON</button><button type="button" class="btn btn-ghost" data-schema>Download JSON schema</button></div>
       <div class="field"><label for="quickFile">Choose a JSON file (optional)</label><input id="quickFile" type="file" accept=".json,application/json" /></div>
       <div class="field"><label for="quickText">Paste or edit JSON</label><textarea id="quickText" rows="14" spellcheck="false" placeholder="Paste JSON here or insert the example"></textarea></div>
       <div id="quickPreview" aria-live="polite"></div></div>`,
@@ -67,6 +91,7 @@ export function openQuickJson() {
       const invalidate = () => { revision++; candidate = null; apply.disabled = true; preview.innerHTML = ''; };
       input.addEventListener('input', invalidate);
       panel.querySelector('[data-example]').addEventListener('click', () => { input.value = JSON.stringify(example, null, 2); invalidate(); });
+      panel.querySelector('[data-schema]').addEventListener('click', () => downloadFile('orarium-quick-add.schema.json', JSON.stringify(quickSchema(grid), null, 2), 'application/schema+json'));
       panel.querySelector('[data-download]').addEventListener('click', () => downloadFile('orarium-data-example.json', JSON.stringify(example, null, 2), 'application/json'));
       $('#quickFile', panel).addEventListener('change', async (event) => {
         invalidate();
@@ -201,21 +226,19 @@ export function openDatasetMenu() {
   openModal({
     title: 'Semester and data',
     body: `<div class="form">
-      <div class="field"><label for="metaTerm">Semester</label><input id="metaTerm" value="${attr(meta.term)}" /></div>
-      <div class="field"><label for="metaInstitution">Department</label><input id="metaInstitution" value="${attr(meta.institution)}" /></div>
+      <p><b>${esc(meta.term || 'Semester')}</b><br>${esc(meta.institution || 'Department')}</p>
       <div class="menu">
-        <button type="button" class="btn btn-ghost" data-do="import">${icon('upload-simple')} Import data</button>
+        <a class="btn btn-ghost" href="#/settings" data-settings>Change semester or department</a>
         <button type="button" class="btn btn-ghost" data-do="json">${icon('download-simple')} Download dataset (JSON)</button>
+        <a class="btn btn-ghost" href="#/history" data-settings>Saved versions and backups</a>
+      </div>
+      <details><summary>Start another dataset</summary><div class="menu">
         <button type="button" class="btn btn-ghost" data-do="empty">${icon('file-plus')} Start with empty records</button>
         <button type="button" class="btn btn-ghost" data-do="demo">${icon('flask')} Load the sample department</button>
-      </div></div>`,
-    footer: '<button class="btn btn-ghost" data-close-overlay>Close</button><button class="btn btn-primary" data-save>Save names</button>',
+      </div></details></div>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Close</button>',
     onMount: (panel) => {
-      panel.querySelector('[data-save]').addEventListener('click', () => {
-        const term = $('#metaTerm', panel).value.trim(), institution = $('#metaInstitution', panel).value.trim();
-        commit('Rename semester', () => Object.assign(ds().meta, { term, institution, name: [institution, term].filter(Boolean).join(' — ') }));
-        closeOverlay();
-      });
+      panel.querySelectorAll('[data-settings]').forEach((link) => link.addEventListener('click', closeOverlay));
       panel.querySelectorAll('[data-do]').forEach((button) => button.addEventListener('click', async () => {
         const action = button.dataset.do;
         if (action === 'import') return openImport();

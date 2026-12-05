@@ -4,7 +4,7 @@ import { clone, normalizeDataset, reconcile } from './model.mjs';
 export const STORAGE_KEY = 'orarium.studio.v1';
 const UNDO_LIMIT = 30;
 
-export const DEFAULT_SETTINGS = { speed: 'quick', quickSec: 30, thoroughSec: 120, seed: 42 };
+export const DEFAULT_SETTINGS = { speed: 'first', quickSec: 30, thoroughSec: 120, seed: 42 };
 
 export const state = {
   dataset: null,

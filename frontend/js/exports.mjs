@@ -140,11 +140,11 @@ export function sessionRows(dataset, sessions) {
 
 export const heading = (dataset, status) => [dataset.meta?.institution, dataset.meta?.term, status].filter(Boolean).join(' · ');
 
-export function workbookSheets(dataset, schedule, { views = ['department', 'section', 'teacher', 'room'], status = 'Draft' } = {}) {
-  const sessions = schedule.sessions || [];
+export function workbookSheets(dataset, schedule, { views = ['department', 'section', 'teacher', 'room'], status = 'Draft', scope = null } = {}) {
+  const sessions = (schedule.sessions || []).filter((s) => !scope || VIEWS[scope.view].has(s, scope.id));
   const subtitle = heading(dataset, status);
   const sheets = views.map((view) => {
-    const tables = tablesFor(dataset, sessions, view);
+    const tables = tablesFor(dataset, sessions, view, scope?.view === view ? [scope.id] : null);
     return tables.length ? gridSheet(view === 'department' ? 'Department' : VIEWS[view].title, tables, subtitle, view === 'department') : null;
   }).filter(Boolean);
   const list = sessionRows(dataset, sessions);

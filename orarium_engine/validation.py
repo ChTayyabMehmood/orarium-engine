@@ -60,7 +60,7 @@ def validate_problem(problem: Problem) -> list[str]:
             values = preferences.get(field) or []
             if not isinstance(values, list) or any(day not in days for day in values):
                 errors.append(f"teacher {teacher.teacher_id} has an invalid {field} day")
-        for field in ("type_unavailable", "type_avoid"):
+        for field in ("type_unavailable", "type_avoid", "type_prefer"):
             by_type = preferences.get(field) or {}
             if not isinstance(by_type, dict) or any(
                 kind not in ("lab", "theory") or not isinstance(windows, list) or any(

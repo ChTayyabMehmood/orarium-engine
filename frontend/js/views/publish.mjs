@@ -37,7 +37,9 @@ function print(view, ids, status) {
 }
 
 export function openExport(preset = null) {
-  const kinds = [['department', 'Department master (rooms by day)'], ['section', 'Sections'], ['teacher', 'Teachers'], ['room', 'Rooms']];
+  const scope = preset?.onlyEntity ? preset : null;
+  const kinds = [['department', 'Department master (rooms by day)'], ['section', 'Sections'], ['teacher', 'Teachers'], ['room', 'Rooms']]
+    .filter(([view]) => !scope || view === scope.view);
   openModal({
     title: 'Export timetable',
     body: `<div class="form"><div id="exportState" role="status"><p class="muted">Checking the timetable…</p></div>
@@ -49,7 +51,7 @@ export function openExport(preset = null) {
       const view = $('#printView', panel), entity = $('#printEntity', panel);
       const fill = () => {
         const kind = VIEWS[view.value];
-        entity.disabled = !kind;
+        entity.disabled = !kind || Boolean(scope);
         entity.innerHTML = kind ? `<option value="">All ${kind.title.toLowerCase()}</option>${options(ds()[kind.list], preset?.view === view.value ? preset.id : '', (x) => x.id, (x) => x.label || x.name)}` : '<option value="">All days</option>';
       };
       view.addEventListener('change', fill); fill();
@@ -67,7 +69,7 @@ export function openExport(preset = null) {
         if (!views.length) { formError('Choose at least one layout.'); return; }
         try {
           status = await exportStatus();
-          const sheets = workbookSheets(ds(), { ...state.schedule, sessions: timetable().sessions }, { views, status });
+          const sheets = workbookSheets(ds(), { ...state.schedule, sessions: timetable().sessions }, { views, status, scope });
           const name = `timetable-${(ds().meta.term || 'term').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${status.toLowerCase()}.xlsx`;
           downloadFile(name, await buildWorkbook(sheets), XLSX_TYPE);
           toast('Excel workbook downloaded', 'success');

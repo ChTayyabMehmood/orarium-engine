@@ -241,7 +241,9 @@ class EngineContext:
                     units += int(item.get("weight", 1))
             elif isinstance(item, int) and item in slots:
                 units += 1
-        preferred = prefs.get("preferred_slots") or []
+        general = prefs.get("preferred_slots") or []
+        scoped = (prefs.get("type_prefer") or {}).get(course_type, [])
+        preferred = scoped or general
         if preferred:
             wanted = {s for item in preferred if item.get("day") == day for s in item.get("slots", [])}
             if any(s not in wanted for s in slots):

@@ -6,6 +6,8 @@ The menu has **Home**, **Data**, **Availability**, **Timetable**, **History** an
 
 A new installation opens with a fictional sample department, so you can try everything. To use your own data, follow step 1.
 
+For teacher setup, morning preferences, local requests, exports, and locked repairs, follow the [teacher workflow](TEACHER_WORKFLOW.md).
+
 ## 1. Load your data
 
 One term holds the whole department: every program and section is scheduled together.

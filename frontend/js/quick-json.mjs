@@ -68,9 +68,9 @@ export function prepareQuickJson(data, input) {
       for (const key of ['availableWindows', 'hardUnavailable', 'unavailable']) if (key in row) windows(`${where}.${key}`, row[key]);
       if ('typeUnavailable' in row) scopes(`${where}.typeUnavailable`, row.typeUnavailable);
       if ('soft' in row) {
-        knownFields(`${where}.soft`, row.soft, ['avoidSlots', 'preferredSlots', 'typeAvoid']);
+        knownFields(`${where}.soft`, row.soft, ['avoidSlots', 'preferredSlots', 'typeAvoid', 'typePrefer']);
         for (const key of ['avoidSlots', 'preferredSlots']) if (key in row.soft) windows(`${where}.soft.${key}`, row.soft[key]);
-        if ('typeAvoid' in row.soft) scopes(`${where}.soft.typeAvoid`, row.soft.typeAvoid);
+        for (const key of ['typeAvoid', 'typePrefer']) if (key in row.soft) scopes(`${where}.soft.${key}`, row.soft[key]);
       }
       if ('blockPattern' in row && (!Array.isArray(row.blockPattern) || row.blockPattern.some((v) => !Number.isInteger(v) || v < 1))) bad(where, 'blockPattern must be an array of positive whole numbers.');
       if ('pinned' in row && row.pinned !== null) {

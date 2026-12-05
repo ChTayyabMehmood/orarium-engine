@@ -5,15 +5,17 @@ import { $, $$, esc, toast, closeOverlay } from './js/ui.mjs';
 import { STATUS } from './js/views/common.mjs';
 import * as home from './js/views/home.mjs';
 import * as data from './js/views/data.mjs';
+import * as faculty from './js/views/faculty.mjs';
 import * as availability from './js/views/availability.mjs';
 import * as timetable from './js/views/timetable.mjs';
 import * as history_ from './js/views/history.mjs';
 import * as settings from './js/views/settings.mjs';
-import { openDatasetMenu, openImport } from './js/views/import.mjs';
+import { openDatasetMenu } from './js/views/import.mjs';
 
 const PAGES = {
   home: { title: 'Home', view: home },
   data: { title: 'Data', view: data },
+  faculty: { title: 'Faculty', view: faculty },
   availability: { title: 'Availability', view: availability },
   timetable: { title: 'Timetable', view: timetable },
   history: { title: 'History', view: history_ },
@@ -75,7 +77,7 @@ function render() {
 function shell(page) {
   document.title = `${PAGES[page].title} — Orarium`;
   $$('.nav-item').forEach((a) => {
-    const active = a.dataset.route === page;
+    const active = a.dataset.route === (page === 'data' && route().params[0] === 'allocations' ? 'allocations' : page);
     a.classList.toggle('is-active', active);
     if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -131,7 +133,6 @@ async function boot() {
     stepBack();
   });
   $('#termSwitch').addEventListener('click', openDatasetMenu);
-  $('#importButton').addEventListener('click', openImport);
   $('#mobileMenu').addEventListener('click', () => {
     const open = $('#app').classList.toggle('nav-open');
     $('#mobileMenu').setAttribute('aria-expanded', String(open));

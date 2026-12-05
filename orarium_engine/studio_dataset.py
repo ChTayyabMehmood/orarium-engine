@@ -76,6 +76,7 @@ def convert(data: dict) -> Problem:
             "avoid_theory_days": soft.get("avoidTheoryDays"),
             "type_unavailable": t.get("typeUnavailable"),
             "type_avoid": soft.get("typeAvoid"),
+            "type_prefer": soft.get("typePrefer"),
             "minimize_visits": soft.get("minimizeVisits"),
         }
         prefs.update({key: value for key, value in optional.items() if value})

@@ -53,9 +53,11 @@ export function analyse(dataset, sessions = []) {
     const all = paint(teacher, 'all');
     const typed = paint(teacher, lab ? 'lab' : 'theory');
     const wantsOnly = [...all.values()].includes('prefer');
+    const wantsType = [...typed.values()].includes('prefer');
     const against = s.slots.some((slot) => {
       const key = cellKey(s.day, slot);
-      return all.get(key) === 'avoid' || typed.get(key) === 'avoid' || (wantsOnly && all.get(key) !== 'prefer');
+      const missesPreferred = wantsType ? typed.get(key) !== 'prefer' : wantsOnly && all.get(key) !== 'prefer';
+      return all.get(key) === 'avoid' || typed.get(key) === 'avoid' || missesPreferred;
     });
     if (against) {
       preferenceMisses++;

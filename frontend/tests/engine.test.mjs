@@ -11,7 +11,7 @@ import { compileEngineProblem, assertKept, changedSessions } from '../js/engine.
 import { parseAssignmentCSV, parseCSVRows, applyAvailabilityRows, toCSV, AVAILABILITY_HEADERS } from '../js/csv.mjs';
 import { priorityWeights, activePreset, PRIORITY_PRESETS } from '../js/priorities.mjs';
 import { qualityMetrics, qualityReport, compareSnapshots } from '../js/quality.mjs';
-import { teacherPaint, paintTeacher, openPeriods, cellKey } from '../js/availability.mjs';
+import { teacherPaint, paintTeacher, openPeriods, cellKey, applyTimePreset } from '../js/availability.mjs';
 import { dataSheets, readDataWorkbook } from '../js/workbook.mjs';
 import { workbookSheets, tablesFor, sessionRows } from '../js/exports.mjs';
 
@@ -32,6 +32,24 @@ test('default teaching periods are one hour with no assumed closures', () => {
   assert.equal(DEFAULT_TIME_GRID.slots[0].start, '08:30');
   assert.equal(DEFAULT_TIME_GRID.slots.at(-1).end, '17:30');
   assert.deepEqual([DEFAULT_CONSTRAINTS.shortDayHours, DEFAULT_CONSTRAINTS.earlyStartSlot], [4, 1]);
+});
+
+test('morning wishes preserve hard blocks and round-trip through the typed workbook', () => {
+  const teacher = { id: 'T', name: 'Test', typeUnavailable: { lab: [{ day: 'Mon', slots: [0] }] } };
+  const paint = teacherPaint(DEFAULT_TIME_GRID, teacher, 'lab');
+  applyTimePreset(DEFAULT_TIME_GRID, paint, 'prefer-mornings');
+  applyTimePreset(DEFAULT_TIME_GRID, paint, 'avoid-late');
+  assert.equal(paint.get('Mon|0'), 'cannot');
+  assert.equal(paint.get('Mon|1'), 'prefer');
+  assert.equal(paint.get('Mon|8'), 'avoid');
+  assert.equal(paint.get('Mon|5'), undefined);
+  const adjusted = paintTeacher(DEFAULT_TIME_GRID, teacher, paint, 'lab');
+  assert.equal(teacherPaint(DEFAULT_TIME_GRID, adjusted, 'theory').size, 0);
+  const data = normalizeDataset({ teachers: [adjusted] });
+  const sheet = dataSheets(data).find((s) => s.name === 'Availability');
+  const [read] = applyAvailabilityRows(data, sheet.rows);
+  assert.deepEqual(read.soft.typePrefer, adjusted.soft.typePrefer);
+  assert.deepEqual(compileEngineProblem(data).teachers[0].preferences.type_prefer, adjusted.soft.typePrefer);
 });
 
 test('older datasets lose developer settings on load', () => {

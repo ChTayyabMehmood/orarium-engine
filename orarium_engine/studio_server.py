@@ -201,6 +201,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                                           restarts=1, pattern_variants=1, use_sa=True)
             if path == "/api/solve":
                 solver_options.locked = _placements(request.get("locked", []))
+                solver_options.first_valid = options.get("firstValid") is True
         except SolveFailure as exc:
             return self._json(HTTPStatus.UNPROCESSABLE_ENTITY,
                               {"error": str(exc), "status": exc.status, "issues": exc.issues})

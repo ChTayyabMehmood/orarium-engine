@@ -129,3 +129,17 @@ def test_actual_frontend_payload_round_trips_through_solver(server):
     assert status == 200, result
     assert result["report"]["verification"]["hard_violations"] == 0
     assert len(result["schedule"]["placements"]) == 2
+
+
+def test_first_valid_generation_stops_polishing_and_keeps_locked_placement(server):
+    from orarium_engine.models import Placement
+
+    problem = make_problem()
+    locked = Placement("O1", 0, "Tue", 2, [2], "R1", 1)
+    status, answer = post(server, {"schema": "orarium.solve.request.v1", "problem": problem.to_dict(),
+                                   "locked": [locked.to_dict()], "options": {"firstValid": True, "timeLimitSec": 3}})
+    assert status == 200 and answer["report"]["verification"]["hard_violations"] == 0
+    assert answer["schedule"]["placements"] == [locked.to_dict()]
+    attempt = answer["report"]["attempts"][0]
+    assert attempt["tabu"]["iterations"] == attempt["lns"]["iterations"] == 0
+    assert attempt["sa"] is None

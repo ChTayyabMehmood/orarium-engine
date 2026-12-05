@@ -14,8 +14,9 @@ const undoAction = { label: 'Undo', run: () => undo() };
 const changeList = (changes) => `<ul class="plain changes">${changes.slice(0, 40).map(({ before, after }) => `<li><b>${esc(classTitle(after))}</b>: ${before ? `${esc(when(before))}, ${esc(where(before))} → ` : 'placed '}${esc(when(after))}, ${esc(where(after))}</li>`).join('')}</ul>${changes.length > 40 ? `<p class="muted">…and ${changes.length - 40} more.</p>` : ''}`;
 
 /* Replace one class after the engine confirms that nothing new breaks. */
-export async function applyPlacement(session, patch, label) {
-  const { sessions } = timetable();
+export async function applyPlacement(session, patch, label, { complete = false, mutate } = {}) {
+  const { sessions, locked } = timetable();
+  if (locked.has(session.id)) throw new Error('Unlock this class before changing it.');
   const before = mark();
   const duration = session.duration;
   const moved = { ...session, ...patch };
@@ -23,9 +24,10 @@ export async function applyPlacement(session, patch, label) {
   const updated = sessions.map((s) => (s.id === session.id ? moved : s));
   if (!updated.some((s) => s.id === session.id)) updated.push(moved);
   const result = await verifyTimetable(ds(), updated, sessions);
-  if (result.introduced.length) throw new Error(result.introduced.slice(0, 3).map((v) => readable(v.message)).join(' '));
+  const issues = complete ? result.violations : result.introduced;
+  if (issues.length) throw new Error(issues.slice(0, 3).map((v) => readable(v.message)).join(' '));
   if (mark() !== before) throw new Error('The timetable changed in the meantime. Try again.');
-  setSessions(label, updated);
+  setSessions(label, updated, { mutate });
   toast(label, 'success', `${classTitle(moved)}: ${when(moved)}, ${where(moved)}`, undoAction);
 }
 
@@ -44,7 +46,7 @@ export function proposeRearrange({ title, dataset = null, selected, missing = []
       try {
         const target = dataset || structuredClone(ds());
         const result = await regenerate(target, sessions, { selected, missing, avoid, locked: sessions.filter((s) => locked.has(s.id)) });
-        if (!panel.isConnected) return;
+        if (!box.isConnected) return;
         const changes = changedSessions(sessions, result.sessions);
         if (!changes.length) {
           box.innerHTML = '<div class="alert is-info">No other time or room was found that differs from the current one.</div>';
@@ -65,7 +67,7 @@ export function proposeRearrange({ title, dataset = null, selected, missing = []
           toast(title, 'success', changes.length ? plural(changes.length, 'change') : 'Recorded', undoAction);
         });
       } catch (error) {
-        if (panel.isConnected) box.innerHTML = `<div class="alert is-bad" role="alert"><b>${esc(failureText(error))}</b><p>Nothing was changed.${locked.size ? ' Unlocking classes or selecting more of them gives more freedom.' : ' Selecting more classes gives more freedom.'}</p></div>`;
+        if (box.isConnected) box.innerHTML = `<div class="alert is-bad" role="alert"><b>${esc(failureText(error))}</b><p>Nothing was changed.${locked.size ? ' Unlocking classes or selecting more of them gives more freedom.' : ' Selecting more classes gives more freedom.'}</p></div>`;
       }
     },
   });

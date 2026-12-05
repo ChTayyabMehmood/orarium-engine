@@ -1,8 +1,8 @@
-/* Institutional policy: the working week, mandatory rules, wishes and targets. */
+/* Basic department settings. */
 import { slotId } from '../model.mjs';
 import { ds, state, commit, updateSettings } from '../store.mjs';
 import { PRIORITY_ITEMS, PRIORITY_LEVELS, PRIORITY_PRESETS, priorityValue, activePreset } from '../priorities.mjs';
-import { $, $$, esc, attr, on, options, pageHeader, confirmDialog, toast, formError } from '../ui.mjs';
+import { $, $$, esc, attr, icon, on, options, pageHeader, confirmDialog, toast, formError } from '../ui.mjs';
 
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -37,7 +37,7 @@ export function applyWeek(dataset, grid) {
       const values = t.soft?.[key];
       if (values) t.soft[key] = [...ids(values.filter((v) => typeof v === 'number')), ...windows(values.filter((v) => typeof v === 'object'))];
     }
-    for (const holder of [t.typeUnavailable, t.soft?.typeAvoid]) {
+    for (const holder of [t.typeUnavailable, t.soft?.typeAvoid, t.soft?.typePrefer]) {
       Object.keys(holder || {}).forEach((scope) => { holder[scope] = windows(holder[scope]); });
     }
   });
@@ -55,30 +55,58 @@ export function render(root, params, rerender) {
   const data = ds();
   const c = data.constraints;
   const grid = data.timeGrid;
-  const labStarts = new Set((grid.labWindows || []).map((w) => w[0]));
-  const labBoxes = (slots, chosen) => slots.slice(0, Math.max(0, slots.length - 2)).map((s, i) => `<label class="check"><input type="checkbox" name="lab" value="${i}" ${chosen.has(slotId(s)) ? 'checked' : ''} /> ${esc(s.start)}–${esc(slots[i + 2].end)}</label>`).join('');
+  const labStarts = new Set((grid.labWindows || []).map((w) => grid.slots.findIndex((slot) => slotId(slot) === w[0])));
+  const labBoxes = (slots, chosen) => slots.slice(0, Math.max(0, slots.length - 2)).map((s, i) => `<label class="check"><input type="checkbox" name="lab" value="${i}" ${chosen.has(i) ? 'checked' : ''} /> ${esc(s.start)}–${esc(slots[i + 2].end)}</label>`).join('');
+
   const preset = activePreset(c.priorities);
-  root.innerHTML = `${pageHeader({ title: 'Settings', body: 'Department policy. Closed periods are set on the Availability page.', actions: '<button class="btn btn-primary" type="submit" form="settingsForm">Save settings</button>' })}
+  root.innerHTML = `${pageHeader({ title: 'Settings', body: 'Set up your department details and basic timetable rules.', actions: '<button class="btn btn-primary" type="submit" form="settingsForm">Save settings</button>' })}
     <form id="settingsForm" class="settings" novalidate>
-      <section class="panel"><h2>Department</h2><div class="field-grid"><div class="field"><label for="s-institution">Department</label><input id="s-institution" name="institution" value="${attr(data.meta.institution)}" /></div><div class="field"><label for="s-term">Semester</label><input id="s-term" name="term" value="${attr(data.meta.term)}" /></div></div></section>
-      <section class="panel"><h2>Working week</h2>
+      <section class="panel">
+        <h2>Department</h2>
+        <div class="field-grid">
+          <div class="field"><label for="s-institution">Department name</label><input id="s-institution" name="institution" value="${attr(data.meta.institution)}" placeholder="e.g. Computer Science" /></div>
+          <div class="field"><label for="s-term">Semester / term</label><input id="s-term" name="term" value="${attr(data.meta.term)}" placeholder="e.g. Fall 2026" /></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Working week</h2>
         <div class="field"><label>Teaching days</label><div class="check-grid">${WEEK.map((d) => `<label class="check"><input type="checkbox" name="day" value="${d}" ${grid.days.includes(d) ? 'checked' : ''} /> ${d}</label>`).join('')}</div></div>
-        <div class="field-grid"><div class="field"><label for="s-start">First class starts</label><input id="s-start" name="start" type="time" value="${attr(grid.slots[0]?.start || '08:30')}" required /></div>${num('count', 'One-hour periods per day', grid.slots.length, 3, 14)}</div>
-        <div class="field"><label>Times when a three-hour lab may start</label><div class="check-grid" id="labWindows">${labBoxes(grid.slots, labStarts)}</div></div></section>
-      <section class="panel"><h2>Mandatory rules</h2><p class="muted">A timetable that breaks one of these cannot be published. Clashes, room size, equipment and availability are always mandatory.</p>
-        <div class="field-grid">${num('maxDailyHours', 'Most class hours a section may have in a day', c.maxDailyHours, 3, 14)}${num('maxTeacherDailyHours', 'Most hours any teacher may teach in a day', c.maxTeacherDailyHours, 1, 14)}</div>
-        ${check('hardDailyCap', "Enforce teachers' daily limits", c.hardDailyCap)}
-        ${check('hardWeeklyCap', "Enforce teachers' weekly limits", c.hardWeeklyCap)}
-        ${check('hardCourseSpread', 'Weekly classes of one course on different days', c.hardCourseSpread)}
-        ${check('hardFourDay', 'No section may exceed the maximum teaching days', c.hardFourDay, 'Off: the day count is a strong wish.')}
-        ${check('hardGapCap', 'No section may have a gap longer than allowed', c.hardGapCap)}
-        ${check('allowLastSlotTheory', 'Theory may use the last period', c.allowLastSlotTheory, 'Off: forbidden.')}</section>
-      <section class="panel"><h2>Student week</h2>
-        <div class="field-grid three">${num('maxDaysPerSection', 'Preferred maximum teaching days', c.maxDaysPerSection, 1, 7)}${num('minDaysPerSection', 'Preferred minimum teaching days', c.minDaysPerSection, 1, 7)}${num('gapTarget', 'Acceptable gap (periods)', c.gapTarget, 0, 6)}
+        <div class="field-grid">
+          <div class="field"><label for="s-start">First class starts</label><input id="s-start" name="start" type="time" value="${attr(grid.slots[0]?.start || '08:30')}" required /></div>
+          ${num('count', 'Periods per day (1 hour each)', grid.slots.length, 3, 14)}
+        </div>
+        <div class="field"><label>Allowed lab start times (3-hour labs)</label><div class="check-grid" id="labWindows">${labBoxes(grid.slots, labStarts)}</div></div>
+        <div class="toolbar"><a class="btn btn-ghost" href="#/availability/department">${icon('calendar-check')} Edit protected periods</a></div>
+      </section>
+
+      <section class="panel">
+        <h2>Basic rules</h2>
+        <p class="muted">These rules are used when generating the timetable.</p>
+        <div class="field-grid">
+          ${num('maxDailyHours', 'Max class hours per section in a day', c.maxDailyHours, 3, 14)}
+          ${num('maxTeacherDailyHours', 'Max teaching hours per teacher in a day', c.maxTeacherDailyHours, 1, 14)}
+          ${num('maxDaysPerSection', 'Preferred max teaching days per section', c.maxDaysPerSection, 1, 7)}
+        </div>
+        ${check('hardDailyCap', "Enforce teachers' daily hour limit", c.hardDailyCap)}
+        ${check('hardWeeklyCap', "Enforce teachers' weekly hour limit", c.hardWeeklyCap)}
+        ${check('allowLastSlotTheory', 'Allow theory classes in the last period', c.allowLastSlotTheory)}
+        ${check('protectLunch', 'Try to keep lunch period free', c.protectLunch)}
+        <div class="field-grid" style="margin-top:12px">
+          <div class="field"><label for="s-lunch">Lunch period</label><select id="s-lunch" name="lunchSlot">${options(grid.slots, c.lunchSlot ?? grid.slots.find((s) => s.start === '12:30')?.slot_id ?? grid.slots[Math.min(4, grid.slots.length - 1)]?.slot_id, slotId, (s) => `${s.start}–${s.end}`)}</select></div>
+        </div>
+      </section>
+
+      <details class="panel settings-advanced"><summary><b>Advanced scheduling settings</b></summary>
+        <div class="settings-advanced-content">
+        <section class="panel"><h2>Additional scheduling rules</h2>
+          <div class="field-grid three">${num('minDaysPerSection', 'Preferred minimum teaching days', c.minDaysPerSection, 1, 7)}
+          ${num('gapTarget', 'Acceptable gap (periods)', c.gapTarget, 0, 6)}
           ${num('shortDayHours', 'A short day has at most this many hours', c.shortDayHours, 1, 10)}
-          <div class="field"><label for="s-early">A short day should start by</label><select id="s-early" name="earlyStartSlot">${options(grid.slots, c.earlyStartSlot, slotId, (s) => s.start)}</select></div>
-          <div class="field"><label for="s-lunch">Lunch period</label><select id="s-lunch" name="lunchSlot">${options(grid.slots, c.lunchSlot ?? grid.slots.find((s) => s.start === '12:30')?.slot_id ?? grid.slots[Math.min(4, grid.slots.length - 1)]?.slot_id, slotId, (s) => `${s.start}–${s.end}`)}</select></div></div>
-        ${check('protectLunch', 'Try to keep the lunch period free', c.protectLunch)}</section>
+          <div class="field"><label for="s-early">A short day should start by</label><select id="s-early" name="earlyStartSlot">${options(grid.slots, c.earlyStartSlot, slotId, (s) => s.start)}</select></div></div>
+          ${check('hardCourseSpread', 'Weekly classes of one course on different days', c.hardCourseSpread)}
+          ${check('hardFourDay', 'Enforce the maximum teaching days', c.hardFourDay)}
+          ${check('hardGapCap', 'Enforce the maximum gap', c.hardGapCap)}</section>
       <section class="panel"><h2>Priorities</h2><p class="muted">How hard the engine tries for each wish. Mandatory rules are never affected.</p>
         <div class="seg" role="group" aria-label="Preset">${Object.entries(PRIORITY_PRESETS).map(([key, p]) => `<button type="button" data-preset="${key}" class="${preset === key ? 'is-active' : ''}">${esc(p.label)}</button>`).join('')}</div>
         <details ${preset === 'custom' ? 'open' : ''}><summary>Advanced: individual wishes</summary><div class="priority-list">${PRIORITY_ITEMS.map((item) => {
@@ -91,28 +119,39 @@ export function render(root, params, rerender) {
           ${num('t-wishes', 'Classes against a teacher wish, at most (%)', c.targets.wishes, 0, 100)}${num('t-idle', 'Idle periods per teacher, at most', c.targets.idle, 0, 20)}${num('t-lastPeriod', 'Theory classes in the last period, at most', c.targets.lastPeriod, 0, 999)}</div></section>
       <section class="panel"><h2>Generation</h2><div class="field-grid">${num('quickSec', 'Quick: seconds', state.settings.quickSec, 5, 300)}${num('thoroughSec', 'Thorough: seconds', state.settings.thoroughSec, 10, 300)}</div>
         <details><summary>Advanced</summary>${num('seed', 'Random seed (same seed and data give a similar search)', state.settings.seed, 0, 999999999)}</details></section>
+        </div>
+      </details>
+
       <div class="form-error" id="formError" role="alert"></div>
       <button class="btn btn-primary" type="submit">Save settings</button>
-    </form>`;
+    </form>
+
+    <section class="panel">
+      <h2>Saved versions and backups</h2>
+      <p class="muted">Open an earlier timetable, download a backup, or import a backup file.</p>
+      <div class="toolbar"><a class="btn btn-ghost" href="#/history">${icon('clock-counter-clockwise')} Open history</a></div>
+    </section>`;
 
   const form = $('#settingsForm', root);
   const slotsFromForm = () => {
     const start = form.elements.start.value;
     const count = Number(form.elements.count.value);
-    // Unusual period times from an imported dataset are kept unless changed here.
     return start === grid.slots[0]?.start && count === grid.slots.length ? grid.slots : buildSlots(start, count);
   };
+
   on(root, 'change', '[name="start"], [name="count"]', () => {
     try {
       const chosen = new Set($$('input[name="lab"]:checked', form).map((x) => Number(x.value)));
       $('#labWindows', form).innerHTML = labBoxes(slotsFromForm(), chosen);
     } catch (error) { formError(error.message); }
   });
+
   on(root, 'click', '[data-preset]', (button) => {
     $$('[data-preset]', root).forEach((b) => b.classList.toggle('is-active', b === button));
     const values = PRIORITY_PRESETS[button.dataset.preset].values;
     $$('[data-priority]', root).forEach((s) => { s.value = String(values[s.dataset.priority] ?? 1); });
   });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const f = new FormData(form);
@@ -122,32 +161,44 @@ export function render(root, params, rerender) {
       const value = (name) => Number(f.get(name));
       const days = f.getAll('day').map(String);
       if (!days.length) throw new Error('Choose at least one teaching day.');
-      if (value('minDaysPerSection') > value('maxDaysPerSection')) throw new Error('The minimum teaching days cannot exceed the maximum.');
-      if (value('maxDaysPerSection') > days.length) throw new Error('The maximum teaching days cannot exceed the working days.');
+      const maxDays = Math.min(value('maxDaysPerSection'), days.length);
+      if (value('minDaysPerSection') > maxDays) throw new Error('The minimum teaching days cannot exceed the maximum.');
       const slots = slotsFromForm();
       const labWindows = f.getAll('lab').map(Number).map((i) => [0, 1, 2].map((k) => slotId(slots[i + k])));
       if (!labWindows.length && data.assignments.some((a) => data.courses.find((x) => x.id === a.courseId)?.type === 'lab')) throw new Error('Choose at least one lab start time.');
       const weekChanged = JSON.stringify([days, slots]) !== JSON.stringify([grid.days, grid.slots]);
-      if (weekChanged && !await confirmDialog({ title: 'Change the working week?', message: 'Availability for removed days or periods is dropped, and classes there will need new times. You can undo this.', confirmLabel: 'Change week', kind: 'primary' })) return;
+      if (weekChanged && !await confirmDialog({ title: 'Change the working week?', message: 'Availability for removed days or periods will be removed. You can undo this.', confirmLabel: 'Change week', kind: 'primary' })) return;
       const priorities = Object.fromEntries($$('[data-priority]', form).map((s) => [s.dataset.priority, Number(s.value)]).filter(([, v]) => v !== 1));
-      updateSettings({ quickSec: value('quickSec'), thoroughSec: value('thoroughSec'), seed: value('seed') });
+      const chosenSlot = (name) => slots.some((slot) => slotId(slot) === value(name)) ? value(name) : slotId(slots.at(-1));
       const changed = commit('Change settings', () => {
         const next = ds();
         Object.assign(next.meta, { institution: String(f.get('institution')).trim(), term: String(f.get('term')).trim() });
         next.meta.name = [next.meta.institution, next.meta.term].filter(Boolean).join(' — ');
         Object.assign(next.constraints, {
-          maxDailyHours: value('maxDailyHours'), maxTeacherDailyHours: value('maxTeacherDailyHours'),
-          maxDaysPerSection: value('maxDaysPerSection'), minDaysPerSection: value('minDaysPerSection'), gapTarget: value('gapTarget'),
-          shortDayHours: value('shortDayHours'), earlyStartSlot: value('earlyStartSlot'), lunchSlot: value('lunchSlot'),
-          hardDailyCap: f.has('hardDailyCap'), hardWeeklyCap: f.has('hardWeeklyCap'), hardCourseSpread: f.has('hardCourseSpread'),
-          hardFourDay: f.has('hardFourDay'), hardGapCap: f.has('hardGapCap'), allowLastSlotTheory: f.has('allowLastSlotTheory'),
-          protectLunch: f.has('protectLunch'), priorities,
+          maxDailyHours: value('maxDailyHours'),
+          maxTeacherDailyHours: value('maxTeacherDailyHours'),
+          maxDaysPerSection: maxDays,
+          minDaysPerSection: value('minDaysPerSection'),
+          gapTarget: value('gapTarget'),
+          shortDayHours: value('shortDayHours'),
+          earlyStartSlot: chosenSlot('earlyStartSlot'),
+          hardDailyCap: f.has('hardDailyCap'),
+          hardWeeklyCap: f.has('hardWeeklyCap'),
+          allowLastSlotTheory: f.has('allowLastSlotTheory'),
+          protectLunch: f.has('protectLunch'),
+          lunchSlot: chosenSlot('lunchSlot'),
+          hardCourseSpread: f.has('hardCourseSpread'),
+          hardFourDay: f.has('hardFourDay'),
+          hardGapCap: f.has('hardGapCap'),
+          priorities,
           targets: Object.fromEntries(Object.keys(next.constraints.targets).map((key) => [key, value(`t-${key}`)])),
         });
         applyWeek(next, { days: WEEK.filter((d) => days.includes(d)).concat(days.filter((d) => !WEEK.includes(d))), slots: structuredClone(slots), labWindows, blocked: next.timeGrid.blocked });
       });
+      updateSettings({ quickSec: value('quickSec'), thoroughSec: value('thoroughSec'), seed: value('seed') });
       toast('Settings saved', 'success');
       if (!changed) rerender();
     } catch (error) { formError(error.message); }
   });
+
 }

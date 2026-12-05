@@ -83,7 +83,7 @@ def record(out, url):
         page.wait_for_selector(".page-head h1")
         caption(page, "Orarium · Assignment 3", "This recording uses anonymized faculty, courses, and rooms.")
         page.wait_for_timeout(4700)
-        page.click("#importButton")
+        page.click("[data-next=import]")
         page.get_by_role("button", name="JSON dataset or updates").click()
         page.set_input_files("#quickFile", str(DATA))
         page.wait_for_function("document.querySelector('#quickText').value.includes('Assignment 3 benchmark')")

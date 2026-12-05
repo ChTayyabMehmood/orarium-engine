@@ -1,7 +1,7 @@
 /* Paint when teachers and rooms are free, and when the department is closed. */
 import { assignedHoursByTeacher, slotId } from '../model.mjs';
 import { ds, commit } from '../store.mjs';
-import { cellKey, teacherPaint, paintTeacher, roomPaint, departmentPaint, toWindows, openPeriods, departmentSupply } from '../availability.mjs';
+import { cellKey, teacherPaint, paintTeacher, roomPaint, departmentPaint, toWindows, openPeriods, departmentSupply, applyTimePreset } from '../availability.mjs';
 import { $, $$, esc, attr, icon, on, options, plural, pageHeader, tabs, emptyState, toast } from '../ui.mjs';
 import { openQuickJson } from './import.mjs';
 
@@ -9,22 +9,21 @@ const view = { brush: 'cannot', scope: 'all', search: '', reason: '' };
 const BRUSHES = { cannot: 'Cannot', avoid: 'Prefer not', prefer: 'Prefer', clear: 'Clear' };
 const MARKS = { cannot: '✕', avoid: '–', prefer: '✓' };
 
-function gridHTML(paint, { blocked = new Map(), label }) {
-  const grid = ds().timeGrid;
+export function gridHTML(grid, paint, { blocked = new Map(), label }) {
   return `<div class="paint-wrap"><table class="paint" aria-label="${attr(label)}"><thead><tr><th></th>${grid.slots.map((s) => `<th><button type="button" data-line="slot" data-value="${slotId(s)}" title="Fill every day at ${attr(s.start)}">${esc(s.start)}</button></th>`).join('')}</tr></thead>
     <tbody>${grid.days.map((day) => `<tr><th><button type="button" data-line="day" data-value="${attr(day)}" title="Fill all of ${attr(day)}">${esc(day)}</button></th>${grid.slots.map((s) => {
       const key = cellKey(day, slotId(s));
       const closed = blocked.get(key);
       const value = paint.get(key) || '';
       if (closed !== undefined) return `<td><span class="paint-cell is-closed" title="${attr(closed || 'Closed for the department')}">Closed</span></td>`;
-      return `<td><button type="button" class="paint-cell ${value ? `is-${value}` : ''}" data-cell="${attr(key)}" aria-label="${attr(`${day} ${s.start}: ${value ? BRUSHES[value] : 'free'}`)}">${MARKS[value] || ''}</button></td>`;
+      return `<td><button type="button" class="paint-cell ${value ? `is-${value}` : ''}" data-cell="${attr(key)}" data-period="${attr(`${day} ${s.start}`)}" aria-label="${attr(`${day} ${s.start}: ${value ? BRUSHES[value] : 'free'}`)}">${MARKS[value] || ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-const brushBar = (names) => `<div class="seg" role="group" aria-label="Brush">${names.map((b) => `<button type="button" class="brush-${b} ${view.brush === b ? 'is-active' : ''}" aria-pressed="${view.brush === b}" data-brush="${b}">${BRUSHES[b]}</button>`).join('')}</div>`;
+export const brushBar = (names, active = view.brush) => `<div class="seg" role="group" aria-label="Brush">${names.map((b) => `<button type="button" class="brush-${b} ${active === b ? 'is-active' : ''}" aria-pressed="${active === b}" data-brush="${b}">${BRUSHES[b]}</button>`).join('')}</div>`;
 
 /* Drag to paint; one stroke is one change, so one undo. */
-function wirePaint(root, paint, save) {
+export function wirePaint(root, paint, save, brush = () => view.brush) {
   let stroke = null;
   const apply = (cell) => {
     const key = cell.dataset.cell;
@@ -32,9 +31,10 @@ function wirePaint(root, paint, save) {
     const value = paint.get(key) || '';
     cell.className = `paint-cell ${value ? `is-${value}` : ''}`;
     cell.textContent = MARKS[value] || '';
+    cell.setAttribute('aria-label', `${cell.dataset.period}: ${value ? BRUSHES[value] : 'free'}`);
   };
   // Painting a cell that already has the brush's mark clears it.
-  const strokeFor = (cells) => (view.brush !== 'clear' && cells.every((c) => paint.get(c.dataset.cell) === view.brush) ? 'clear' : view.brush);
+  const strokeFor = (cells) => (brush() !== 'clear' && cells.every((c) => paint.get(c.dataset.cell) === brush()) ? 'clear' : brush());
   root.addEventListener('pointerdown', (e) => {
     const cell = e.target.closest('[data-cell]');
     if (!cell || e.button !== 0) return;
@@ -73,15 +73,15 @@ function teacherPanel(teacher) {
   const others = ds().teachers.filter((t) => t.id !== teacher.id);
   return `<div class="paint-head"><div><h2>${esc(teacher.name)}</h2><p class="${open < need ? 'text-bad' : 'muted'}" data-supply>${need} hours allocated · ${open} periods open${open < need ? ' — not enough' : ''}</p></div>
       <a class="btn btn-ghost btn-sm" href="#/timetable/teacher/${encodeURIComponent(teacher.id)}">${icon('calendar-dots')} Timetable</a></div>
-    <div class="toolbar">${brushBar(view.scope === 'all' ? ['cannot', 'avoid', 'prefer', 'clear'] : ['cannot', 'avoid', 'clear'])}
+    <div class="toolbar">${brushBar(['cannot', 'avoid', 'prefer', 'clear'])}
       <label for="scope">Applies to</label><select id="scope">${[['all', 'All classes'], ['lab', 'Labs only'], ['theory', 'Theory only']].map(([v, l]) => `<option value="${v}" ${view.scope === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    ${gridHTML(teacherPaint(grid, teacher, view.scope), { blocked: blockedMap(), label: `Availability of ${teacher.name}` })}
+    ${gridHTML(grid, teacherPaint(grid, teacher, view.scope), { blocked: blockedMap(), label: `Availability of ${teacher.name}` })}
     <p class="muted">Drag to paint. Click a day or a time to fill the whole line. <b>Cannot</b> is mandatory; the others are wishes.</p>
-    <div class="toolbar"><button type="button" class="btn btn-ghost btn-sm" data-shortcut="mornings">Mornings only</button><button type="button" class="btn btn-ghost btn-sm" data-shortcut="clear">Clear this grid</button>
+    <div class="toolbar"><button type="button" class="btn btn-ghost btn-sm" data-shortcut="prefer-mornings">Prefer mornings</button><button type="button" class="btn btn-ghost btn-sm" data-shortcut="avoid-late">Avoid last period</button><button type="button" class="btn btn-ghost btn-sm" data-shortcut="mornings-only">Mornings only (hard)</button><button type="button" class="btn btn-ghost btn-sm" data-shortcut="clear">Clear this grid</button>
       <label for="copyFrom">Copy from</label><select id="copyFrom"><option value="">Choose a teacher</option>${options(others, '')}</select></div>`;
 }
 
-const blockedMap = () => new Map((ds().timeGrid.blocked || []).flatMap((w) => w.slots.map((s) => [cellKey(w.day, s), w.reason])));
+export const blockedMap = (grid = ds().timeGrid) => new Map((grid.blocked || []).flatMap((w) => w.slots.map((s) => [cellKey(w.day, s), w.reason])));
 
 function departmentView() {
   const grid = ds().timeGrid;
@@ -100,7 +100,6 @@ export function render(root, params, rerender) {
   const list = tab === 'teachers' ? data.teachers : tab === 'rooms' ? data.rooms : [];
   const current = list.find((x) => x.id === params[1]) || list[0];
   if (tab !== 'teachers' && ['avoid', 'prefer'].includes(view.brush)) view.brush = 'cannot';
-  if (view.scope !== 'all' && view.brush === 'prefer') view.brush = 'avoid';
   const load = assignedHoursByTeacher(data);
   const items = list.map((x) => {
     const note = tab === 'teachers' ? (openPeriods(data.timeGrid, x) < (load.get(x.id) || 0) ? 'not enough time' : `${load.get(x.id) || 0} h`) : `${x.type} · ${x.capacity}`;
@@ -111,7 +110,7 @@ export function render(root, params, rerender) {
   if (tab === 'department') {
     main = `<section class="panel"><div class="paint-head"><div><h2>Department closed periods</h2><p class="muted">Nothing is scheduled here: prayer, events, breaks.</p></div></div>
       <div class="toolbar">${brushBar(['cannot', 'clear'])}<label for="reason">Reason for new closures</label><input id="reason" value="${attr(view.reason)}" placeholder="e.g. Friday prayer" /></div>
-      ${gridHTML(departmentPaint(data.timeGrid), { label: 'Department closed periods' })}
+      ${gridHTML(data.timeGrid, departmentPaint(data.timeGrid), { label: 'Department closed periods' })}
       ${data.timeGrid.blocked.length ? `<ul class="plain">${data.timeGrid.blocked.map((w) => `<li>${esc(w.day)} ${esc(w.slots.map((s) => data.timeGrid.slots.find((x) => slotId(x) === s)?.start).join(', '))}${w.reason ? ` — ${esc(w.reason)}` : ''}</li>`).join('')}</ul>` : ''}
     </section><section class="panel">${departmentView()}</section>`;
   } else if (!current) {
@@ -120,7 +119,7 @@ export function render(root, params, rerender) {
     main = `<section class="panel">${teacherPanel(current)}</section>`;
   } else {
     main = `<section class="panel"><div class="paint-head"><div><h2>${esc(current.name)}</h2><p class="muted">Closed periods are mandatory.</p></div><a class="btn btn-ghost btn-sm" href="#/timetable/room/${encodeURIComponent(current.id)}">${icon('calendar-dots')} Timetable</a></div>
-      <div class="toolbar">${brushBar(['cannot', 'clear'])}</div>${gridHTML(roomPaint(current), { blocked: blockedMap(), label: `Closed periods of ${current.name}` })}</section>`;
+      <div class="toolbar">${brushBar(['cannot', 'clear'])}</div>${gridHTML(data.timeGrid, roomPaint(current), { blocked: blockedMap(), label: `Closed periods of ${current.name}` })}</section>`;
   }
 
   root.innerHTML = `${pageHeader({ title: 'Availability', body: 'Changes save immediately and can be undone.', actions: '<button type="button" class="btn btn-ghost" data-quick-json>Quick JSON input</button>' })}
@@ -155,10 +154,7 @@ export function render(root, params, rerender) {
   };
   wirePaint(root, paint, save);
   on(root, 'click', '[data-shortcut]', (button) => {
-    paint.clear();
-    if (button.dataset.shortcut === 'mornings') {
-      grid.days.forEach((day) => grid.slots.filter((s) => s.start >= '13:00').forEach((s) => paint.set(cellKey(day, slotId(s)), 'cannot')));
-    }
+    applyTimePreset(grid, paint, button.dataset.shortcut);
     save();
   });
   on(root, 'change', '#copyFrom', (el) => {

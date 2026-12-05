@@ -432,7 +432,9 @@ def test_record_forms_and_choosing_between_options(browser):
 
         goto(page, "timetable")
         page.click("[data-do=generate]")
+        page.get_by_text("Scheduling priorities", exact=True).click()
         page.check("#overlayPanel input[value=students]")
+        page.get_by_text("More options", exact=True).click()
         page.check("#threeOptions")
         page.click("#overlayPanel [data-run]")
         page.locator("[data-use='2']").click(timeout=60000)
@@ -477,6 +479,7 @@ def test_availability_painting_settings_and_priorities(browser):
 
         goto(page, "settings")
         page.check("input[name=day][value=Thu]")
+        page.get_by_text("Advanced scheduling settings", exact=True).click()
         page.select_option("#s-early", "2")
         page.click("[data-preset=students]")
         page.locator("#settingsForm button[type=submit]").click()
@@ -497,7 +500,7 @@ def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
         context, page, errors = open_page(browser, url, dataset())
         # Slow animation frames, as on a loaded machine.
         page.evaluate("window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400)")
-        page.click("#importButton")
+        page.locator("[data-import], [data-next=import]").click()
         page.get_by_role("button", name="JSON dataset or updates").click()
         page.set_input_files("#quickFile", str(bad))
         page.locator("#quickText").wait_for()
@@ -510,9 +513,10 @@ def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
 def test_json_import_excel_export_and_print(browser, tmp_path):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), timetable(), "data/rooms")
-        page.click("#importButton")
+        page.locator("[data-import], [data-next=import]").click()
         page.get_by_role("button", name="JSON dataset or updates").click()
         assert page.locator('#quickFile').get_attribute('accept') == '.json,application/json'
+        page.get_by_text('JSON schema and field guide').click()
         assert page.get_by_text('Build your JSON').is_visible()
         page.locator('#quickText').fill(json.dumps({"rooms": [{"id": "R1", "capacity": 90}]}))
         page.get_by_role('button', name='Check JSON').click()
@@ -634,7 +638,7 @@ def test_university_workbook_import_previews_and_keeps_source_exceptions(browser
     path.write_bytes(source)
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), timetable())
-        page.click("#importButton")
+        page.locator("[data-import], [data-next=import]").click()
         page.get_by_role("button", name="University timetable workbook").click()
         page.set_input_files("#departmentWorkbook", str(path))
         page.get_by_role("button", name="Check workbook").click()
@@ -649,5 +653,131 @@ def test_university_workbook_import_previews_and_keeps_source_exceptions(browser
         review = result["dataset"]["meta"]["importReview"]
         assert review["skippedSheets"] == ["MSAI"]
         assert any("FYP 400" in issue for issue in review["issues"])
+        assert not errors
+        context.close()
+
+
+def test_faculty_requests_review_preserves_locks_and_other_classes(browser, tmp_path):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "faculty/teacher/T1")
+        page.get_by_text("3 of 3 teaching hours placed").wait_for()
+        goto(page, "timetable")
+        select_class(page, "A1::0")
+        page.click("[data-do=lock]")
+        goto(page, "faculty/teacher/T1")
+        before = saved(page)
+        page.click("[data-class-request='A1::0']")
+        page.fill("#facultyReason", "Class change requested by the instructor")
+        page.get_by_role("button", name="Submit request").click()
+        toast(page, "Request submitted")
+        assert placements(saved(page)["schedule"]) == placements(before["schedule"])
+        page.get_by_role("link", name="Requests").click()
+        page.get_by_role("button", name="Review").click()
+        toast(page, "This class is locked")
+        page.get_by_role("button", name="Decline", exact=True).click()
+        page.get_by_role("button", name="Decline request", exact=True).click()
+        page.get_by_text("Declined", exact=True).wait_for()
+
+        goto(page, "faculty/teacher/T1")
+        page.click("[data-class-request='A1::1']")
+        page.fill("#facultyReason", "Please find another time")
+        page.get_by_role("button", name="Submit request").click()
+        page.get_by_role("link", name="Requests").click()
+        page.get_by_role("button", name="Review").click()
+        page.get_by_role("button", name="Approve and move class").click()
+        page.get_by_text("Approved", exact=True).wait_for()
+        updated = saved(page)
+        assert updated["schedule"]["lockedSessions"] == ["A1::0"]
+        old, new = placements(before["schedule"]), placements(updated["schedule"])
+        assert {key for key in old if old[key] != new[key]} == {"A1::1"}
+        page.reload()
+        page.get_by_text("Approved", exact=True).wait_for()
+        goto(page, "faculty/teacher/T1")
+        page.get_by_role("button", name="Export timetable").click()
+        with page.expect_download() as download:
+            page.locator("#overlayPanel [data-excel]:not([disabled])").click()
+        path = tmp_path / "teacher.xlsx"
+        download.value.save_as(path)
+        rows = next(sheet["rows"] for sheet in read_workbook(path.read_bytes()) if sheet["name"] == "Class list")
+        assert {row[4] for row in rows[1:]} == {"Teacher One"}
+        assert not errors
+        context.close()
+
+
+def test_faculty_availability_approval_with_hard_period_repairs_only_affected_class(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "faculty/teacher/T2")
+        page.get_by_text("5 of 5 teaching hours placed").wait_for()
+        page.get_by_role("button", name="Request availability changes").click()
+        page.select_option("#facultyScope", "lab")
+        page.click("#overlayPanel [data-cell='Tue|3']")
+        page.fill("#facultyReason", "Visiting lab supervision")
+        page.get_by_role("button", name="Submit request").click()
+        toast(page, "Request submitted")
+        before = saved(page)
+        assert "typeUnavailable" not in before["dataset"]["teachers"][1]
+        page.get_by_role("link", name="Requests").click()
+        page.get_by_role("button", name="Review").click()
+        page.get_by_role("heading", name="Approve availability with repair").wait_for()
+        accept(page)
+        updated = saved(page)
+        assert updated["dataset"]["teachers"][1]["typeUnavailable"] == {"lab": [{"day": "Tue", "slots": [3], "reason": ""}]}
+        old, new = placements(before["schedule"]), placements(updated["schedule"])
+        assert {key for key in old if old[key] != new[key]} == {"A3::0"}
+        assert updated["dataset"]["teacherRequests"][0]["status"] == "approved"
+        assert not errors
+        context.close()
+
+
+def test_teacher_form_saves_and_clears_availability_and_preferences(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "data/teachers")
+        page.click("[data-add]")
+        page.fill("#tName", "Teacher Five")
+        page.click("#teacherGrid [data-cell='Mon|0']")
+        page.click("#overlayPanel [data-brush=avoid]")
+        page.click("#teacherGrid [data-cell='Tue|1']")
+        page.select_option("#teacherScope", "lab")
+        page.click("#overlayPanel [data-brush=prefer]")
+        page.click("#teacherGrid [data-cell='Wed|2']")
+        submit(page)
+        toast(page, "Teacher saved")
+        teacher = next(t for t in saved(page)["dataset"]["teachers"] if t["name"] == "Teacher Five")
+        assert teacher["hardUnavailable"][0]["slots"] == [0]
+        assert teacher["soft"]["avoidSlots"][0]["slots"] == [1]
+        assert teacher["soft"]["typePrefer"]["lab"][0]["slots"] == [2]
+        page.locator(f"[data-row=edit][data-id='{teacher['id']}']").click()
+        page.click("#overlayPanel [data-brush=clear]")
+        page.click("#teacherGrid [data-cell='Tue|1']")
+        submit(page)
+        teacher = next(t for t in saved(page)["dataset"]["teachers"] if t["name"] == "Teacher Five")
+        assert teacher["soft"]["avoidSlots"] == []
+        assert teacher["hardUnavailable"][0]["slots"] == [0]
+        assert teacher["soft"]["typePrefer"]["lab"][0]["slots"] == [2]
+        page.locator(f"[data-row=delete][data-id='{teacher['id']}']").click()
+        page.click("#overlayPanel [data-confirm]")
+        assert all(t["name"] != "Teacher Five" for t in saved(page)["dataset"]["teachers"])
+        assert not errors
+        context.close()
+
+
+def test_quick_add_schema_and_allocation_navigation(browser, tmp_path):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable(), "data/teachers")
+        page.get_by_role("button", name="Quick add JSON").click()
+        with page.expect_download() as download:
+            page.get_by_role("button", name="Download JSON schema").click()
+        path = tmp_path / "schema.json"
+        download.value.save_as(path)
+        schema = json.loads(path.read_text())
+        assert set(schema["properties"]) == {"teachers", "sections", "courses", "rooms", "assignments"}
+        assert schema["properties"]["teachers"]["items"]["required"] == ["id"]
+        page.get_by_role("button", name="Insert example").click()
+        page.get_by_role("button", name="Check JSON").click()
+        page.get_by_text("Ready to import.").wait_for()
+        close(page)
+        page.locator("a[data-route=allocations]").click()
+        page.get_by_role("heading", name="Academic data").wait_for()
+        page.wait_for_selector('a[data-route=allocations][aria-current="page"]')
         assert not errors
         context.close()

@@ -4,6 +4,14 @@ Last updated 2026-12-03. Mark an item complete only after implementation and ver
 
 New to the project? Start with [README.md](README.md). Earlier checkpoints are archived in [extra/docs/CHECKLIST_HISTORY.md](extra/docs/CHECKLIST_HISTORY.md).
 
+## Faculty workflow update
+
+- [x] Add permanent or visiting faculty with individual weekly, daily and consecutive limits.
+- [x] Set exact availability, morning preferences and late-period avoidance, including theory-only and lab-only rules.
+- [x] Show faculty timetable, workload, teacher-only export and a local request inbox.
+- [x] Review session and availability requests before changing the timetable, with scoped repair when required.
+- [x] Preserve locked and unaffected classes in repair and provide a first-valid generation mode.
+
 ## Approved decisions
 
 - Default week: Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM; four teaching days are a soft section preference.

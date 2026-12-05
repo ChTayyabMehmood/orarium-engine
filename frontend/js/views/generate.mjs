@@ -31,13 +31,14 @@ export function openGenerate() {
     body: `<div class="form">
       <div id="genChecks">${errors.length ? issueList(errors, 8) : '<p class="muted" role="status">Checking whether a timetable is possible…</p>'}</div>
       ${warnings.length ? `<details><summary>${plural(warnings.length, 'warning')}</summary>${issueList(warnings, 20)}</details>` : ''}
-      <fieldset class="field"><legend>Priority</legend><div class="choices">${Object.entries(PRIORITY_PRESETS).map(([key, p]) => `<label class="choice"><input type="radio" name="preset" value="${key}" ${preset === key ? 'checked' : ''} /> <b>${esc(p.label)}</b><small>${esc(p.hint)}</small></label>`).join('')}
-        ${preset === 'custom' ? '<label class="choice"><input type="radio" name="preset" value="custom" checked /> <b>Your own</b><small>The weights set in Settings.</small></label>' : ''}</div></fieldset>
-      <fieldset class="field"><legend>Time</legend><div class="choices">
-        <label class="choice"><input type="radio" name="speed" value="quick" ${state.settings.speed !== 'thorough' ? 'checked' : ''} /> <b>Quick</b><small>About ${state.settings.quickSec} seconds</small></label>
+      <details><summary><b>Scheduling priorities</b></summary><fieldset class="field"><legend class="sr-only">Priority</legend><div class="choices">${Object.entries(PRIORITY_PRESETS).map(([key, p]) => `<label class="choice"><input type="radio" name="preset" value="${key}" ${preset === key ? 'checked' : ''} /> <b>${esc(p.label)}</b><small>${esc(p.hint)}</small></label>`).join('')}
+        ${preset === 'custom' ? '<label class="choice"><input type="radio" name="preset" value="custom" checked /> <b>Your own</b><small>The weights set in Settings.</small></label>' : ''}</div></fieldset></details>
+      <fieldset class="field"><legend>Generation mode</legend><div class="choices">
+        <label class="choice"><input type="radio" name="speed" value="first" ${state.settings.speed === 'first' ? 'checked' : ''} /> <b>First valid</b><small>Stop as soon as a complete week passes verification. Limit ${state.settings.quickSec} seconds.</small></label>
+        <label class="choice"><input type="radio" name="speed" value="quick" ${!['first', 'thorough'].includes(state.settings.speed) ? 'checked' : ''} /> <b>Quick</b><small>Search and improve within about ${state.settings.quickSec} seconds.</small></label>
         <label class="choice"><input type="radio" name="speed" value="thorough" ${state.settings.speed === 'thorough' ? 'checked' : ''} /> <b>Thorough</b><small>About ${state.settings.thoroughSec} seconds, usually better</small></label></div></fieldset>
       ${locked().length ? `<label class="check"><input type="checkbox" id="keepLocks" checked /> Keep the ${plural(locked().length, 'locked class', 'locked classes')} in place</label>` : ''}
-      <label class="check"><input type="checkbox" id="threeOptions" /> Make 3 options and let me choose (3 times as long)</label>
+      <details><summary>More options</summary><label class="check"><input type="checkbox" id="threeOptions" /> Generate 3 options for comparison</label></details>
       <div id="genOutput" aria-live="polite"></div></div>`,
     footer: `<button class="btn btn-ghost" data-close-overlay>Close</button><button class="btn btn-primary" data-run ${errors.length ? 'disabled' : ''}>${icon('magic-wand')} Generate</button>`,
     onClose: () => clearInterval(clock),
@@ -85,7 +86,7 @@ export function openGenerate() {
         tick(); clock = setInterval(tick, 1000);
         try {
           for (; attempt <= count; attempt++) {
-            found.push(await solve(dataset, { locked: keep, seed: Number(state.settings.seed) + (attempt - 1) * 101 }));
+            found.push(await solve(dataset, { locked: keep, seed: Number(state.settings.seed) + (attempt - 1) * 101, firstValid: speed === 'first' }));
             if (!panel.isConnected) return;
           }
           if (JSON.stringify([ds(), state.schedule]) !== mark) throw new Error('The data changed while working. Generate again.');

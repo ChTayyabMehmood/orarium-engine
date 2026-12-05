@@ -128,6 +128,9 @@ export function normalizeDataset(raw) {
     },
     timeGrid,
     teachers, rooms, courses, sections, assignments,
+    teacherRequests: arr(src.teacherRequests).filter((r) => r && typeof r.id === 'string'
+      && ['pending', 'approved', 'declined'].includes(r.status) && typeof r.teacherId === 'string'
+      && (['time', 'room'].includes(r.kind) || (r.kind === 'availability' && Array.isArray(r.changes)))).map(clone),
     constraints: normalizeConstraints(src.constraints),
   };
   // Resolve assignment references by id, code, label or name after the entity lists are normalised.
@@ -195,6 +198,7 @@ export function normalizeTeacher(t = {}) {
   const softRaw = t.soft || t.preferences || {};
   const typeUnavailable = normalizeTypeWindows(t.typeUnavailable || t.type_unavailable);
   const typeAvoid = normalizeTypeWindows(softRaw.typeAvoid || softRaw.type_avoid);
+  const typePrefer = normalizeTypeWindows(softRaw.typePrefer || softRaw.type_prefer);
   const theoryOff = arr(t.theoryUnavailableDays || t.theory_unavailable_days).map(String);
   const theoryAvoid = arr(softRaw.avoidTheoryDays || softRaw.avoid_theory_days).map(String);
   return {
@@ -218,6 +222,7 @@ export function normalizeTeacher(t = {}) {
       avoidLate: Boolean(softRaw.avoidLate ?? softRaw.avoid_late),
       ...(arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).length ? { avoidLabDays: arr(softRaw.avoidLabDays || softRaw.avoid_lab_days).map(String) } : {}),
       ...(typeAvoid ? { typeAvoid } : {}),
+      ...(typePrefer ? { typePrefer } : {}),
       ...(theoryAvoid.length ? { avoidTheoryDays: theoryAvoid } : {}),
       ...(softRaw.minimizeVisits ? { minimizeVisits: true } : {}),
     },

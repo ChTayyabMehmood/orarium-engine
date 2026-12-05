@@ -8,7 +8,7 @@ import { labelOf, classTitle, when, where, readable, statusChip, placedSummary, 
 import { MODES, weekGrid, agenda } from './week-grid.mjs';
 import { openGenerate } from './generate.mjs';
 import { openExport, openPublish } from './publish.mjs';
-import { applyPlacement, proposeRearrange, openAbsence } from './editing.mjs';
+import { applyPlacement, openAbsence, proposeRearrange } from './editing.mjs';
 
 const view = { mode: 'section', entity: {}, selected: new Set(), moving: null, busy: false };
 
@@ -68,7 +68,7 @@ function sidePanel(sessions, locked, missing) {
       <button type="button" class="btn btn-ghost" data-do="unlock-all">${icon('lock-simple-open')} Unlock selection</button></div>
       <button type="button" class="link" data-do="clear">Clear selection</button></aside>`;
   }
-  return `<aside class="panel side"><h2>Making changes</h2><p>Click a class to lock, move or change it.</p><p class="muted">Ctrl-click or Shift-click selects several. Click a day name to select that day.</p>
+  return `<aside class="panel side"><h2>Making changes</h2><p>Click a class to lock or move it.</p><p class="muted">Tip: click a day name to select that day.</p>
     <div class="stack"><button type="button" class="btn btn-ghost" data-do="select-all">Select all shown</button><button type="button" class="btn btn-ghost" data-do="absence">${icon('user-minus')} Teacher absent / room closed</button></div>
     <p class="muted">${plural(locked.size, 'locked class', 'locked classes')}${missing.length ? ` · ${missing.length} not placed` : ''}</p></aside>`;
 }
@@ -91,6 +91,7 @@ function problemsTab(sessions) {
     : `<h2>${icon('check-circle')} No problems</h2><p>Every mandatory rule is satisfied.</p>`}</section>`;
 }
 
+
 function qualityTab(sessions) {
   const tone = { good: ['Good', 'good'], fair: ['Fair', 'warn'], poor: ['Poor', 'bad'] };
   return `<section class="panel"><h2>Quality report</h2><p class="muted">Targets are set in <a href="#/settings">Settings</a>. These are wishes; a valid timetable may still score poorly on one.</p>
@@ -111,7 +112,7 @@ export function render(root, params, rerender) {
   const { sessions, missing, locked } = timetable();
   const status = timetableStatus();
   if (!state.schedule) {
-    root.innerHTML = `${pageHeader({ title: 'Timetable' })}${emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate one from your academic data.', action: '<button type="button" class="btn btn-primary" data-do="generate">Generate timetable</button>' })}`;
+    root.innerHTML = `${pageHeader({ title: 'Timetable' })}${emptyState({ icon: 'calendar-dots', title: 'No timetable yet', body: 'Generate one from your data.', action: '<button type="button" class="btn btn-primary" data-do="generate">Generate timetable</button>' })}`;
     on(root, 'click', '[data-do="generate"]', openGenerate);
     return;
   }
@@ -121,7 +122,6 @@ export function render(root, params, rerender) {
   const known = new Set(sessions.map((s) => s.id));
   [...view.selected].filter((id) => !known.has(id)).forEach((id) => view.selected.delete(id));
   if (view.moving && !known.has(view.moving.id) && !view.moving.session) view.moving = null;
-  const broken = state.check?.broken || new Set();
   const publishable = (status === 'draft' || status === 'changed') && !missing.length;
 
   let body;
@@ -138,7 +138,7 @@ export function render(root, params, rerender) {
         <span class="muted">${shown.reduce((n, s) => n + s.duration, 0)} hours · ${new Set(shown.map((s) => s.day)).size} days${elsewhere ? ` · ${elsewhere} selected elsewhere` : ''}</span></div>
       ${missing.length ? `<div class="alert is-warn"><b>${plural(missing.length, 'class is', 'classes are')} not placed.</b> <button type="button" class="btn btn-primary btn-sm" data-do="place">Place them</button></div>` : ''}
       <div class="timetable-layout"><div class="timetable-main">
-        ${weekGrid({ sessions: shown, mode: view.mode, locked, broken, selected: view.moving ? new Set([view.moving.id]) : view.selected, targets: view.moving?.targets || null })}
+        ${weekGrid({ sessions: shown, mode: view.mode, locked, broken: state.check?.broken || new Set(), selected: view.moving ? new Set([view.moving.id]) : view.selected, targets: view.moving?.targets || null })}
         ${agenda(shown, view.mode)}
       </div>${sidePanel(sessions, locked, missing)}</div>`;
   }

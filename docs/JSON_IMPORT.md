@@ -1,6 +1,6 @@
 # JSON import reference
 
-In the Studio, choose **Import**, or **Availability → Quick JSON input**. Paste JSON or choose a `.json` file, then select **Check JSON** and **Apply changes**. The dialog shows the current days and slot IDs, and provides a downloadable example. All five arrays below are optional, but at least one must contain a record.
+In the Studio, open **Data → Quick add JSON**. Download the current-week JSON schema or the example from the dialog. Paste JSON or choose a `.json` file, then select **Check JSON** and **Apply changes**. The dialog shows the current days and slot IDs, and provides a downloadable example. All five arrays below are optional, but at least one must contain a record.
 
 ```json
 {
@@ -38,7 +38,7 @@ A window is `{"day":"Mon","slots":[0,1],"reason":"optional text"}`. Days and int
 - `teachers[].soft`: object with optional `avoidSlots`, `preferredSlots` window arrays, and `typeAvoid`, an object with `lab` and/or `theory` window arrays. These are preferences, not mandatory restrictions.
 - `rooms[].unavailable`: mandatory room-closure windows.
 
-A supplied window array replaces that particular existing array; omit it to preserve it or use `[]` to clear it. Supplying `typeUnavailable` or `soft.typeAvoid` replaces the whole corresponding type object. The remaining `soft` fields are retained on updates. Department-wide closures and working-week settings are edited in the Studio.
+A supplied window array replaces that particular existing array; omit it to preserve it or use `[]` to clear it. Supplying `typeUnavailable`, `soft.typeAvoid`, or `soft.typePrefer` replaces the whole corresponding type object. The remaining `soft` fields are retained on updates. Department-wide closures and working-week settings are edited in the Studio.
 
 ## Complete saved dataset
 

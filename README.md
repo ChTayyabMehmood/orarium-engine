@@ -22,6 +22,10 @@ The Studio opens at <http://127.0.0.1:8000/frontend/> with a fictional sample de
 
 Load `extra/datasets/assignment-3.json` through **Import → JSON dataset or updates**. Follow the [Assignment 3 guide](docs/ASSIGNMENT_3.md) for the recorded workflow, evidence reproduction, and the dataset assumptions. Use **University timetable workbook** to import department sheets locally. The workbook review identifies source rows that require coordinator confirmation before publication.
 
+## Quick add
+
+Open **Data → Quick add JSON** to add teachers, sections, courses, rooms, or allocations. The dialog offers an example and a downloadable schema for the current working week. Existing IDs update records. New records need the fields listed in the field guide.
+
 ## Default week
 
 Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer four teaching days (a fifth is allowed), and days of four hours or fewer prefer to start by 9:30. All policies are editable.
@@ -29,7 +33,8 @@ Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer fo
 ## What it does
 
 - Imports all department data from JSON, with a built-in reference and validation.
-- Records availability by painting a week for each teacher, room or the department.
+- Records exact availability and preferences for all classes, theory or labs, with morning and late-period shortcuts.
+- Gives faculty a local timetable and request inbox with coordinator review and teacher-only exports. See the [teacher workflow](docs/TEACHER_WORKFLOW.md).
 - Generates a complete timetable for all sections together and verifies it independently; says why when it cannot.
 - Lets the coordinator click a class to lock, move or change its room, rearrange a selection, and handle an absent teacher or closed room, with preview and undo.
 - Reports quality as plain questions with the affected sections and teachers.

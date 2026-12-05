@@ -5,8 +5,7 @@ import { openPeriods } from '../availability.mjs';
 import { $, $$, esc, attr, icon, on, plural, pageHeader, tabs, emptyState, confirmDialog, toast } from '../ui.mjs';
 import { labelOf, courseCode } from './common.mjs';
 import { FORMS, allocationForm } from './forms.mjs';
-import { openImport } from './import.mjs';
-import { openAbsence } from './editing.mjs';
+import { openImport, openQuickJson } from './import.mjs';
 
 const TABS = ['teachers', 'courses', 'sections', 'rooms', 'allocations'];
 const kindOf = (tab) => (tab === 'allocations' ? 'assignments' : tab);
@@ -28,15 +27,14 @@ function table(tab) {
         return { id: t.id, text: `${t.name} ${t.id}`, cells: [`<b>${esc(t.name)}</b><small>${esc(t.id)}</small>`, esc(t.role),
           inline(t.id, 'maxWeeklyHours', t.maxWeeklyHours, `Weekly limit of ${t.name}`), inline(t.id, 'maxDailyHours', t.maxDailyHours, `Daily limit of ${t.name}`),
           `<span class="${need > t.maxWeeklyHours ? 'text-bad' : ''}">${need} h</span>`, `<span class="${open < need ? 'text-bad' : ''}">${open}</span>`],
-        actions: `${link(`#/availability/teachers/${encodeURIComponent(t.id)}`, 'calendar-check', `Availability of ${t.name}`)}${link(`#/timetable/teacher/${encodeURIComponent(t.id)}`, 'calendar-dots', `Timetable of ${t.name}`)}${action('absent', t.id, 'user-minus', `Mark ${t.name} absent`)}${common(t.id, t.name)}` };
+        actions: `${link(`#/availability/teachers/${encodeURIComponent(t.id)}`, 'calendar-check', `Availability of ${t.name}`)}${link(`#/faculty/teacher/${encodeURIComponent(t.id)}`, 'calendar-dots', `Timetable and requests for ${t.name}`)}${action('edit', t.id, 'pencil-simple', `Edit ${t.name}`)}<button type="button" class="btn btn-ghost btn-sm" data-row="delete" data-id="${attr(t.id)}">Delete</button>` };
       }) };
   }
   if (tab === 'rooms') {
-    return { head: ['Room', 'Type', 'Seats', 'Building', 'Equipment', 'Closed'], bulk: [['capacity', 'Seats']],
+    return { head: ['Room', 'Type', 'Seats', 'Building', 'Equipment'], bulk: [['capacity', 'Seats']],
       rows: data.rooms.map((r) => ({ id: r.id, text: `${r.name} ${r.id} ${r.type} ${r.building}`, cells: [`<b>${esc(r.name)}</b><small>${esc(r.id)}</small>`, r.type === 'lab' ? 'Lab' : 'Lecture',
-        inline(r.id, 'capacity', r.capacity, `Seats of ${r.name}`), esc(r.building || '—'), esc((r.features || []).join(', ').replaceAll('_', ' ') || '—'),
-        plural((r.unavailable || []).reduce((n, w) => n + w.slots.length, 0), 'period')],
-      actions: `${link(`#/availability/rooms/${encodeURIComponent(r.id)}`, 'calendar-check', `Closed periods of ${r.name}`)}${link(`#/timetable/room/${encodeURIComponent(r.id)}`, 'calendar-dots', `Timetable of ${r.name}`)}${action('closed', r.id, 'lock-simple', `Close ${r.name}`)}${common(r.id, r.name)}` })) };
+        inline(r.id, 'capacity', r.capacity, `Seats of ${r.name}`), esc(r.building || '—'), esc((r.features || []).join(', ').replaceAll('_', ' ') || '—')],
+      actions: `${link(`#/availability/rooms/${encodeURIComponent(r.id)}`, 'calendar-check', `Closed periods of ${r.name}`)}${link(`#/timetable/room/${encodeURIComponent(r.id)}`, 'calendar-dots', `Timetable of ${r.name}`)}${common(r.id, r.name)}` })) };
   }
   if (tab === 'courses') {
     const used = assignmentCountByCourse(data);
@@ -92,7 +90,7 @@ export function render(root, params, rerender) {
   const bulkValue = tab === 'allocations'
     ? `<select id="bulkValue">${ds().teachers.map((t) => `<option value="${attr(t.id)}">${esc(t.name)}</option>`).join('')}</select>`
     : '<input id="bulkValue" type="number" min="1" />';
-  root.innerHTML = `${pageHeader({ title: 'Academic data', actions: `<button class="btn btn-ghost" type="button" data-import>${icon('upload-simple')} Import</button><button class="btn btn-primary" type="button" data-add>${icon('plus')} Add ${noun}</button>` })}
+  root.innerHTML = `${pageHeader({ title: 'Academic data', actions: `<button class="btn btn-ghost" type="button" data-import>${icon('upload-simple')} Import</button><button class="btn btn-ghost" type="button" data-quick-add>Quick add JSON</button><button class="btn btn-primary" type="button" data-add>${icon('plus')} Add ${noun}</button>` })}
     ${tabs(TABS.map((id) => [id, KINDS[kindOf(id)].plural, `#/data/${id}`, ds()[kindOf(id)].length]), tab)}
     <div class="panel">
       <div class="toolbar"><input type="search" id="dataSearch" placeholder="Search ${KINDS[kind].plural.toLowerCase()}" value="${attr(view.search[tab] || '')}" aria-label="Search" />
@@ -130,6 +128,7 @@ export function render(root, params, rerender) {
   });
   on(root, 'click', '[data-add]', () => FORMS[tab]());
   on(root, 'click', '[data-import]', openImport);
+  on(root, 'click', '[data-quick-add]', openQuickJson);
   const remove = async (ids) => {
     const linked = kind === 'assignments' || kind === 'rooms' ? 0 : ds().assignments.filter((a) => ids.some((id) => a.courseId === id || a.teacherId === id || a.sectionIds.includes(id))).length;
     if (!await confirmDialog({ title: `Delete ${plural(ids.length, noun)}?`, message: linked ? `${plural(linked, 'allocation')} use ${ids.length === 1 ? 'it' : 'them'} and will be changed or removed.` : 'You can undo this.' })) return;
@@ -142,7 +141,6 @@ export function render(root, params, rerender) {
     if (row === 'edit') FORMS[tab](id);
     else if (row === 'copy') allocationForm(id, true);
     else if (row === 'delete') remove([id]);
-    else openAbsence(row === 'absent' ? 'teacher' : 'room', id);
   });
   on(root, 'click', '[data-bulk-delete]', () => remove([...view.selected]));
   on(root, 'click', '[data-bulk]', () => {

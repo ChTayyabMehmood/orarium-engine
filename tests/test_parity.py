@@ -83,3 +83,16 @@ def test_course_unavailability_is_verified_and_delta_matches():
     schedule = Schedule("parity-test", [place])
     assert any(v["type"] == "COURSE_UNAVAILABLE"
                for v in verify_summary(p, schedule)["violations"])
+
+
+def test_type_specific_teacher_preference_changes_only_the_matching_soft_score():
+    problem = make_problem()
+    problem.teachers[0].preferences = {"type_prefer": {"theory": [{"day": "Tue", "slots": [0]}]}}
+    ctx = EngineContext(problem)
+    assert ctx._preference_units("T1", "Tue", [0], "theory") == 0
+    assert ctx._preference_units("T1", "Tue", [1], "theory") == 1
+    assert ctx._preference_units("T1", "Tue", [1], "lab") == 0
+    assert ctx._teacher_ok("T1", "Tue", [1], "theory")
+    problem.teachers[0].preferences["preferred_slots"] = [{"day": "Tue", "slots": [1]}]
+    assert ctx._preference_units("T1", "Tue", [0], "theory") == 0
+    assert ctx._preference_units("T1", "Tue", [0], "lab") == 1

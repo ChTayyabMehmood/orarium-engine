@@ -154,6 +154,7 @@ function newSemester(rerender) {
         ds().meta.term = term;
         ds().meta.name = `${ds().meta.institution || 'Timetable'} — ${term}`;
         if (!keep) ds().assignments = [];
+        ds().teacherRequests = [];
         state.schedule = null;
       });
       try { await saveVersion(`Opened · ${term}`, 'auto'); }

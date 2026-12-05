@@ -44,6 +44,7 @@ export function compileEngineProblem(ds) {
           ...(soft.avoidTheoryDays?.length ? { avoid_theory_days: soft.avoidTheoryDays } : {}),
           ...(t.typeUnavailable ? { type_unavailable: t.typeUnavailable } : {}),
           ...(soft.typeAvoid ? { type_avoid: soft.typeAvoid } : {}),
+          ...(soft.typePrefer ? { type_prefer: soft.typePrefer } : {}),
           ...(soft.minimizeVisits ? { minimize_visits: true } : {}),
         },
         qualified_courses: t.qualifiedCourses || [],
@@ -189,11 +190,11 @@ export const timeLimit = () => Number(state.settings.speed === 'thorough' ? stat
 export const preflight = (dataset) => api('/api/preflight', { problem: compileEngineProblem(dataset) }, { timeoutMs: 120000 });
 
 /* Solve the whole week. Locked classes keep their place. */
-export async function solve(dataset, { locked = [], seed = state.settings.seed, seconds = timeLimit() } = {}) {
+export async function solve(dataset, { locked = [], seed = state.settings.seed, seconds = timeLimit(), firstValid = false } = {}) {
   const problem = compileEngineProblem(dataset);
   const data = await api('/api/solve', {
     schema: 'orarium.solve.request.v1', problem, locked: locked.map(toPlacement),
-    options: { timeLimitSec: seconds, seed: Number(seed) },
+    options: { timeLimitSec: seconds, seed: Number(seed), firstValid },
   }, { timeoutMs: seconds * 1000 + 30000 });
   if (data.report.verification.hard_violations) throw new ApiError('The result failed verification. Nothing was changed.', 'incomplete_result');
   const sessions = detailed(dataset, data.schedule.placements);

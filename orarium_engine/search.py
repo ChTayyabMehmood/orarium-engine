@@ -38,6 +38,7 @@ class SolveOptions:
     use_sa: bool = False
     verbose: bool = False
     locked: dict = field(default_factory=dict)  # (offering_id, block_index) -> Placement to keep
+    first_valid: bool = False
 
 
 @dataclass
@@ -51,6 +52,13 @@ class SolveResult:
 def _rank(evaluation: EvalResult) -> tuple[int, int]:
     """Always prefer fewer hard violations before optimizing preferences."""
     return evaluation.hard, evaluation.soft
+
+
+def _first_valid(ctx: EngineContext, options: SolveOptions, placements: dict, evaluation: EvalResult) -> bool:
+    if not options.first_valid or evaluation.hard:
+        return False
+    from .verifier import verify_summary
+    return verify_summary(ctx.p, Schedule(ctx.p.problem_id, list(placements.values())))["hard_violations"] == 0
 
 
 def _copy_placements(placements: dict[tuple[str, int], Placement]) -> dict[tuple[str, int], Placement]:
@@ -235,6 +243,8 @@ def tabu_search(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
         return evaluation.hard, changes, evaluation.soft
 
     while iterations < options.tabu_iterations:
+        if _first_valid(ctx, options, best, best_eval):
+            break
         if deadline is not None and time.perf_counter() >= deadline:
             break
         iterations += 1
@@ -368,6 +378,8 @@ def lns(ctx: EngineContext, initial: dict[tuple[str, int], Placement],
     offering_ids = [oid for oid, blocks in ctx.offering_blocks.items() if blocks]
 
     while iterations < options.lns_iterations:
+        if _first_valid(ctx, options, best, best_eval):
+            break
         if deadline is not None and time.perf_counter() >= deadline:
             break
         iterations += 1
@@ -644,7 +656,7 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             chosen_placements, chosen_eval = lns_placements, lns_eval
             sa_eval = None
             sa_stats: dict = {}
-            if use_sa:
+            if use_sa and not _first_valid(ctx, options, chosen_placements, chosen_eval):
                 sa_placements, sa_eval, sa_stats = simulated_annealing(
                     ctx, lns_placements, options, attempt_deadline
                 )
@@ -663,6 +675,10 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                 "chosen": {"total": chosen_eval.total, "hard": chosen_eval.hard, "soft": chosen_eval.soft},
                 "precheck": pre,
             })
+            if _first_valid(ctx, options, chosen_placements, chosen_eval):
+                return _solve_result(problem, ctx, chosen_placements, options, start, attempts,
+                                     {"attempt": attempt_no, "variant": variant, "restart": restart,
+                                      "winning_attempt": attempts[-1]})
             if best is None or _rank(chosen_eval) < _rank(best[1]):
                 best = (chosen_placements, chosen_eval, ctx, {"attempt": attempt_no,
                                                               "variant": variant,
@@ -685,9 +701,13 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             if section.section_id in best_patterns:
                 section.active_days = list(best_patterns[section.section_id])
 
-    placements, evaluation, ctx, stats = best
+    placements, _, ctx, stats = best
     placements = polish_early_starts(
         ctx, placements, time.perf_counter() + min(3.0, 0.1 * options.time_limit_sec))
+    return _solve_result(problem, ctx, placements, options, start, attempts, stats)
+
+
+def _solve_result(problem, ctx, placements, options, start, attempts, stats):
     # Incremental scores omit detailed metrics; rebuild them for the final result.
     evaluation = ctx.evaluate(placements)
     schedule = _schedule(ctx, placements, options, {

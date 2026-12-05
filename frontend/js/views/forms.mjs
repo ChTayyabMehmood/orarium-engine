@@ -3,6 +3,8 @@ import { KINDS, makeId, patternFor, roomCandidatesFor, slotId } from '../model.m
 import { ds, upsert } from '../store.mjs';
 import { $, $$, esc, attr, icon, options, openDrawer, closeOverlay, toast, formError } from '../ui.mjs';
 import { labelOf } from './common.mjs';
+import { teacherPaint, paintTeacher, applyTimePreset } from '../availability.mjs';
+import { gridHTML, brushBar, wirePaint, blockedMap } from './availability.mjs';
 
 const FEATURES = ['computing', 'electronics', 'physics_equipment', 'projector', 'smart_board', 'audio'];
 const field = (id, label, control, help = '') => `<div class="field"><label for="${id}">${esc(label)}</label>${control}${help ? `<small>${esc(help)}</small>` : ''}</div>`;
@@ -44,6 +46,9 @@ const idField = (record) => field('fId', 'ID', input('fId', 'id', record?.id, `p
 export function teacherForm(id) {
   const record = ds().teachers.find((t) => t.id === id);
   const t = record || { name: '', role: 'regular', maxWeeklyHours: 15, maxDailyHours: 5, soft: {} };
+  const grid = ds().timeGrid;
+  const drafts = new Map();
+  let brush = 'cannot';
   open('teachers', record, `
     <div class="field-grid">${field('tName', 'Full name', input('tName', 'name', t.name))}${idField(record)}</div>
     <div class="field-grid three">${field('tRole', 'Role', select('tRole', 'role', [['regular', 'Regular'], ['visiting', 'Visiting']], t.role))}
@@ -51,15 +56,51 @@ export function teacherForm(id) {
       ${field('tDaily', 'Daily hour limit', number('tDaily', 'maxDailyHours', t.maxDailyHours, 1, 12))}</div>
     ${field('tConsecutive', 'Consecutive hour limit', number('tConsecutive', 'maxConsecutiveHours', t.maxConsecutiveHours, 1, 12), 'Leave empty to use the general preference for shorter teaching runs.')}
     <label class="check"><input type="checkbox" name="visits" ${t.soft?.minimizeVisits ? 'checked' : ''} /> Try harder to reduce campus visits (always applied to visiting teachers)</label>
-    ${record ? `<p><a class="btn btn-ghost btn-sm" href="#/availability/teachers/${encodeURIComponent(record.id)}">${icon('calendar-check')} Edit availability and wishes</a></p>` : '<p class="muted">Availability is painted on the Availability page after adding.</p>'}`,
+    <section class="field">
+      <label for="teacherScope">Availability and preferences</label>
+      <small>Choose a mark, then select a day or time. Cannot is mandatory. Prefer and Prefer not are wishes. Clear removes a mark.</small>
+      <select id="teacherScope"><option value="all">All classes</option><option value="theory">Theory only</option><option value="lab">Labs only</option></select>
+      ${brushBar(['cannot', 'avoid', 'prefer', 'clear'], 'cannot')}
+      <div class="toolbar"><button type="button" class="btn btn-ghost btn-sm" data-teacher-preset="prefer-mornings">Prefer mornings</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-teacher-preset="avoid-late">Avoid last period</button></div>
+      <div id="teacherGrid"></div>
+    </section>`,
   (data) => {
     const { id: key, name } = identify('teachers', record, data, 'name');
     const soft = { ...(t.soft || {}) };
     if (data.get('visits')) soft.minimizeVisits = true;
     else delete soft.minimizeVisits;
-    return { id: key, name, role: data.get('role'), maxWeeklyHours: Number(data.get('maxWeeklyHours')) || 15,
-      maxDailyHours: Number(data.get('maxDailyHours')) || 5, maxConsecutiveHours: Number(data.get('maxConsecutiveHours')) || null, soft,
-      ...(record ? {} : { hardUnavailable: [], availableWindows: [], qualifiedCourses: [] }) };
+    let result = { ...t, id: key, name, role: data.get('role'), maxWeeklyHours: Number(data.get('maxWeeklyHours')) || 15,
+      maxDailyHours: Number(data.get('maxDailyHours')) || 5, maxConsecutiveHours: Number(data.get('maxConsecutiveHours')) || null, soft };
+    for (const [scope, draft] of drafts) {
+      if (draft.changed) result = paintTeacher(grid, result, draft.paint, scope);
+    }
+    return result;
+  }, (panel) => {
+    const scope = $('#teacherScope', panel);
+    const draw = () => {
+      if (!drafts.has(scope.value)) drafts.set(scope.value, { paint: teacherPaint(grid, t, scope.value), changed: false });
+      const draft = drafts.get(scope.value);
+      const board = document.createElement('div');
+      board.innerHTML = gridHTML(grid, draft.paint, { blocked: blockedMap(grid), label: 'Teacher availability' });
+      $('#teacherGrid', panel).replaceChildren(board);
+      wirePaint(board, draft.paint, () => { draft.changed = true; }, () => brush);
+    };
+    scope.addEventListener('change', draw);
+    $$('[data-brush]', panel).forEach((button) => button.addEventListener('click', () => {
+      brush = button.dataset.brush;
+      $$('[data-brush]', panel).forEach((item) => {
+        item.classList.toggle('is-active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+    }));
+    $$('[data-teacher-preset]', panel).forEach((button) => button.addEventListener('click', () => {
+      const draft = drafts.get(scope.value);
+      applyTimePreset(grid, draft.paint, button.dataset.teacherPreset);
+      draft.changed = true;
+      draw();
+    }));
+    draw();
   });
 }
 
