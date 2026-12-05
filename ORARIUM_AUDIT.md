@@ -1,13 +1,14 @@
 # Orarium independent audit
 
 **Pinned baseline:** [`3a2989a8a7d0fd7a6eac3d0777eb6a6e0ad9111f`](https://github.com/ChTayyabMehmood/orarium-engine/commit/3a2989a8a7d0fd7a6eac3d0777eb6a6e0ad9111f), branch `main` at capture.  
-**Status:** Initial inspection batch, not a complete audit or a release sign-off. Application files, tests, configurations and existing documentation were not modified.
+**Status:** Source inspection complete for the inventoried hand-written files; runtime coverage and submission evidence are stated separately. This is not a release sign-off. Application files, tests, configurations and existing documentation were not modified.
 
 ## Progress and evidence
 
-- 134 tracked files inventoried; 20 fully inspected in this checkpoint (4303 physical lines); 6 third-party assets excluded. Fetching a file or executing a test is not counted as a full review.
-- Isolated synthetic engine checks reproduced the engine findings below. Isolated Node checks reproduced the import and normalization findings. No institutional schedules or production records were changed. Existing automated suite is being run separately.
-- Formal review of assignment evidence, operations, all screens and all workflows is still in progress. See the explicit checklist below.
+- 134 tracked files inventoried; 120 fully inspected (17,236 physical lines, including the tracked experiment summary); six vendored assets and eight data files/fixtures excluded from line-review totals. The Assignment 3 fixture was parsed for compliance counts, not treated as code.
+- Pinned source was materialized in a disposable workspace, checked against Git blob hashes, and run without changing the repository files. Isolated **119 Python non-browser tests passed**; all three Node scripts passed (20 engine checks plus autosave and Quick JSON scripts). The Chromium workflow result is stated below. Running existing tests does not certify every feature.
+- Targeted benign checks: teacher absence and room closure each repaired one affected block with no changes to locked/unselected sessions; both correctly refused when only an unaffected class was selected. A shared 75-person allocation with only a 74-seat eligible room was proven infeasible. These are synthetic checks, not departmental acceptance.
+- Linux audit environment: Python 3.12.16, Node 24.22.3. Chromium version 158.0.8127.0. No advisor input, real classroom inventory, or production schedule was used.
 
 ## Confirmed findings
 
@@ -17,21 +18,57 @@
 | OR-002 | High | `orarium_engine/models.py:28–45`; `validation.py:15–30`; `verifier.py:129–143` | Canonical validation and verification allow different slot IDs with overlapping clock intervals. | A synthetic week with slots 08:30–09:45 and 09:30–10:30 accepted a shared teacher, section and room with zero verifier violations. | A verified schedule can contain simultaneous classes. | Validate ordered, non-overlapping clock intervals before constructing placements, and add a verifier regression. | Open |
 | OR-003 | High | `orarium_engine/search.py:704–730`; `cli.py:50–66` | CLI solve saves a violating incumbent and reports success; verify does not give a failing process exit for violations. | With a normal three-slot day, two fixed classes and a hard no-gap rule, isolated CLI code reported `Solved test: hard=1`, called its writers (mocked), and returned normally. | Scripts can treat rejected schedules as final. This does not establish a Studio publish bypass. | Return a nonzero failure and reserve opted-in diagnostic output for infeasible incumbents. | Open |
 | OR-004 | High | `frontend/js/model.mjs:137–165` | Alias lookup can supersede an exact ID during normalization. | An isolated Node fixture resolved explicit teacher ID T2 to the earlier T1 whose name was T2. | Fixed teacher assignments can silently shift on import or reload. | Resolve canonical IDs before aliases; report ambiguous matches. | Open |
-| OR-005 | High | `frontend/js/workbook.mjs:18–21,84–92` | A permissible partial Courses workbook clears omitted room and equipment constraints. | An isolated Node fixture with only ID/code/type imported without problems, changing the allowlist from R1 to R1/R2 and clearing its equipment condition. | Later generation can place teaching in an unsuitable lab. | Preserve absent fields on updates, distinguish explicit clears, and preview removed restrictions. | Open |
+| OR-005 | High | `frontend/js/workbook.mjs:14–21,84–92,134–145; frontend/js/csv.mjs:71–88` | Partial Courses and Allocations workbooks clear omitted room/equipment constraints and explicit headcounts. | An isolated Node fixture with only ID/code/type imported without problems, broadening R1 to R1/R2 and clearing equipment. A separate allowed partial allocation update changed a 45-person explicit headcount to inferred headcount and removed its room lock. | Later generation can place teaching in an unsuitable lab. | Preserve absent fields on updates, distinguish explicit clears, and preview removed restrictions. | Open |
 | OR-006 | Medium | `orarium_engine/baseline.py:11–18`; `validation.py:115–118` | Baseline logic sorts block lengths instead of preserving valid canonical order. | A valid [1,2] theory split became two verifier DURATION_MISMATCH findings. | Correct existing timetables can be rejected or misread. | Preserve declared order and cover [1,2] in a baseline round-trip. | Open |
 | OR-007 | Medium | `orarium_engine/context.py:143–146,676–681,1195–1198` | Full scoring counts split-day hard violations for unscheduled offerings ignored by the incremental scorer and verifier. | Same benign fixture produced full hard=2, incremental hard=0 and verifier hard=0. | A valid partial/scoped candidate can be misranked or ruled infeasible. | Align the evaluated offering set and add a parity test. | Open |
-| OR-008 | Medium | `orarium_engine/search.py:561–598`; `context.py:128–131,308–312` | Preflight honors a section's active-day mask before search clears it for a soft-only policy. | With hard four-day disabled, a supplied Mon mask and a fixed Tue block returned proven infeasible even though the independent verifier accepted Tue. | An allowable schedule can be incorrectly ruled impossible. | Normalize active days for the selected policy before preflight. | Open |
+| OR-008 | High | `orarium_engine/search.py:561–598`; `context.py:128–131,308–312` | Preflight honors a section's active-day mask before search clears it for a soft-only policy. | With hard four-day disabled, a supplied Mon mask and a fixed Tue block returned proven infeasible even though the independent verifier accepted Tue. | An allowable schedule can be incorrectly ruled impossible. | Normalize active days for the selected policy before preflight. | Open |
 | OR-009 | Medium | `orarium_engine/editing.py:16,86–106,184–214` | Legal-placement hints can treat unfinished siblings or improved hour coverage as new hard errors. | An empty schedule with one [2,1] split offered zero cells; adding the first block created an introduced coverage message even though it made progress. | Partial scheduling cannot always be repaired one block at a time. | Compare missing coverage monotonically and exclude unchanged sibling findings. | Open |
 | OR-010 | Medium | `orarium_engine/validation.py:19–22`; `context.py:733–768,1144–1170`; `verifier.py:182–198` | Accepted noncontiguous slot IDs create phantom gaps. | With only declared slots 0 and 2, the verifier counted nonexistent slot 1 under a hard zero-gap cap. | Valid canonical inputs can fail without an explanation of numbering requirements. | Evaluate gaps from ordered declared slots or reject noncontiguous IDs clearly. | Open |
-| OR-011 | High | `extra/research/make_assignment_report.py:117,185,214,224–225` | Report prose hardcodes experiment outcomes instead of deriving them from the supplied results. | Static inspection shows prose assertions for failed runs, scores and improvement percentages separate from data-driven tables. | A regenerated academic report can contradict its evidence. | Derive each statement from the same raw results and check consistency before submission. | Open |
+| OR-011 | High | `extra/research/make_assignment_report.py:117,185,214,224–225` | Report prose hardcodes experiment outcomes instead of deriving them from the supplied results. | The independently reproduced 258-placement baseline verified with soft cost 17,078; the abstract reads that result, while page 5 still prints the hard-coded 17,197. | A regenerated academic report can contradict its evidence. | Derive each statement from the same raw results and check consistency before submission. | Open |
+
+| OR-012 | High | `frontend/js/store.mjs:119–122`; `views/data.mjs:132–136`; `js/engine.mjs:58–69` | Deleting the last allowed room silently removes the hard room restriction. | Node fixture changed allowed candidates from R1 to R2 after removing R1. Separate feature/category constraints were not altered. | An explicit specialized-room restriction becomes unrestricted. | Block deletion or require operator to explicitly resolve each dependent restriction. | Open |
+| OR-013 | Medium | `frontend/js/views/history.mjs:57–70`; `week-grid.mjs:27–48`; `common.mjs:8–17` | Historical week rendering uses the active dataset. | Node showed the archived Monday class with active teacher/course names and 09:00 instead of its 08:30; switching active grid to Tue-only hid the class. | Historical comparison can misrepresent what was published. | Render each archived grid and labels using its own data or explicitly reconcile clocks. | Open |
+| OR-014 | Medium | `frontend/js/views/import.mjs:70–76,122–132`; `store.mjs:89–93,145–161`; `model.mjs:378–380` | Schedule JSON shape is not validated before save. | The benign malformed shape `sessions: {}` passes the import shape check; actual reconciliation throws because it expects an array. Persistence/reload impact is source-traced. | A malformed local import can interrupt Studio startup. | Validate the full payload before persistence; recover gracefully on load. | Open |
+| OR-015 | Medium | `frontend/js/views/generate.mjs:69–79,97–105` | Generate saves settings and priorities before candidate acceptance. | Code changes the working values before solving; failure/discard does not roll them back. | A retry can use weights the operator did not intend to keep. | Stage controls with the candidate, or explicitly label settings as persistent. | Open |
+| OR-016 | Medium | `frontend/js/model.mjs:169–175`; `views/settings.mjs:167–168` | An explicitly empty lab-window list reloads as three defaults. | Node round-trip confirmed `[]` became three windows. | Saved policy can drift from explicit configuration. | Distinguish missing legacy values from an explicit empty list. | Open |
+| OR-017 | Medium | `orarium_engine/history.py:84–89,113–123` | Backup deduplication ignores whether a version is published. | SQLite in-memory round-trip exported one manual and one published entry with identical timestamp/name/payload and restored only the manual entry. | A backup can lose published status. | Include kind or immutable identity in deduplication and test idempotent restores. | Open |
+| OR-018 | Medium | `orarium_engine/xlsx.py:216–234` | Workbook reader silently truncates beyond 50 sheets. | In-memory 51-sheet XLSX read returned only sheets 1–50 without a diagnostic. | An operator may assume trailing departments/sheets were reviewed. | Reject or prominently report incomplete import. | Open |
+| OR-019 | Medium | `orarium_engine/studio_dataset.py:159–181`; `frontend/js/engine.mjs:8–14,72–74` | Python conversion omits Studio priority weights. | Same seed with Early Start Off compiled to weight 0 in JS and 6 in Python. | CLI scoring does not faithfully reproduce a saved Studio run. | Align the mappings and regression-test parity with non-default priorities. | Open |
+| OR-020 | Medium | `.github/workflows/ci.yml:12–18`; `tests/test_browser.py:20,80–86`; `docs/TESTING.md:31` | CI does not guarantee the browser workflows really run. | The workflow installs Playwright but doesn't provision a browser or make browser skips fail; a runner with Chrome can still run them. | A green run is not proof of browser coverage. | Install and verify a known browser in CI, and make missing browser fail CI. | Open |
+| OR-021 | Low | `frontend/js/views/history.mjs:91–95` | Restore backup is a nonfocusable label for a hidden input. | Source inspection shows no keyboard entry point for this control; the existing test targets the hidden input directly. | Keyboard-only operators can miss restore. | Use a native keyboard-operable button or reachable file picker. | Open |
+| OR-022 | Low | `docs/DATA.md:86–90`; `frontend/js/views/import.mjs:147–217` | Data guide describes JSON-only import despite two Excel import workflows. | Active Studio presents University Workbook and Studio Records spreadsheets. | Setup guidance can send users down the wrong path. | Update guide after fixing import integrity and distinguish formats. | Open |
+| OR-023 | Medium | `extra/research/assignment_benchmark.py:42–55,95–104` | Raw per-seed placements/finding lists are removed from the default report, and the baseline depends on a wall-clock budget. | Final schedules and individual violations are dropped before output; two measured baseline soft costs differ across runs. | An examiner cannot verify per-seed schedules from the summary alone. | Deliver saved outputs with exact commit, host, data hash and options. | Open |
 
 ## Risks and pending checks
 
-- Historical comparison may render saved snapshots against the active grid. Verify in an isolated browser before calling the workflow complete.
-- Assess dependency-free CI coverage, especially whether Chromium actually runs rather than skipping, and compare independently measured runs with tracked claims.
-- Confirm real section strengths, eligible room/lab capacities, finalized allocations, passing-break treatment, visiting availability and coordinator policy. The pinned acceptance notes explicitly limit their measured evidence to synthetic or fictional inputs.
+- Investigate generating or publishing while the working data changes. The generation chooser checks revision before showing results but acceptance awaits a backup without checking again (`views/generate.mjs:61–66,92–99`); server publication precedes the frontend stale-state check (`js/engine.mjs:249–258`). These timing paths have not been reproduced in a browser and are not classified as confirmed regressions.
+- Phone timetable view is intentionally read-only (`docs/USER_GUIDE.md:88`); screen readers, touch editing, actual Excel/LibreOffice opening, physical printing and non-Chromium browsers are unverified. Inspect bundled asset terms/notices before distributing an archive; do not assume the project MIT license covers all assets. The data guide notes workbook-derived material remains in Git history; no history was published.
+- Archived benchmarks are **not** Assignment 3 evidence. Isolated checks found legacy CTT orphan-section/enrollment loss (`extra/benchmarks/ctt_to_json.py:96–106,118–133`), HSTT caps raised to assigned hours (`hstt_xml_to_json.py:100–106,197–201`), scaling that drops availability, locks, headcounts and fixed time (`scenarios.py:56–98`), nonexistent sibling import (`:208–212`), and benchmark recommendation based on internal rather than verifier hard count (`comparison.py:40–48,126–133`).
+- Confirm real section strengths, eligible room/lab capacities, finalized allocations, passing-break treatment, visiting availability, departmental workbook/exports and coordinator policy. The pinned acceptance notes limit measured evidence to synthetic or fictional input. Do not treat an earlier, different repository's workbook run as verification at this SHA.
+- Coverage cautions: core test factory supplies duplicate wall clocks for some slot IDs (`tests/factories.py:17–20`); some checks of theory availability and imported blocked slots are vacuous (`tests/test_workflows.py:101–110`, `tests/test_studio_dataset.py:15–22`).
 
-## Provisional readiness
+## Assignment 3 compliance
+
+| Requirement | Evidence at the pinned revision | Judgment |
+|---|---|---|
+| Dataset minimum | Handout: 101 courses, 16 sections, 35 faculty, 8 lecture rooms, 5 labs. Parsed fixture: 101 courses (eight explicitly synthetic), 23 sections, 85 faculty, 10 lecture rooms and 6 labs, 191 allocations, 258 blocks. All section strengths are 40 and room capacities 80; closures include illustrative values. | Numeric minimum met by fixture; do not claim verified department inventory. |
+| Independent GA and SA | Separate algorithms use the same shared scheduling model and final independent verifier. Paired seeds use the same problem, initial state and objective-evaluation budget. | Implemented. This assignment code is separate from the production optimizer. |
+| Ten seeds and scalability | Independent cold reproduction: seeds 42–51, 300 objective evaluations per algorithm/seed, 8/15/23 sections (95/180/258 blocks), all 60 runs remained infeasible. | Executed on audit Linux host. Valid evidence of failure at that budget, not acceptable timetable quality. |
+| Measured cold comparison | At full scale, GA mean hard penalties 41.9 ± 4.41, SA 31.2 ± 3.74, independently verified 0/10 feasible for each. Smaller scopes: GA/SA hard means 11.5/3.6 and 31.0/16.9. | Objective hard totals are not identical to counts of verifier findings. Do not compare soft quality as though these schedules were feasible. |
+| Feasible baseline | Independent engine baseline: 258 placements, zero verifier violations, soft cost 17,078 in 52.98 s on audit host. | Verified for fixture and one run only, not departmental performance. |
+| Convergence, sensitivity, perturbation | Research scripts retain traces, three GA mutation settings and perturbation runs. The handout asks for at least one sensitivity/ablation; it doesn't require an SA cooling sweep if the GA mutation study is valid. | See runtime evidence below; no claim based on code alone. |
+| Reproducibility and report | Older tracked synthetic sweep is not the same as a current full-results bundle. The report contains hard-coded results (OR-011). | Block submission clearance until prose, tables and plots agree with preserved results. |
+| Hand-in requirements | Original assignment requests a 10–15 page report, anonymized dataset and description, reproducible source, up to five-minute recorded demo with link, individual contributions, references, viva readiness and advisor consultation. | Actual final assets and sign-off were not supplied/verified in this audit. |
+
+## Runtime scope and evidence
+
+**Chromium browser workflows:** 17/17 passed in 88.89 s. Browser smoke covers existing major desktop journeys and phone read-only layout. The first run started before vendor assets finished copying, so the matching fully materialized snapshot is being rerun. It is not an exhaustive control, browser or accessibility audit.
+
+**Warm sensitivity in progress:** with GA mutation 0 and 0.08 and 300 evaluations, both algorithms independently verified 10/10 feasible and showed no improvement from the reproduced baseline. The high-mutation setting and perturbed improvement runs are still being collected and are not counted as completed.
+
+The targeted engine/Node/SQLite/XLSX checks use ordinary synthetic inputs and never write to a real timetable. They supplement the existing tests; no source-level security vulnerability was reproduced and no external service was tested.
+
+## Readiness verdict
 
 | Question | Current judgment |
 |---|---|
@@ -45,99 +82,99 @@
 | Tracked path | State |
 |---|---|
 | `.github/workflows/ci.yml` | Reviewed (21 lines) |
-| `.gitignore` | Pending full inspection |
-| `DESIGN.md` | Pending full inspection |
-| `IMPLEMENTATION_CHECKLIST.md` | Pending full inspection |
-| `LICENSE` | Pending full inspection |
-| `PRODUCT_PLAN.md` | Pending full inspection |
+| `.gitignore` | Reviewed (22 lines) |
+| `DESIGN.md` | Reviewed (259 lines) |
+| `IMPLEMENTATION_CHECKLIST.md` | Reviewed (125 lines) |
+| `LICENSE` | Reviewed (21 lines) |
+| `PRODUCT_PLAN.md` | Reviewed (214 lines) |
 | `README.md` | Reviewed (86 lines) |
 | `docs/ACCEPTANCE.md` | Reviewed (60 lines) |
-| `docs/API.md` | Pending full inspection |
-| `docs/ARCHITECTURE.md` | Pending full inspection |
-| `docs/ASSIGNMENT_3.md` | Pending full inspection |
-| `docs/DATA.md` | Pending full inspection |
-| `docs/JSON_IMPORT.md` | Pending full inspection |
+| `docs/API.md` | Reviewed (69 lines) |
+| `docs/ARCHITECTURE.md` | Reviewed (96 lines) |
+| `docs/ASSIGNMENT_3.md` | Reviewed (60 lines) |
+| `docs/DATA.md` | Reviewed (105 lines) |
+| `docs/JSON_IMPORT.md` | Reviewed (45 lines) |
 | `docs/LIMITATIONS.md` | Reviewed (48 lines) |
-| `docs/PRODUCT.md` | Pending full inspection |
-| `docs/SCHEDULING.md` | Pending full inspection |
-| `docs/SETUP.md` | Pending full inspection |
-| `docs/TEACHER_WORKFLOW.md` | Pending full inspection |
+| `docs/PRODUCT.md` | Reviewed (36 lines) |
+| `docs/SCHEDULING.md` | Reviewed (117 lines) |
+| `docs/SETUP.md` | Reviewed (97 lines) |
+| `docs/TEACHER_WORKFLOW.md` | Reviewed (43 lines) |
 | `docs/TESTING.md` | Reviewed (35 lines) |
-| `docs/USER_GUIDE.md` | Pending full inspection |
-| `examples/studio_dataset_to_problem.py` | Pending full inspection |
-| `extra/README.md` | Pending full inspection |
-| `extra/__init__.py` | Pending full inspection |
-| `extra/adapters/__init__.py` | Pending full inspection |
-| `extra/adapters/ccp_dataset_to_problem.py` | Pending full inspection |
-| `extra/benchmarks/__init__.py` | Pending full inspection |
-| `extra/benchmarks/comparison.py` | Pending full inspection |
-| `extra/benchmarks/ctt_to_json.py` | Pending full inspection |
-| `extra/benchmarks/hstt_xml_to_json.py` | Pending full inspection |
-| `extra/benchmarks/scenarios.py` | Pending full inspection |
-| `extra/datasets/assignment-3.json` | Pending full inspection |
-| `extra/datasets/dataset.json` | Pending full inspection |
-| `extra/datasets/dataset_1_constraints.json` | Pending full inspection |
-| `extra/datasets/dataset_2_constraints.json` | Pending full inspection |
-| `extra/docs/CHECKLIST_HISTORY.md` | Pending full inspection |
-| `extra/docs/PRODUCT_ROADMAP.md` | Pending full inspection |
-| `extra/research/README.md` | Pending full inspection |
-| `extra/research/__init__.py` | Pending full inspection |
-| `extra/research/algorithms.py` | Pending full inspection |
-| `extra/research/assignment_benchmark.py` | Pending full inspection |
-| `extra/research/assignment_charts.py` | Pending full inspection |
-| `extra/research/assignment_dataset.mjs` | Pending full inspection |
-| `extra/research/compare.py` | Pending full inspection |
-| `extra/research/make_assignment_report.py` | Pending full inspection |
-| `extra/research/record_assignment_demo.py` | Pending full inspection |
-| `extra/research/results/synthetic-sweep-2026-12-02.json` | Pending full inspection |
-| `extra/research/sweep.py` | Pending full inspection |
-| `extra/tests/__init__.py` | Pending full inspection |
-| `extra/tests/test_ccp_dataset.py` | Pending full inspection |
-| `extra/tests/test_ctt.py` | Pending full inspection |
-| `extra/tests/test_hstt.py` | Pending full inspection |
-| `extra/tests/test_research.py` | Pending full inspection |
-| `frontend/README.md` | Pending full inspection |
-| `frontend/app.js` | Pending full inspection |
-| `frontend/data/seed-schedule.json` | Pending full inspection |
-| `frontend/data/seed.json` | Pending full inspection |
-| `frontend/index.html` | Pending full inspection |
-| `frontend/js/api.mjs` | Pending full inspection |
-| `frontend/js/availability.mjs` | Pending full inspection |
-| `frontend/js/csv.mjs` | Pending full inspection |
-| `frontend/js/department-workbook.mjs` | Pending full inspection |
-| `frontend/js/engine.mjs` | Pending full inspection |
-| `frontend/js/exports.mjs` | Pending full inspection |
-| `frontend/js/model.mjs` | Pending full inspection |
-| `frontend/js/priorities.mjs` | Pending full inspection |
-| `frontend/js/quality.mjs` | Pending full inspection |
-| `frontend/js/quick-json.mjs` | Pending full inspection |
-| `frontend/js/store.mjs` | Pending full inspection |
-| `frontend/js/ui.mjs` | Pending full inspection |
-| `frontend/js/views/availability.mjs` | Pending full inspection |
-| `frontend/js/views/common.mjs` | Pending full inspection |
-| `frontend/js/views/data.mjs` | Pending full inspection |
-| `frontend/js/views/editing.mjs` | Pending full inspection |
-| `frontend/js/views/faculty.mjs` | Pending full inspection |
-| `frontend/js/views/forms.mjs` | Pending full inspection |
-| `frontend/js/views/generate.mjs` | Pending full inspection |
-| `frontend/js/views/history.mjs` | Pending full inspection |
-| `frontend/js/views/home.mjs` | Pending full inspection |
-| `frontend/js/views/import.mjs` | Pending full inspection |
-| `frontend/js/views/publish.mjs` | Pending full inspection |
-| `frontend/js/views/settings.mjs` | Pending full inspection |
-| `frontend/js/views/timetable.mjs` | Pending full inspection |
-| `frontend/js/views/week-grid.mjs` | Pending full inspection |
-| `frontend/js/workbook.mjs` | Pending full inspection |
-| `frontend/styles.css` | Pending full inspection |
-| `frontend/tests/engine.test.mjs` | Pending full inspection |
-| `frontend/tests/persistence.test.mjs` | Pending full inspection |
-| `frontend/tests/quick-json.test.mjs` | Pending full inspection |
-| `frontend/vendor/fonts/ibm-plex-mono-latin-400-normal.woff2` | Excluded: vendored asset |
-| `frontend/vendor/fonts/ibm-plex-mono-latin-500-normal.woff2` | Excluded: vendored asset |
-| `frontend/vendor/fonts/ibm-plex-mono-latin-600-normal.woff2` | Excluded: vendored asset |
-| `frontend/vendor/fonts/manrope-latin-wght-normal.woff2` | Excluded: vendored asset |
-| `frontend/vendor/phosphor/Phosphor.woff2` | Excluded: vendored asset |
-| `frontend/vendor/phosphor/style.css` | Excluded: vendored asset |
+| `docs/USER_GUIDE.md` | Reviewed (94 lines) |
+| `examples/studio_dataset_to_problem.py` | Reviewed (34 lines) |
+| `extra/README.md` | Reviewed (14 lines) |
+| `extra/__init__.py` | Reviewed (0 lines) |
+| `extra/adapters/__init__.py` | Reviewed (0 lines) |
+| `extra/adapters/ccp_dataset_to_problem.py` | Reviewed (131 lines) |
+| `extra/benchmarks/__init__.py` | Reviewed (0 lines) |
+| `extra/benchmarks/comparison.py` | Reviewed (134 lines) |
+| `extra/benchmarks/ctt_to_json.py` | Reviewed (165 lines) |
+| `extra/benchmarks/hstt_xml_to_json.py` | Reviewed (236 lines) |
+| `extra/benchmarks/scenarios.py` | Reviewed (255 lines) |
+| `extra/datasets/assignment-3.json` | Excluded: input data or fixture |
+| `extra/datasets/dataset.json` | Excluded: input data or fixture |
+| `extra/datasets/dataset_1_constraints.json` | Excluded: input data or fixture |
+| `extra/datasets/dataset_2_constraints.json` | Excluded: input data or fixture |
+| `extra/docs/CHECKLIST_HISTORY.md` | Reviewed (35 lines) |
+| `extra/docs/PRODUCT_ROADMAP.md` | Reviewed (201 lines) |
+| `extra/research/README.md` | Reviewed (21 lines) |
+| `extra/research/__init__.py` | Reviewed (1 lines) |
+| `extra/research/algorithms.py` | Reviewed (117 lines) |
+| `extra/research/assignment_benchmark.py` | Reviewed (125 lines) |
+| `extra/research/assignment_charts.py` | Reviewed (75 lines) |
+| `extra/research/assignment_dataset.mjs` | Reviewed (43 lines) |
+| `extra/research/compare.py` | Reviewed (58 lines) |
+| `extra/research/make_assignment_report.py` | Reviewed (252 lines) |
+| `extra/research/record_assignment_demo.py` | Reviewed (186 lines) |
+| `extra/research/results/synthetic-sweep-2026-12-02.json` | Reviewed (228 lines) |
+| `extra/research/sweep.py` | Reviewed (53 lines) |
+| `extra/tests/__init__.py` | Reviewed (0 lines) |
+| `extra/tests/test_ccp_dataset.py` | Reviewed (36 lines) |
+| `extra/tests/test_ctt.py` | Reviewed (51 lines) |
+| `extra/tests/test_hstt.py` | Reviewed (64 lines) |
+| `extra/tests/test_research.py` | Reviewed (32 lines) |
+| `frontend/README.md` | Reviewed (16 lines) |
+| `frontend/app.js` | Reviewed (146 lines) |
+| `frontend/data/seed-schedule.json` | Excluded: input data or fixture |
+| `frontend/data/seed.json` | Excluded: input data or fixture |
+| `frontend/index.html` | Reviewed (70 lines) |
+| `frontend/js/api.mjs` | Reviewed (61 lines) |
+| `frontend/js/availability.mjs` | Reviewed (117 lines) |
+| `frontend/js/csv.mjs` | Reviewed (152 lines) |
+| `frontend/js/department-workbook.mjs` | Reviewed (181 lines) |
+| `frontend/js/engine.mjs` | Reviewed (259 lines) |
+| `frontend/js/exports.mjs` | Reviewed (157 lines) |
+| `frontend/js/model.mjs` | Reviewed (554 lines) |
+| `frontend/js/priorities.mjs` | Reviewed (40 lines) |
+| `frontend/js/quality.mjs` | Reviewed (199 lines) |
+| `frontend/js/quick-json.mjs` | Reviewed (106 lines) |
+| `frontend/js/store.mjs` | Reviewed (163 lines) |
+| `frontend/js/ui.mjs` | Reviewed (212 lines) |
+| `frontend/js/views/availability.mjs` | Reviewed (166 lines) |
+| `frontend/js/views/common.mjs` | Reviewed (59 lines) |
+| `frontend/js/views/data.mjs` | Reviewed (160 lines) |
+| `frontend/js/views/editing.mjs` | Reviewed (144 lines) |
+| `frontend/js/views/faculty.mjs` | Reviewed (243 lines) |
+| `frontend/js/views/forms.mjs` | Reviewed (232 lines) |
+| `frontend/js/views/generate.mjs` | Reviewed (110 lines) |
+| `frontend/js/views/history.mjs` | Reviewed (169 lines) |
+| `frontend/js/views/home.mjs` | Reviewed (78 lines) |
+| `frontend/js/views/import.mjs` | Reviewed (269 lines) |
+| `frontend/js/views/publish.mjs` | Reviewed (117 lines) |
+| `frontend/js/views/settings.mjs` | Reviewed (204 lines) |
+| `frontend/js/views/timetable.mjs` | Reviewed (270 lines) |
+| `frontend/js/views/week-grid.mjs` | Reviewed (80 lines) |
+| `frontend/js/workbook.mjs` | Reviewed (160 lines) |
+| `frontend/styles.css` | Reviewed (416 lines) |
+| `frontend/tests/engine.test.mjs` | Reviewed (264 lines) |
+| `frontend/tests/persistence.test.mjs` | Reviewed (24 lines) |
+| `frontend/tests/quick-json.test.mjs` | Reviewed (43 lines) |
+| `frontend/vendor/fonts/ibm-plex-mono-latin-400-normal.woff2` | Excluded: third-party asset |
+| `frontend/vendor/fonts/ibm-plex-mono-latin-500-normal.woff2` | Excluded: third-party asset |
+| `frontend/vendor/fonts/ibm-plex-mono-latin-600-normal.woff2` | Excluded: third-party asset |
+| `frontend/vendor/fonts/manrope-latin-wght-normal.woff2` | Excluded: third-party asset |
+| `frontend/vendor/phosphor/Phosphor.woff2` | Excluded: third-party asset |
+| `frontend/vendor/phosphor/style.css` | Excluded: third-party asset |
 | `orarium_engine/__init__.py` | Reviewed (39 lines) |
 | `orarium_engine/__main__.py` | Reviewed (4 lines) |
 | `orarium_engine/baseline.py` | Reviewed (34 lines) |
@@ -145,36 +182,36 @@
 | `orarium_engine/context.py` | Reviewed (1352 lines) |
 | `orarium_engine/diagnostics.py` | Reviewed (203 lines) |
 | `orarium_engine/editing.py` | Reviewed (216 lines) |
-| `orarium_engine/history.py` | Pending full inspection |
+| `orarium_engine/history.py` | Reviewed (123 lines) |
 | `orarium_engine/metrics.py` | Reviewed (139 lines) |
 | `orarium_engine/models.py` | Reviewed (310 lines) |
 | `orarium_engine/patterns.py` | Reviewed (167 lines) |
 | `orarium_engine/regeneration.py` | Reviewed (205 lines) |
 | `orarium_engine/search.py` | Reviewed (730 lines) |
-| `orarium_engine/studio_dataset.py` | Pending full inspection |
-| `orarium_engine/studio_server.py` | Pending full inspection |
+| `orarium_engine/studio_dataset.py` | Reviewed (191 lines) |
+| `orarium_engine/studio_server.py` | Reviewed (235 lines) |
 | `orarium_engine/synthetic.py` | Reviewed (107 lines) |
 | `orarium_engine/validation.py` | Reviewed (129 lines) |
 | `orarium_engine/verifier.py` | Reviewed (226 lines) |
-| `orarium_engine/xlsx.py` | Pending full inspection |
-| `pyproject.toml` | Pending full inspection |
-| `run_frontend.py` | Pending full inspection |
-| `tests/__init__.py` | Pending full inspection |
-| `tests/conftest.py` | Pending full inspection |
-| `tests/factories.py` | Pending full inspection |
-| `tests/fixtures/studio-26-sections.json` | Pending full inspection |
-| `tests/fixtures/synthetic-18-sections.json` | Pending full inspection |
-| `tests/test_allocation_integrity.py` | Pending full inspection |
-| `tests/test_browser.py` | Pending full inspection |
-| `tests/test_editing.py` | Pending full inspection |
-| `tests/test_engine.py` | Pending full inspection |
-| `tests/test_history.py` | Pending full inspection |
-| `tests/test_incremental.py` | Pending full inspection |
-| `tests/test_launcher.py` | Pending full inspection |
-| `tests/test_parity.py` | Pending full inspection |
-| `tests/test_regeneration.py` | Pending full inspection |
-| `tests/test_studio_dataset.py` | Pending full inspection |
-| `tests/test_studio_server.py` | Pending full inspection |
-| `tests/test_university_rules.py` | Pending full inspection |
-| `tests/test_verifier_rules.py` | Pending full inspection |
-| `tests/test_workflows.py` | Pending full inspection |
+| `orarium_engine/xlsx.py` | Reviewed (267 lines) |
+| `pyproject.toml` | Reviewed (33 lines) |
+| `run_frontend.py` | Reviewed (80 lines) |
+| `tests/__init__.py` | Reviewed (0 lines) |
+| `tests/conftest.py` | Reviewed (28 lines) |
+| `tests/factories.py` | Reviewed (54 lines) |
+| `tests/fixtures/studio-26-sections.json` | Excluded: input data or fixture |
+| `tests/fixtures/synthetic-18-sections.json` | Excluded: input data or fixture |
+| `tests/test_allocation_integrity.py` | Reviewed (78 lines) |
+| `tests/test_browser.py` | Reviewed (811 lines) |
+| `tests/test_editing.py` | Reviewed (228 lines) |
+| `tests/test_engine.py` | Reviewed (122 lines) |
+| `tests/test_history.py` | Reviewed (13 lines) |
+| `tests/test_incremental.py` | Reviewed (115 lines) |
+| `tests/test_launcher.py` | Reviewed (41 lines) |
+| `tests/test_parity.py` | Reviewed (98 lines) |
+| `tests/test_regeneration.py` | Reviewed (84 lines) |
+| `tests/test_studio_dataset.py` | Reviewed (69 lines) |
+| `tests/test_studio_server.py` | Reviewed (145 lines) |
+| `tests/test_university_rules.py` | Reviewed (185 lines) |
+| `tests/test_verifier_rules.py` | Reviewed (98 lines) |
+| `tests/test_workflows.py` | Reviewed (244 lines) |
