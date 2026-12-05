@@ -6,7 +6,7 @@ import { esc, icon, on, plural, pageHeader } from '../ui.mjs';
 import { dataIssues, issueList, statusChip, placedSummary, readable } from './common.mjs';
 import { openGenerate } from './generate.mjs';
 import { openExport, openPublish } from './publish.mjs';
-import { openImport } from './import.mjs';
+import { openImport, reviewSummary } from './import.mjs';
 import { openAbsence } from './editing.mjs';
 
 function nextStep(status, errors, missing) {
@@ -30,8 +30,9 @@ export function render(root) {
     ? state.check.violations.slice(0, 5).map((v) => ({ level: 'error', title: readable(v.message), href: '#/timetable/problems', action: 'Show' })) : [];
   const report = state.schedule && sessions.length ? qualityReport(data, sessions) : [];
   const word = { good: ['Good', 'good'], fair: ['Fair', 'warn'], poor: ['Poor', 'bad'] };
-  root.innerHTML = `${pageHeader({ title: data.meta.term || 'Home', body: data.meta.institution || '' })}
+  root.innerHTML = `${pageHeader({ title: data.meta.term || 'Home', body: data.meta.institution || '', actions: '<button type="button" class="btn btn-ghost" data-next="import">Import data</button>' })}
     <section class="panel next-step"><div><h2>${esc(title)}</h2><p>${esc(body)}</p></div>${action ? `<button type="button" class="btn btn-primary" data-next="${action}">${esc(label)}</button>` : ''}</section>
+    ${data.meta.importReview ? `<section class="panel"><h2>University workbook review</h2>${reviewSummary(data.meta.importReview)}</section>` : ''}
     <div class="columns">
       <section class="panel"><h2>Timetable</h2><p>${statusChip()} ${state.schedule ? esc(placedSummary()) : ''}</p>
         ${state.schedule?.published ? `<p class="muted">Last published: ${esc(state.schedule.published.name)} · ${esc(new Date(state.schedule.published.at).toLocaleString('en-GB'))}</p>` : ''}

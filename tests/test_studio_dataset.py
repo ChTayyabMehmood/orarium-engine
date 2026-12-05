@@ -18,12 +18,12 @@ def test_studio_dataset_converts_and_has_legal_domains():
     assert len(problem.courses) == 27
     assert len(problem.offerings) == 52
     assert problem.rules["hard_4day"] is False
-    assert sum(len(o.block_pattern) for o in problem.offerings) == 105
+    assert sum(len(o.block_pattern) for o in problem.offerings) == 79
     assert len(problem.rules["blocked"]) >= 2 if "blocked" in problem.rules else True
 
     ctx = EngineContext(problem)
     pre = ctx.precheck()
-    assert pre["blocks"] == 105
+    assert pre["blocks"] == 79
     assert pre["empty_domains"] == {}
 
     pinned = next(o for o in problem.offerings if o.fixed_time)

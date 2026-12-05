@@ -1,6 +1,6 @@
 /* Changing a timetable: move, change room, rearrange, absences and closures.
  * Every proposal is verified by the engine and may add no new problem. */
-import { slotId, sessionKey } from '../model.mjs';
+import { slotId } from '../model.mjs';
 import { ds, state, timetable, commit, undo } from '../store.mjs';
 import { regenerate, verifyTimetable, changedSessions, setSessions } from '../engine.mjs';
 import { toWindows, cellKey } from '../availability.mjs';
@@ -41,10 +41,9 @@ export function proposeRearrange({ title, dataset = null, selected, missing = []
     onMount: async (panel) => {
       const box = $('#proposal', panel);
       const accept = panel.querySelector('[data-accept]');
-      const wantedKeys = new Set([...selected, ...missing].map(sessionKey));
       try {
         const target = dataset || structuredClone(ds());
-        const result = await regenerate(target, sessions, { selected, missing, avoid, locked: sessions.filter((s) => locked.has(s.id) && !wantedKeys.has(s.id)) });
+        const result = await regenerate(target, sessions, { selected, missing, avoid, locked: sessions.filter((s) => locked.has(s.id)) });
         if (!panel.isConnected) return;
         const changes = changedSessions(sessions, result.sessions);
         if (!changes.length) {

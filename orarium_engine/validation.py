@@ -1,6 +1,7 @@
 """Validate structural input before attempting a timetable search."""
 
 from collections import Counter
+from math import isfinite
 
 from .models import Problem
 
@@ -38,6 +39,7 @@ def validate_problem(problem: Problem) -> list[str]:
     teachers = problem.teacher_map
     sections = problem.section_map
     courses = problem.course_map
+    room_ids = set(problem.room_map)
     for room in problem.rooms:
         if not positive_number(room.capacity):
             errors.append(f"room {room.room_id} must have a positive capacity")
@@ -47,16 +49,24 @@ def validate_problem(problem: Problem) -> list[str]:
     for teacher in problem.teachers:
         if not positive_number(teacher.max_daily_hours) or not positive_number(teacher.max_weekly_hours):
             errors.append(f"teacher {teacher.teacher_id} must have positive load limits")
+        if teacher.max_consecutive_hours is not None and not positive_number(teacher.max_consecutive_hours):
+            errors.append(f"teacher {teacher.teacher_id} must have a positive consecutive-hour limit")
+        preferences = teacher.preferences if teacher.preferences is not None else {}
+        if not isinstance(preferences, dict):
+            errors.append(f"teacher {teacher.teacher_id} preferences must be an object")
+            continue
         for field in ("lab_unavailable_days", "avoid_lab_days",
                       "theory_unavailable_days", "avoid_theory_days"):
-            if any(day not in days for day in teacher.preferences.get(field, [])):
+            values = preferences.get(field) or []
+            if not isinstance(values, list) or any(day not in days for day in values):
                 errors.append(f"teacher {teacher.teacher_id} has an invalid {field} day")
         for field in ("type_unavailable", "type_avoid"):
-            by_type = teacher.preferences.get(field) or {}
+            by_type = preferences.get(field) or {}
             if not isinstance(by_type, dict) or any(
-                kind not in ("lab", "theory") or any(
+                kind not in ("lab", "theory") or not isinstance(windows, list) or any(
                     not isinstance(w, dict) or w.get("day") not in days
-                    or any(slot not in slots for slot in w.get("slots", [None]))
+                    or not isinstance(w.get("slots"), list) or not w["slots"]
+                    or any(slot not in slots for slot in w["slots"])
                     for w in windows)
                 for kind, windows in by_type.items()
             ):
@@ -68,8 +78,11 @@ def validate_problem(problem: Problem) -> list[str]:
         if not positive_number(section.student_count) or not positive_number(section.target_days):
             errors.append(f"section {section.section_id} must have positive size and target days")
     weights = problem.rules.get("weights") or {}
-    if any(not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 for v in weights.values()):
-        errors.append("optimisation weights must be non-negative numbers")
+    if not isinstance(weights, dict) or any(
+        not isinstance(v, (int, float)) or isinstance(v, bool) or not isfinite(v) or v < 0
+        for v in weights.values()
+    ):
+        errors.append("optimisation weights must be finite non-negative numbers")
     for course in problem.courses:
         for window in course.unavailable_slots:
             if window.day not in days or any(slot not in slots for slot in window.slots):
@@ -79,7 +92,7 @@ def validate_problem(problem: Problem) -> list[str]:
         errors.append("problem must contain at least one schedulable teaching block")
     for offering in problem.offerings:
         label = f"offering {offering.offering_id}"
-        if any(room_id not in {room.room_id for room in problem.rooms} for room_id in offering.required_room_ids):
+        if any(room_id not in room_ids for room_id in offering.required_room_ids):
             errors.append(f"{label} references an unknown eligible room")
         if offering.course_id not in courses:
             errors.append(f"{label} references unknown course {offering.course_id}")
@@ -89,15 +102,24 @@ def validate_problem(problem: Problem) -> list[str]:
             errors.append(f"{label} must reference existing sections")
         if len(set(offering.section_ids)) != len(offering.section_ids):
             errors.append(f"{label} contains duplicate sections")
-        if any(not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in offering.block_pattern):
+        valid_pattern = isinstance(offering.block_pattern, list) and all(
+            isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in offering.block_pattern
+        )
+        if not valid_pattern:
             errors.append(f"{label} has an invalid block duration")
         course = courses.get(offering.course_id)
         if course and course.mode != "unscheduled" and not offering.block_pattern:
             errors.append(f"{label} has no schedulable blocks")
+        if course and course.mode != "unscheduled" and course.course_type == "lab" and offering.block_pattern != [3]:
+            errors.append(f"{label} lab must be one consecutive three-period block")
+        if (course and course.mode != "unscheduled" and course.course_type == "theory"
+                and course.credit_hours == 3 and course.required_weekly_slots is not None
+                and (course.required_weekly_slots != 3 or offering.block_pattern not in ([2, 1], [1, 2]))):
+            errors.append(f"{label} three-credit theory must use two blocks of one and two periods")
         if course and course.mode != "unscheduled" and course.required_weekly_slots is not None:
-            if not isinstance(course.required_weekly_slots, int) or course.required_weekly_slots <= 0:
+            if not positive_number(course.required_weekly_slots):
                 errors.append(f"course {course.course_id} has invalid required weekly slots")
-            elif sum(offering.block_pattern) != course.required_weekly_slots:
+            elif valid_pattern and sum(offering.block_pattern) != course.required_weekly_slots:
                 errors.append(f"{label} block pattern does not match course contact slots")
         if offering.student_count is not None and not positive_number(offering.student_count):
             errors.append(f"{label} must have positive enrollment")

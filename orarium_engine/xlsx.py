@@ -53,7 +53,9 @@ def _sheet_names(sheets: list[dict]) -> list[str]:
 
 
 # Named cell styles a caller may assign; the number is the index in cellXfs.
-STYLES = {"title": 3, "head": 4, "time": 5, "lecture": 6, "lab": 7, "free": 8, "closed": 9}
+STYLES = {"title": 3, "head": 4, "time": 5, "lecture": 6, "lab": 7, "free": 8, "closed": 9,
+          "university_header": 10, "university_section": 11, "university_cell": 12,
+          "university_code": 13, "university_time": 14}
 _REFERENCE = re.compile(r"^[A-Z]{1,3}[0-9]{1,5}(:[A-Z]{1,3}[0-9]{1,5})?$")
 
 
@@ -62,6 +64,7 @@ def _sheet_xml(sheet: dict) -> str:
     named = sheet.get("styles") or {}
     widths: dict[int, int] = {}
     body = []
+    heights = sheet.get("rowHeights") or {}
     for r, row in enumerate(rows):
         cells = []
         for c, value in enumerate(row):
@@ -82,7 +85,9 @@ def _sheet_xml(sheet: dict) -> str:
                 length = max((len(line) for line in text.split("\n")), default=0)
             if named.get(reference) != "title":
                 widths[c] = max(widths.get(c, 8), min(length + 2, 40))
-        body.append(f'<row r="{r + 1}">{"".join(cells)}</row>')
+        height = heights.get(str(r + 1), heights.get(r + 1))
+        height_attr = f' ht="{max(10, min(float(height), 200))}" customHeight="1"' if height is not None else ''
+        body.append(f'<row r="{r + 1}"{height_attr}>{"".join(cells)}</row>')
     for index, width in enumerate(sheet.get("widths") or []):
         widths[index] = max(4, min(int(width), 80))
     columns = "".join(f'<col min="{c + 1}" max="{c + 1}" width="{w}" customWidth="1"/>'
@@ -125,7 +130,10 @@ def _styles_xml() -> str:
                '<xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
                '<xf fontId="2" applyFont="1"/>',
                xf(3, 2, 1, middle), xf(1, 3, 1, middle), xf(0, 4, 1, middle),
-               xf(0, 5, 1, middle), xf(0, 0, 1, middle), xf(4, 6, 1, middle)]
+               xf(0, 5, 1, middle), xf(0, 0, 1, middle), xf(4, 6, 1, middle),
+               xf(1, 7, 1, middle), xf(1, 7, 1, 'horizontal="left" vertical="center"'),
+               xf(0, 0, 1, 'horizontal="left" vertical="center"'),
+               xf(1, 0, 1, 'horizontal="left" vertical="center"'), xf(0, 0, 1, middle)]
     fonts = ['<font><sz val="10"/><name val="Calibri"/></font>',
              '<font><b/><sz val="10"/><name val="Calibri"/></font>',
              '<font><b/><sz val="15"/><name val="Calibri"/></font>',
@@ -133,21 +141,22 @@ def _styles_xml() -> str:
              '<font><i/><sz val="9"/><color rgb="FF6B675E"/><name val="Calibri"/></font>']
     fills = ['<fill><patternFill patternType="none"/></fill>',
              '<fill><patternFill patternType="gray125"/></fill>',
-             fill("15140F"), fill("F1EEE6"), fill("E4E9FF"), fill("FCEFD2"), fill("E7E4DC")]
+             fill("15140F"), fill("F1EEE6"), fill("E4E9FF"), fill("FCEFD2"), fill("E7E4DC"), fill("92C4DE")]
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             f'<styleSheet xmlns="{NS[1:-1]}">'
             f'<fonts count="{len(fonts)}">{"".join(fonts)}</fonts>'
             f'<fills count="{len(fills)}">{"".join(fills)}</fills>'
             f'<borders count="2"><border/><border>{border}</border></borders>'
             f'<cellStyleXfs count="1"><xf/></cellStyleXfs>'
-            f'<cellXfs count="{len(formats)}">{"".join(formats)}</cellXfs></styleSheet>')
+            f'<cellXfs count="{len(formats)}">{"".join(formats)}</cellXfs>'
+            '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
 
 
 def write_workbook(sheets: list[dict]) -> bytes:
     """Build a workbook from ``[{"name", "rows", ...}]``.
 
     Optional sheet keys: ``headerRows``, ``styles`` (cell to a name in ``STYLES``),
-    ``widths``, ``merges``, ``pageBreaks``, ``freeze`` and ``landscape``.
+    ``widths``, ``rowHeights``, ``merges``, ``pageBreaks``, ``freeze`` and ``landscape``.
     """
     if not isinstance(sheets, list) or not 0 < len(sheets) <= MAX_SHEETS:
         raise ValueError(f"A workbook needs between 1 and {MAX_SHEETS} sheets.")

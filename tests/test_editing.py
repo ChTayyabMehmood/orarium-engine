@@ -138,9 +138,19 @@ def test_another_time_reports_when_there_is_none():
 def publish_request(problem, schedule):
     sessions = [{"offeringId": p.offering_id, "blockIndex": p.block_index, "day": p.day, "startSlot": p.start_slot,
                  "slots": p.slots, "roomId": p.room_id, "duration": p.duration} for p in schedule.placements]
-    dataset = {"meta": {"term": "Test"}, "assignments": [{"id": o.offering_id} for o in problem.offerings]}
-    return {"name": "Week", "problem": problem.to_dict(),
-            "snapshot": {"dataset": dataset, "schedule": {"sessions": sessions}}}
+    dataset = {
+        "meta": {"term": "Test"},
+        "timeGrid": {**problem.time_grid.to_dict(), "labWindows": problem.time_grid.lab_windows},
+        "rooms": [{"id": "R1", "name": "Room", "type": "lecture", "capacity": 50}],
+        "teachers": [{"id": "T1", "name": "Teacher"}],
+        "sections": [{"id": "S1", "label": "Section", "strength": 30}],
+        "courses": [{"id": o.course_id + o.offering_id, "type": "lecture", "creditHours": 1,
+                     "contactHours": 1} for o in problem.offerings],
+        "assignments": [{"id": o.offering_id, "courseId": o.course_id + o.offering_id,
+                         "teacherId": o.teacher_id, "sectionIds": o.section_ids,
+                         "blockPattern": o.block_pattern} for o in problem.offerings],
+    }
+    return {"name": "Week", "snapshot": {"dataset": dataset, "schedule": {"sessions": sessions}}}
 
 
 def test_only_a_valid_complete_timetable_can_be_published(server):
@@ -189,3 +199,30 @@ def test_studio_and_engine_share_the_default_weights():
     engine = {name: value for name, value in DEFAULT_RULES["weights"].items() if name in studio}
     assert studio == engine
     assert "s19_early_start" in studio
+
+
+def test_published_workbook_requires_department_review_and_uses_saved_capacities(server):
+    problem, schedule = example()
+    request = publish_request(problem, schedule)
+    snapshot = request["snapshot"]
+    snapshot["dataset"]["meta"]["importReview"] = {"sourceRows": 2}
+    status, _ = post(server, request, path="/api/publish")
+    assert status == 400 and not list_versions()
+
+    snapshot["schedule"]["published"] = {"sourceReviewed": True}
+    snapshot["dataset"]["rooms"][0]["capacity"] = 10
+    request["problem"] = problem.to_dict()
+    status, result = post(server, request, path="/api/publish")
+    assert status == 422 and any(issue["type"] == "ROOM_CAPACITY" for issue in result["issues"])
+    assert not list_versions()
+
+
+def test_consecutive_teacher_limit_applies_to_verifier_and_search():
+    problem, schedule = example()
+    problem.teachers[0].max_consecutive_hours = 1
+    schedule.placements[1] = Placement("O2", 0, "Tue", 1, [1], "R1", 1)
+    assert any(v["type"] == "TEACHER_CONSECUTIVE_CAP" for v in check(problem, schedule)["violations"])
+    repaired, report = regenerate(problem, schedule, {("O2", 0)}, {("O1", 0)},
+                                  SolveOptions(time_limit_sec=1))
+    assert repaired.placements[0] == schedule.placements[0]
+    assert report["verification"]["hard_violations"] == 0

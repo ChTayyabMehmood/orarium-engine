@@ -12,6 +12,8 @@ KINDS = ('manual', 'auto', 'published')
 
 
 def database_path():
+    if local := os.environ.get("ORARIUM_DATA_DIR"):
+        return Path(local) / "history.sqlite3"
     root = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local' / 'share'))
     return root / 'orarium' / 'history.sqlite3'
 

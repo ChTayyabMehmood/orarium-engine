@@ -22,13 +22,13 @@ export const DEFAULT_TIME_GRID = {
 
 export const DEFAULT_CONSTRAINTS = {
   maxDaysPerSection: 4,
-  minDaysPerSection: 4,
+  minDaysPerSection: 1,
   maxDailyHours: 7,
   maxTeacherDailyHours: 5,
   gapTarget: 1,
   hardWeeklyCap: true,
   hardDailyCap: true,
-  hardCourseSpread: true,
+  hardCourseSpread: false,
   hardFourDay: false,
   hardGapCap: false,
   allowLastSlotTheory: true,
@@ -123,6 +123,7 @@ export function normalizeDataset(raw) {
       term: src.meta?.term || src.term || '',
       source: src.meta?.source || src.source || '',
       notes: src.meta?.notes || '',
+      ...(src.meta?.importReview ? { importReview: clone(src.meta.importReview) } : {}),
       updatedAt: new Date().toISOString(),
     },
     timeGrid,
@@ -204,6 +205,7 @@ export function normalizeTeacher(t = {}) {
     ...(theoryOff.length ? { theoryUnavailableDays: theoryOff } : {}),
     maxWeeklyHours: num(pick(t, 'maxWeeklyHours', 'max_weekly_hours', 'weeklyHours', 'cap'), role === 'visiting' ? 8 : 15),
     maxDailyHours: num(pick(t, 'maxDailyHours', 'max_daily_hours', 'dailyHours'), 5),
+    maxConsecutiveHours: pick(t, 'maxConsecutiveHours', 'max_consecutive_hours') ?? null,
     availableWindows: arr(pick(t, 'availableWindows', 'available_windows')).map(normalizeWindow).filter(Boolean),
     hardUnavailable: arr(pick(t, 'hardUnavailable', 'unavailable', 'busy', 'hard_unavailable')).map(normalizeWindow).filter(Boolean),
     ...(arr(t.labUnavailableDays || t.lab_unavailable_days).length ? { labUnavailableDays: arr(t.labUnavailableDays || t.lab_unavailable_days).map(String) } : {}),
@@ -483,6 +485,10 @@ export function validateDataset(ds) {
     }
     if (a.blockPattern?.length && a.blockPattern.reduce((x, y) => x + y, 0) !== (course?.contactHours || 0)) {
       err('Allocation block pattern does not match the course contact hours', `${course?.code || a.courseId}`);
+    }
+    if (course?.type === 'lecture' && course.creditHours === 3 &&
+        (course.contactHours !== 3 || !['2+1', '1+2'].includes(patternFor(course, a).join('+')))) {
+      err('Three-credit theory requires a 2+1 or 1+2 session pattern', course.code);
     }
     if (course?.type === 'lab' && a.blockPattern?.length && (a.blockPattern.length !== 1 || a.blockPattern[0] !== 3)) {
       warn('Lab assignment pattern was normalised to one 3-hour block', `${course.code} · ${a.id}`);

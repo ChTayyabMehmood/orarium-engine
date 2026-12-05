@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -29,8 +30,10 @@ def cmd_import_synthetic(args) -> None:
 
 def cmd_solve(args) -> None:
     problem = Problem.load(args.problem)
-    problem.rules["gap_target_slots"] = args.gap_target
-    problem.rules["hard_gap_cap"] = args.hard_gap_cap
+    if args.gap_target is not None:
+        problem.rules["gap_target_slots"] = args.gap_target
+    if args.hard_gap_cap is not None:
+        problem.rules["hard_gap_cap"] = args.hard_gap_cap
     options = SolveOptions(
         seed=args.seed,
         time_limit_sec=args.time,
@@ -113,9 +116,17 @@ def cmd_export(args) -> None:
                     "room": p.room_id or "ONLINE",
                 }
 
+    used_names = set()
     for sid, rows in by_section.items():
         rows.sort(key=lambda r: (problem.time_grid.days.index(r["day"]), int(r["slots"].split("-")[0])))
-        path = outdir / f"{sections[sid].label.replace(' ', '_')}.csv"
+        base = re.sub(r"[^\w.-]+", "_", sections[sid].label, flags=re.UNICODE).strip("._") or "section"
+        candidate = base
+        number = 2
+        while candidate.casefold() in used_names:
+            candidate = f"{base}_{number}"
+            number += 1
+        used_names.add(candidate.casefold())
+        path = outdir / f"{candidate}.csv"
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             writer.writeheader()
@@ -151,8 +162,8 @@ def main() -> None:
     p_solve.add_argument("--neighborhood", type=int, default=10)
     p_solve.add_argument("--lns", type=int, default=20000)
     p_solve.add_argument("--construct-restarts", type=int, default=10)
-    p_solve.add_argument("--gap-target", type=int, default=1, help="maximum acceptable idle gap in slots")
-    p_solve.add_argument("--hard-gap-cap", action="store_true", help="treat gaps above target as hard violations")
+    p_solve.add_argument("--gap-target", type=int, default=None, help="override the problem's maximum acceptable idle gap")
+    p_solve.add_argument("--hard-gap-cap", action="store_true", default=None, help="treat gaps above target as hard violations")
     p_solve.add_argument("--sa", action="store_true")
     p_solve.add_argument("--verbose", action="store_true")
     p_solve.set_defaults(func=cmd_solve)

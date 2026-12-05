@@ -49,6 +49,7 @@ export function teacherForm(id) {
     <div class="field-grid three">${field('tRole', 'Role', select('tRole', 'role', [['regular', 'Regular'], ['visiting', 'Visiting']], t.role))}
       ${field('tWeekly', 'Weekly hour limit', number('tWeekly', 'maxWeeklyHours', t.maxWeeklyHours, 1, 60))}
       ${field('tDaily', 'Daily hour limit', number('tDaily', 'maxDailyHours', t.maxDailyHours, 1, 12))}</div>
+    ${field('tConsecutive', 'Consecutive hour limit', number('tConsecutive', 'maxConsecutiveHours', t.maxConsecutiveHours, 1, 12), 'Leave empty to use the general preference for shorter teaching runs.')}
     <label class="check"><input type="checkbox" name="visits" ${t.soft?.minimizeVisits ? 'checked' : ''} /> Try harder to reduce campus visits (always applied to visiting teachers)</label>
     ${record ? `<p><a class="btn btn-ghost btn-sm" href="#/availability/teachers/${encodeURIComponent(record.id)}">${icon('calendar-check')} Edit availability and wishes</a></p>` : '<p class="muted">Availability is painted on the Availability page after adding.</p>'}`,
   (data) => {
@@ -57,7 +58,7 @@ export function teacherForm(id) {
     if (data.get('visits')) soft.minimizeVisits = true;
     else delete soft.minimizeVisits;
     return { id: key, name, role: data.get('role'), maxWeeklyHours: Number(data.get('maxWeeklyHours')) || 15,
-      maxDailyHours: Number(data.get('maxDailyHours')) || 5, soft,
+      maxDailyHours: Number(data.get('maxDailyHours')) || 5, maxConsecutiveHours: Number(data.get('maxConsecutiveHours')) || null, soft,
       ...(record ? {} : { hardUnavailable: [], availableWindows: [], qualifiedCourses: [] }) };
   });
 }
@@ -92,6 +93,7 @@ export function courseForm(id) {
     <div class="field-grid three">${field('cType', 'Type', select('cType', 'type', [['lecture', 'Lecture'], ['lab', 'Lab (one 3-hour block)']], c.type))}
       ${field('cHours', 'Weekly contact hours', number('cHours', 'contactHours', c.type === 'lab' ? 3 : c.contactHours, 1, 12))}
       ${field('cMode', 'Delivery', select('cMode', 'mode', [['physical', 'In a room'], ['online', 'Online']], c.mode))}</div>
+    ${field('cCredits', 'Academic credit hours', number('cCredits', 'creditHours', c.creditHours ?? '', 0, 12), 'If left empty, uses contact hours for theory or one credit for a lab.')}
     <div class="field"><label>Equipment the room must have</label>${checks('features', featureList(c.requiredFeatures), c.requiredFeatures)}</div>
     ${field('cRooms', 'Only these rooms (optional)', `<select id="cRooms" name="roomLock" multiple size="5">${ds().rooms.map((r) => `<option value="${attr(r.id)}" ${(c.roomLock || []).includes(r.id) ? 'selected' : ''}>${esc(r.name)} · ${r.type}</option>`).join('')}</select>`, 'Leave empty to allow any suitable room. Ctrl-click to choose several.')}`,
   (data) => {
@@ -99,8 +101,11 @@ export function courseForm(id) {
     const type = data.get('type');
     const mode = data.get('mode') === 'online' ? 'online' : 'physical';
     const hours = type === 'lab' ? 3 : Math.max(1, Number(data.get('contactHours')) || 1);
+    const credits = String(data.get('creditHours') ?? '').trim();
+    const creditHours = credits === '' ? (type === 'lab' ? 1 : hours) : Number(credits);
+    if (type === 'lecture' && creditHours === 3 && hours !== 3) throw new Error('Three-credit theory needs three weekly contact hours.');
     const features = data.getAll('features').map(String);
-    return { id: key, code, title: String(data.get('title') || '').trim(), type, contactHours: hours, creditHours: record?.creditHours ?? hours,
+    return { id: key, code, title: String(data.get('title') || '').trim(), type, contactHours: hours, creditHours,
       requiredRoomType: type === 'lab' ? 'lab' : mode === 'online' ? 'none' : 'lecture', requiredFeatures: features,
       roomLock: data.getAll('roomLock').map(String), mode, labCategory: type === 'lab' ? (features.includes('electronics') ? 'electronics' : 'computing') : '' };
   }, (panel) => {
@@ -115,14 +120,14 @@ export function sectionForm(id) {
   const s = record || { label: '', program: '', semester: 1, strength: 50, targetDays: 4 };
   open('sections', record, `
     <div class="field-grid">${field('sLabel', 'Section label', input('sLabel', 'label', s.label))}${idField(record)}</div>
-    <div class="field-grid">${field('sProgram', 'Program', input('sProgram', 'program', s.program))}${field('sSemester', 'Semester', number('sSemester', 'semester', s.semester, 1, 12))}</div>
+    <div class="field-grid">${field('sProgram', 'Program', input('sProgram', 'program', s.program))}${field('sSemester', 'Semester', number('sSemester', 'semester', s.semester, 0, 12))}</div>
     <div class="field-grid">${field('sStrength', 'Students', number('sStrength', 'strength', s.strength))}${field('sDays', 'Preferred teaching days', number('sDays', 'targetDays', s.targetDays || 4, 1, 7))}</div>`,
   (data) => {
     const { id: key, name: label } = identify('sections', record, data, 'label');
     const strength = Number(data.get('strength'));
     if (!Number.isInteger(strength) || strength < 1) throw new Error('Students must be a positive whole number.');
     return { id: key, label, program: String(data.get('program') || '').trim() || label.split(/[\s-]/)[0],
-      semester: Number(data.get('semester')) || 1, strength, targetDays: Number(data.get('targetDays')) || 4 };
+      semester: Number(data.get('semester')), strength, targetDays: Number(data.get('targetDays')) || 4 };
   });
 }
 
@@ -158,6 +163,9 @@ export function allocationForm(id, copy = false) {
     if (course.type !== 'lab' && source && source.courseId !== course.id && text === (source.blockPattern || []).join('+')) blockPattern = [];
     if (blockPattern.length && (blockPattern.some((n) => !Number.isInteger(n) || n < 1) || blockPattern.reduce((x, y) => x + y, 0) !== Number(course.contactHours))) {
       throw new Error(`The pattern must add up to ${course.contactHours} contact hours, for example 2+1.`);
+    }
+    if (course.type === 'lecture' && course.creditHours === 3 && blockPattern.length && !['2+1', '1+2'].includes(blockPattern.join('+'))) {
+      throw new Error('Three-credit theory needs a 2+1 or 1+2 session pattern.');
     }
     const key = record?.id || makeId('assignments', `${course.code}-${sectionIds.join('-')}`, ds().assignments.map((x) => x.id));
     return { id: key, offeringId: key, courseId: course.id, teacherId: data.get('teacherId'), sectionIds, studentCount, roomLock,

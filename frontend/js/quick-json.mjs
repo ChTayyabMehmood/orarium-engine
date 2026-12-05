@@ -4,7 +4,7 @@ import { structuralProblems } from './workbook.mjs';
 
 const FIELDS = {
   sections: ['id', 'label', 'program', 'semester', 'strength', 'targetDays'],
-  teachers: ['id', 'name', 'role', 'maxWeeklyHours', 'maxDailyHours', 'availableWindows', 'hardUnavailable', 'typeUnavailable', 'soft'],
+  teachers: ['id', 'name', 'role', 'maxWeeklyHours', 'maxDailyHours', 'maxConsecutiveHours', 'availableWindows', 'hardUnavailable', 'typeUnavailable', 'soft'],
   rooms: ['id', 'name', 'type', 'capacity', 'building', 'features', 'category', 'unavailable'],
   courses: ['id', 'code', 'title', 'type', 'contactHours', 'creditHours', 'mode', 'requiredFeatures', 'roomLock', 'labCategory'],
   assignments: ['id', 'courseId', 'teacherId', 'sectionIds', 'studentCount', 'roomLock', 'blockPattern', 'pinned', 'electiveGroup', 'notes'],
@@ -52,7 +52,7 @@ export function prepareQuickJson(data, input) {
       const pos = next[kind].findIndex((item) => item.id === row.id);
       const old = pos < 0 ? null : next[kind][pos];
       if (!old) REQUIRED[kind].forEach((key) => { if (!(key in row)) bad(where, `new records need a ${key}.`); });
-      for (const key of ['semester', 'strength', 'targetDays', 'maxWeeklyHours', 'maxDailyHours', 'capacity', 'contactHours', 'creditHours', 'studentCount']) {
+      for (const key of ['semester', 'strength', 'targetDays', 'maxWeeklyHours', 'maxDailyHours', 'maxConsecutiveHours', 'capacity', 'contactHours', 'creditHours', 'studentCount']) {
         if (key in row && row[key] !== null && (!Number.isInteger(row[key]) || row[key] < 1)) bad(where, `${key} must be a positive whole number.`);
         if (key in row && row[key] === null && key !== 'studentCount') bad(where, `${key} must be a positive whole number.`);
       }

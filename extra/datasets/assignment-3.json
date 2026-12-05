@@ -1,0 +1,7818 @@
+{
+  "dataset": {
+    "schema": "orarium.dataset.v1",
+    "meta": {
+      "name": "Assignment 3 benchmark",
+      "institution": "Anonymized undergraduate department",
+      "term": "Benchmark",
+      "source": "assignment-benchmark",
+      "notes": "Workbook-derived teaching structure with synthetic identities, room capacities, section sizes and restrictions."
+    },
+    "timeGrid": {
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri"
+      ],
+      "slots": [
+        {
+          "slot_id": 0,
+          "start": "08:30",
+          "end": "09:30"
+        },
+        {
+          "slot_id": 1,
+          "start": "09:30",
+          "end": "10:30"
+        },
+        {
+          "slot_id": 2,
+          "start": "10:30",
+          "end": "11:30"
+        },
+        {
+          "slot_id": 3,
+          "start": "11:30",
+          "end": "12:30"
+        },
+        {
+          "slot_id": 4,
+          "start": "12:30",
+          "end": "13:30"
+        },
+        {
+          "slot_id": 5,
+          "start": "13:30",
+          "end": "14:30"
+        },
+        {
+          "slot_id": 6,
+          "start": "14:30",
+          "end": "15:30"
+        },
+        {
+          "slot_id": 7,
+          "start": "15:30",
+          "end": "16:30"
+        },
+        {
+          "slot_id": 8,
+          "start": "16:30",
+          "end": "17:30"
+        }
+      ],
+      "labWindows": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          3,
+          4,
+          5
+        ],
+        [
+          6,
+          7,
+          8
+        ]
+      ],
+      "blocked": [
+        {
+          "day": "Fri",
+          "slots": [
+            4
+          ],
+          "reason": "Example prayer period"
+        },
+        {
+          "day": "Wed",
+          "slots": [
+            7
+          ],
+          "reason": "Example departmental activity"
+        }
+      ]
+    },
+    "teachers": [
+      {
+        "id": "T1",
+        "name": "Instructor 1",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T2",
+        "name": "Instructor 2",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T3",
+        "name": "Instructor 3",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T4",
+        "name": "Instructor 4",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T5",
+        "name": "Instructor 5",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T6",
+        "name": "Instructor 6",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T7",
+        "name": "Instructor 7",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T8",
+        "name": "Instructor 8",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T9",
+        "name": "Instructor 9",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T10",
+        "name": "Instructor 10",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T11",
+        "name": "Instructor 11",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T12",
+        "name": "Instructor 12",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T13",
+        "name": "Instructor 13",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T14",
+        "name": "Instructor 14",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T15",
+        "name": "Instructor 15",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T16",
+        "name": "Instructor 16",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T17",
+        "name": "Instructor 17",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T18",
+        "name": "Instructor 18",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T19",
+        "name": "Instructor 19",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T20",
+        "name": "Instructor 20",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T21",
+        "name": "Instructor 21",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T22",
+        "name": "Instructor 22",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T23",
+        "name": "Instructor 23",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T24",
+        "name": "Instructor 24",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T25",
+        "name": "Instructor 25",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T26",
+        "name": "Instructor 26",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T27",
+        "name": "Instructor 27",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T28",
+        "name": "Instructor 28",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T29",
+        "name": "Instructor 29",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T30",
+        "name": "Instructor 30",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T31",
+        "name": "Instructor 31",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T32",
+        "name": "Instructor 32",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T33",
+        "name": "Instructor 33",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T34",
+        "name": "Instructor 34",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T35",
+        "name": "Instructor 35",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T36",
+        "name": "Instructor 36",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T37",
+        "name": "Instructor 37",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T38",
+        "name": "Instructor 38",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T39",
+        "name": "Instructor 39",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T40",
+        "name": "Instructor 40",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T41",
+        "name": "Instructor 41",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T42",
+        "name": "Instructor 42",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T43",
+        "name": "Instructor 43",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T44",
+        "name": "Instructor 44",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T45",
+        "name": "Instructor 45",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T46",
+        "name": "Instructor 46",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T47",
+        "name": "Instructor 47",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T48",
+        "name": "Instructor 48",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T49",
+        "name": "Instructor 49",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T50",
+        "name": "Instructor 50",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T51",
+        "name": "Instructor 51",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T52",
+        "name": "Instructor 52",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T53",
+        "name": "Instructor 53",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T54",
+        "name": "Instructor 54",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T55",
+        "name": "Instructor 55",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T56",
+        "name": "Instructor 56",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T57",
+        "name": "Instructor 57",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T58",
+        "name": "Instructor 58",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T59",
+        "name": "Instructor 59",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T60",
+        "name": "Instructor 60",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T61",
+        "name": "Instructor 61",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T62",
+        "name": "Instructor 62",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T63",
+        "name": "Instructor 63",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T64",
+        "name": "Instructor 64",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T65",
+        "name": "Instructor 65",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T66",
+        "name": "Instructor 66",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T67",
+        "name": "Instructor 67",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T68",
+        "name": "Instructor 68",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T69",
+        "name": "Instructor 69",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T70",
+        "name": "Instructor 70",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T71",
+        "name": "Instructor 71",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T72",
+        "name": "Instructor 72",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T73",
+        "name": "Instructor 73",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T74",
+        "name": "Instructor 74",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T75",
+        "name": "Instructor 75",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T76",
+        "name": "Instructor 76",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T77",
+        "name": "Instructor 77",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T78",
+        "name": "Instructor 78",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T79",
+        "name": "Instructor 79",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T80",
+        "name": "Instructor 80",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T81",
+        "name": "Instructor 81",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T82",
+        "name": "Instructor 82",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T83",
+        "name": "Instructor 83",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T84",
+        "name": "Instructor 84",
+        "role": "regular",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": false,
+          "avoidLate": false
+        },
+        "qualifiedCourses": []
+      },
+      {
+        "id": "T85",
+        "name": "Instructor 85",
+        "role": "visiting",
+        "maxWeeklyHours": 15,
+        "maxDailyHours": 7,
+        "maxConsecutiveHours": null,
+        "availableWindows": [],
+        "hardUnavailable": [
+          {
+            "day": "Fri",
+            "slots": [
+              8
+            ],
+            "reason": "Example availability"
+          }
+        ],
+        "soft": {
+          "avoidDays": [],
+          "preferDays": [],
+          "avoidSlots": [],
+          "preferredSlots": [],
+          "avoidEarly": true,
+          "avoidLate": false,
+          "minimizeVisits": true
+        },
+        "qualifiedCourses": []
+      }
+    ],
+    "rooms": [
+      {
+        "id": "R001",
+        "name": "R001",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R002",
+        "name": "R002",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L003",
+        "name": "L003",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "electronics"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R004",
+        "name": "R004",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R005",
+        "name": "R005",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R006",
+        "name": "R006",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R007",
+        "name": "R007",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R008",
+        "name": "R008",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R009",
+        "name": "R009",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R010",
+        "name": "R010",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L011",
+        "name": "L011",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "computing"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L012",
+        "name": "L012",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "computing"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L013",
+        "name": "L013",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "computing"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L014",
+        "name": "L014",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "computing"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "L015",
+        "name": "L015",
+        "type": "lab",
+        "capacity": 80,
+        "features": [
+          "computing"
+        ],
+        "category": "computing",
+        "building": "",
+        "unavailable": []
+      },
+      {
+        "id": "R016",
+        "name": "R016",
+        "type": "lecture",
+        "capacity": 80,
+        "features": [],
+        "category": "standard",
+        "building": "",
+        "unavailable": []
+      }
+    ],
+    "courses": [
+      {
+        "id": "C1",
+        "code": "C001",
+        "title": "Course 1",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C2",
+        "code": "C002",
+        "title": "Laboratory 2",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C3",
+        "code": "C003",
+        "title": "Course 3",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C4",
+        "code": "C004",
+        "title": "Laboratory 4",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C5",
+        "code": "C005",
+        "title": "Course 5",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C6",
+        "code": "C006",
+        "title": "Course 6",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C7",
+        "code": "C007",
+        "title": "Course 7",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C8",
+        "code": "C008",
+        "title": "Laboratory 8",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "electronics"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C9",
+        "code": "C009",
+        "title": "Course 9",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C10",
+        "code": "C010",
+        "title": "Course 10",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C11",
+        "code": "C011",
+        "title": "Laboratory 11",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C12",
+        "code": "C012",
+        "title": "Course 12",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C13",
+        "code": "C013",
+        "title": "Course 13",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C14",
+        "code": "C014",
+        "title": "Course 14",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C15",
+        "code": "C015",
+        "title": "Laboratory 15",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "electronics"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C16",
+        "code": "C016",
+        "title": "Course 16",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C17",
+        "code": "C017",
+        "title": "Course 17",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C18",
+        "code": "C018",
+        "title": "Laboratory 18",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C19",
+        "code": "C019",
+        "title": "Course 19",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C20",
+        "code": "C020",
+        "title": "Course 20",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C21",
+        "code": "C021",
+        "title": "Course 21",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C22",
+        "code": "C022",
+        "title": "Course 22",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C23",
+        "code": "C023",
+        "title": "Laboratory 23",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C24",
+        "code": "C024",
+        "title": "Course 24",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C25",
+        "code": "C025",
+        "title": "Course 25",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C26",
+        "code": "C026",
+        "title": "Course 26",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C27",
+        "code": "C027",
+        "title": "Laboratory 27",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C28",
+        "code": "C028",
+        "title": "Course 28",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C29",
+        "code": "C029",
+        "title": "Laboratory 29",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C30",
+        "code": "C030",
+        "title": "Course 30",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C31",
+        "code": "C031",
+        "title": "Course 31",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C32",
+        "code": "C032",
+        "title": "Course 32",
+        "contactHours": 1,
+        "creditHours": 0,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C33",
+        "code": "C033",
+        "title": "Course 33",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C34",
+        "code": "C034",
+        "title": "Course 34",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C35",
+        "code": "C035",
+        "title": "Course 35",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C36",
+        "code": "C036",
+        "title": "Laboratory 36",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C37",
+        "code": "C037",
+        "title": "Course 37",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C38",
+        "code": "C038",
+        "title": "Laboratory 38",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C39",
+        "code": "C039",
+        "title": "Course 39",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C40",
+        "code": "C040",
+        "title": "Laboratory 40",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C41",
+        "code": "C041",
+        "title": "Course 41",
+        "contactHours": 1,
+        "creditHours": 0,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C42",
+        "code": "C042",
+        "title": "Course 42",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C43",
+        "code": "C043",
+        "title": "Laboratory 43",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C44",
+        "code": "C044",
+        "title": "Course 44",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C45",
+        "code": "C045",
+        "title": "Laboratory 45",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C46",
+        "code": "C046",
+        "title": "Course 46",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C47",
+        "code": "C047",
+        "title": "Laboratory 47",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C48",
+        "code": "C048",
+        "title": "Course 48",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C49",
+        "code": "C049",
+        "title": "Laboratory 49",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C50",
+        "code": "C050",
+        "title": "Course 50",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C51",
+        "code": "C051",
+        "title": "Course 51",
+        "contactHours": 1,
+        "creditHours": 0,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C52",
+        "code": "C052",
+        "title": "Course 52",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C53",
+        "code": "C053",
+        "title": "Laboratory 53",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C54",
+        "code": "C054",
+        "title": "Course 54",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C55",
+        "code": "C055",
+        "title": "Course 55",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C56",
+        "code": "C056",
+        "title": "Laboratory 56",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C57",
+        "code": "C057",
+        "title": "Course 57",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C58",
+        "code": "C058",
+        "title": "Laboratory 58",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C59",
+        "code": "C059",
+        "title": "Course 59",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C60",
+        "code": "C060",
+        "title": "Laboratory 60",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C61",
+        "code": "C061",
+        "title": "Course 61",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C62",
+        "code": "C062",
+        "title": "Course 62",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C63",
+        "code": "C063",
+        "title": "Course 63",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C64",
+        "code": "C064",
+        "title": "Laboratory 64",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C65",
+        "code": "C065",
+        "title": "Course 65",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C66",
+        "code": "C066",
+        "title": "Course 66",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C67",
+        "code": "C067",
+        "title": "Course 67",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C68",
+        "code": "C068",
+        "title": "Course 68",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C69",
+        "code": "C069",
+        "title": "Course 69",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C70",
+        "code": "C070",
+        "title": "Course 70",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C71",
+        "code": "C071",
+        "title": "Course 71",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C72",
+        "code": "C072",
+        "title": "Laboratory 72",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "electronics"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C73",
+        "code": "C073",
+        "title": "Course 73",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C74",
+        "code": "C074",
+        "title": "Course 74",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "none",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "online",
+        "labCategory": ""
+      },
+      {
+        "id": "C75",
+        "code": "C075",
+        "title": "Course 75",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C76",
+        "code": "C076",
+        "title": "Laboratory 76",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C77",
+        "code": "C077",
+        "title": "Course 77",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C78",
+        "code": "C078",
+        "title": "Course 78",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C79",
+        "code": "C079",
+        "title": "Laboratory 79",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C80",
+        "code": "C080",
+        "title": "Course 80",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C81",
+        "code": "C081",
+        "title": "Course 81",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C82",
+        "code": "C082",
+        "title": "Course 82",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C83",
+        "code": "C083",
+        "title": "Course 83",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C84",
+        "code": "C084",
+        "title": "Course 84",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C85",
+        "code": "C085",
+        "title": "Laboratory 85",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C86",
+        "code": "C086",
+        "title": "Course 86",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C87",
+        "code": "C087",
+        "title": "Laboratory 87",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C88",
+        "code": "C088",
+        "title": "Course 88",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C89",
+        "code": "C089",
+        "title": "Course 89",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C90",
+        "code": "C090",
+        "title": "Laboratory 90",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C91",
+        "code": "C091",
+        "title": "Course 91",
+        "contactHours": 3,
+        "creditHours": 3,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C92",
+        "code": "C092",
+        "title": "Course 92",
+        "contactHours": 2,
+        "creditHours": 2,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "C93",
+        "code": "C093",
+        "title": "Laboratory 93",
+        "contactHours": 3,
+        "creditHours": 1,
+        "type": "lab",
+        "requiredRoomType": "lab",
+        "requiredFeatures": [
+          "computing"
+        ],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C094",
+        "code": "SYN-C094",
+        "title": "Supplementary course 94",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C095",
+        "code": "SYN-C095",
+        "title": "Supplementary course 95",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C096",
+        "code": "SYN-C096",
+        "title": "Supplementary course 96",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C097",
+        "code": "SYN-C097",
+        "title": "Supplementary course 97",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C098",
+        "code": "SYN-C098",
+        "title": "Supplementary course 98",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C099",
+        "code": "SYN-C099",
+        "title": "Supplementary course 99",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C100",
+        "code": "SYN-C100",
+        "title": "Supplementary course 100",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      },
+      {
+        "id": "SYN-C101",
+        "code": "SYN-C101",
+        "title": "Supplementary course 101",
+        "contactHours": 1,
+        "creditHours": 1,
+        "type": "lecture",
+        "requiredRoomType": "lecture",
+        "requiredFeatures": [],
+        "roomLock": [],
+        "mode": "physical",
+        "labCategory": ""
+      }
+    ],
+    "sections": [
+      {
+        "id": "BSCS-1A",
+        "label": "BSCS 1A",
+        "program": "BSCS",
+        "semester": 1,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-1B",
+        "label": "BSCS 1B",
+        "program": "BSCS",
+        "semester": 1,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-2A",
+        "label": "BSCS 2A",
+        "program": "BSCS",
+        "semester": 2,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-3A",
+        "label": "BSCS 3A",
+        "program": "BSCS",
+        "semester": 3,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-3B",
+        "label": "BSCS 3B",
+        "program": "BSCS",
+        "semester": 3,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-4A",
+        "label": "BSCS 4A",
+        "program": "BSCS",
+        "semester": 4,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-5A",
+        "label": "BSCS 5A",
+        "program": "BSCS",
+        "semester": 5,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-5B",
+        "label": "BSCS 5B",
+        "program": "BSCS",
+        "semester": 5,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-6A",
+        "label": "BSCS 6A",
+        "program": "BSCS",
+        "semester": 6,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSCS-7A",
+        "label": "BSCS 7A",
+        "program": "BSCS",
+        "semester": 7,
+        "strength": 40,
+        "targetDays": 3
+      },
+      {
+        "id": "BSCS-7B",
+        "label": "BSCS 7B",
+        "program": "BSCS",
+        "semester": 7,
+        "strength": 40,
+        "targetDays": 3
+      },
+      {
+        "id": "BSCS-8A",
+        "label": "BSCS 8A",
+        "program": "BSCS",
+        "semester": 8,
+        "strength": 40,
+        "targetDays": 3
+      },
+      {
+        "id": "BSCS-0A",
+        "label": "BSCS 0A",
+        "program": "BSCS",
+        "semester": 0,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-1A",
+        "label": "BSIT 1A",
+        "program": "BSIT",
+        "semester": 1,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-2A",
+        "label": "BSIT 2A",
+        "program": "BSIT",
+        "semester": 2,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-3A",
+        "label": "BSIT 3A",
+        "program": "BSIT",
+        "semester": 3,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-4A",
+        "label": "BSIT 4A",
+        "program": "BSIT",
+        "semester": 4,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-5A",
+        "label": "BSIT 5A",
+        "program": "BSIT",
+        "semester": 5,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-6A",
+        "label": "BSIT 6A",
+        "program": "BSIT",
+        "semester": 6,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSIT-7A",
+        "label": "BSIT 7A",
+        "program": "BSIT",
+        "semester": 7,
+        "strength": 40,
+        "targetDays": 3
+      },
+      {
+        "id": "BSIT-8A",
+        "label": "BSIT 8A",
+        "program": "BSIT",
+        "semester": 8,
+        "strength": 40,
+        "targetDays": 3
+      },
+      {
+        "id": "BSAI-1A",
+        "label": "BSAI 1A",
+        "program": "BSAI",
+        "semester": 1,
+        "strength": 40,
+        "targetDays": 4
+      },
+      {
+        "id": "BSAI-3A",
+        "label": "BSAI 3A",
+        "program": "BSAI",
+        "semester": 3,
+        "strength": 40,
+        "targetDays": 4
+      }
+    ],
+    "assignments": [
+      {
+        "id": "A1",
+        "offeringId": "A1",
+        "courseId": "C1",
+        "teacherId": "T1",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A2",
+        "offeringId": "A2",
+        "courseId": "C2",
+        "teacherId": "T1",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A3",
+        "offeringId": "A3",
+        "courseId": "C3",
+        "teacherId": "T2",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A4",
+        "offeringId": "A4",
+        "courseId": "C4",
+        "teacherId": "T2",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A5",
+        "offeringId": "A5",
+        "courseId": "C5",
+        "teacherId": "T3",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A6",
+        "offeringId": "A6",
+        "courseId": "C6",
+        "teacherId": "T4",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A7",
+        "offeringId": "A7",
+        "courseId": "C7",
+        "teacherId": "T5",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A8",
+        "offeringId": "A8",
+        "courseId": "C8",
+        "teacherId": "T5",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A9",
+        "offeringId": "A9",
+        "courseId": "C9",
+        "teacherId": "T6",
+        "sectionIds": [
+          "BSCS-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A10",
+        "offeringId": "A10",
+        "courseId": "C1",
+        "teacherId": "T7",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A11",
+        "offeringId": "A11",
+        "courseId": "C2",
+        "teacherId": "T7",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A12",
+        "offeringId": "A12",
+        "courseId": "C3",
+        "teacherId": "T1",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A13",
+        "offeringId": "A13",
+        "courseId": "C4",
+        "teacherId": "T2",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A14",
+        "offeringId": "A14",
+        "courseId": "C5",
+        "teacherId": "T3",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A15",
+        "offeringId": "A15",
+        "courseId": "C6",
+        "teacherId": "T4",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A16",
+        "offeringId": "A16",
+        "courseId": "C7",
+        "teacherId": "T8",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A17",
+        "offeringId": "A17",
+        "courseId": "C8",
+        "teacherId": "T5",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A18",
+        "offeringId": "A18",
+        "courseId": "C9",
+        "teacherId": "T6",
+        "sectionIds": [
+          "BSCS-1B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A19",
+        "offeringId": "A19",
+        "courseId": "C10",
+        "teacherId": "T9",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A20",
+        "offeringId": "A20",
+        "courseId": "C11",
+        "teacherId": "T9",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A21",
+        "offeringId": "A21",
+        "courseId": "C9",
+        "teacherId": "T10",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A22",
+        "offeringId": "A22",
+        "courseId": "C12",
+        "teacherId": "T11",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A23",
+        "offeringId": "A23",
+        "courseId": "C13",
+        "teacherId": "T12",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A24",
+        "offeringId": "A24",
+        "courseId": "C14",
+        "teacherId": "T13",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A25",
+        "offeringId": "A25",
+        "courseId": "C15",
+        "teacherId": "T13",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A26",
+        "offeringId": "A26",
+        "courseId": "C16",
+        "teacherId": "T4",
+        "sectionIds": [
+          "BSCS-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A27",
+        "offeringId": "A27",
+        "courseId": "C17",
+        "teacherId": "T14",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A28",
+        "offeringId": "A28",
+        "courseId": "C18",
+        "teacherId": "T14",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A29",
+        "offeringId": "A29",
+        "courseId": "C19",
+        "teacherId": "T11",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A30",
+        "offeringId": "A30",
+        "courseId": "C20",
+        "teacherId": "T15",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A31",
+        "offeringId": "A31",
+        "courseId": "C21",
+        "teacherId": "T16",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A32",
+        "offeringId": "A32",
+        "courseId": "C22",
+        "teacherId": "T17",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A33",
+        "offeringId": "A33",
+        "courseId": "C23",
+        "teacherId": "T18",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A34",
+        "offeringId": "A34",
+        "courseId": "C24",
+        "teacherId": "T10",
+        "sectionIds": [
+          "BSCS-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A35",
+        "offeringId": "A35",
+        "courseId": "C17",
+        "teacherId": "T14",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A36",
+        "offeringId": "A36",
+        "courseId": "C18",
+        "teacherId": "T14",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A37",
+        "offeringId": "A37",
+        "courseId": "C19",
+        "teacherId": "T11",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A38",
+        "offeringId": "A38",
+        "courseId": "C20",
+        "teacherId": "T15",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A39",
+        "offeringId": "A39",
+        "courseId": "C21",
+        "teacherId": "T16",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A40",
+        "offeringId": "A40",
+        "courseId": "C22",
+        "teacherId": "T17",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A41",
+        "offeringId": "A41",
+        "courseId": "C23",
+        "teacherId": "T18",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A42",
+        "offeringId": "A42",
+        "courseId": "C24",
+        "teacherId": "T19",
+        "sectionIds": [
+          "BSCS-3B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A43",
+        "offeringId": "A43",
+        "courseId": "C25",
+        "teacherId": "T20",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A44",
+        "offeringId": "A44",
+        "courseId": "C26",
+        "teacherId": "T21",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A45",
+        "offeringId": "A45",
+        "courseId": "C27",
+        "teacherId": "T21",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A46",
+        "offeringId": "A46",
+        "courseId": "C28",
+        "teacherId": "T22",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A47",
+        "offeringId": "A47",
+        "courseId": "C29",
+        "teacherId": "T22",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A48",
+        "offeringId": "A48",
+        "courseId": "C30",
+        "teacherId": "T23",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A49",
+        "offeringId": "A49",
+        "courseId": "C20",
+        "teacherId": "T15",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A50",
+        "offeringId": "A50",
+        "courseId": "C31",
+        "teacherId": "T24",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A51",
+        "offeringId": "A51",
+        "courseId": "C32",
+        "teacherId": "T25",
+        "sectionIds": [
+          "BSCS-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A52",
+        "offeringId": "A52",
+        "courseId": "C33",
+        "teacherId": "T26",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A53",
+        "offeringId": "A53",
+        "courseId": "C34",
+        "teacherId": "T27",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A54",
+        "offeringId": "A54",
+        "courseId": "C35",
+        "teacherId": "T28",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A55",
+        "offeringId": "A55",
+        "courseId": "C36",
+        "teacherId": "T29",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A56",
+        "offeringId": "A56",
+        "courseId": "C37",
+        "teacherId": "T30",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A57",
+        "offeringId": "A57",
+        "courseId": "C38",
+        "teacherId": "T13",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A58",
+        "offeringId": "A58",
+        "courseId": "C39",
+        "teacherId": "T31",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A59",
+        "offeringId": "A59",
+        "courseId": "C40",
+        "teacherId": "T31",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A60",
+        "offeringId": "A60",
+        "courseId": "C41",
+        "teacherId": "T25",
+        "sectionIds": [
+          "BSCS-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A61",
+        "offeringId": "A61",
+        "courseId": "C33",
+        "teacherId": "T32",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A62",
+        "offeringId": "A62",
+        "courseId": "C34",
+        "teacherId": "T27",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A63",
+        "offeringId": "A63",
+        "courseId": "C35",
+        "teacherId": "T28",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A64",
+        "offeringId": "A64",
+        "courseId": "C36",
+        "teacherId": "T29",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A65",
+        "offeringId": "A65",
+        "courseId": "C37",
+        "teacherId": "T30",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A66",
+        "offeringId": "A66",
+        "courseId": "C38",
+        "teacherId": "T13",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A67",
+        "offeringId": "A67",
+        "courseId": "C39",
+        "teacherId": "T33",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A68",
+        "offeringId": "A68",
+        "courseId": "C40",
+        "teacherId": "T33",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A69",
+        "offeringId": "A69",
+        "courseId": "C41",
+        "teacherId": "T25",
+        "sectionIds": [
+          "BSCS-5B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A70",
+        "offeringId": "A70",
+        "courseId": "C42",
+        "teacherId": "T29",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A71",
+        "offeringId": "A71",
+        "courseId": "C43",
+        "teacherId": "T29",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A72",
+        "offeringId": "A72",
+        "courseId": "C44",
+        "teacherId": "T34",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A73",
+        "offeringId": "A73",
+        "courseId": "C45",
+        "teacherId": "T33",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A74",
+        "offeringId": "A74",
+        "courseId": "C46",
+        "teacherId": "T35",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A75",
+        "offeringId": "A75",
+        "courseId": "C47",
+        "teacherId": "T8",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A76",
+        "offeringId": "A76",
+        "courseId": "C48",
+        "teacherId": "T31",
+        "sectionIds": [
+          "BSCS-6A",
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": true,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A77",
+        "offeringId": "A77",
+        "courseId": "C49",
+        "teacherId": "T31",
+        "sectionIds": [
+          "BSCS-6A",
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": true,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A78",
+        "offeringId": "A78",
+        "courseId": "C50",
+        "teacherId": "T36",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A79",
+        "offeringId": "A79",
+        "courseId": "C51",
+        "teacherId": "T25",
+        "sectionIds": [
+          "BSCS-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A80",
+        "offeringId": "A80",
+        "courseId": "C52",
+        "teacherId": "T37",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A81",
+        "offeringId": "A81",
+        "courseId": "C53",
+        "teacherId": "T37",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A82",
+        "offeringId": "A82",
+        "courseId": "C54",
+        "teacherId": "T38",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A83",
+        "offeringId": "A83",
+        "courseId": "C55",
+        "teacherId": "T39",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A84",
+        "offeringId": "A84",
+        "courseId": "C56",
+        "teacherId": "T24",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A85",
+        "offeringId": "A85",
+        "courseId": "C57",
+        "teacherId": "T40",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A86",
+        "offeringId": "A86",
+        "courseId": "C58",
+        "teacherId": "T41",
+        "sectionIds": [
+          "BSCS-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A87",
+        "offeringId": "A87",
+        "courseId": "C52",
+        "teacherId": "T37",
+        "sectionIds": [
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A88",
+        "offeringId": "A88",
+        "courseId": "C53",
+        "teacherId": "T37",
+        "sectionIds": [
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A89",
+        "offeringId": "A89",
+        "courseId": "C54",
+        "teacherId": "T38",
+        "sectionIds": [
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A90",
+        "offeringId": "A90",
+        "courseId": "C59",
+        "teacherId": "T35",
+        "sectionIds": [
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A91",
+        "offeringId": "A91",
+        "courseId": "C60",
+        "teacherId": "T1",
+        "sectionIds": [
+          "BSCS-7B"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A92",
+        "offeringId": "A92",
+        "courseId": "C61",
+        "teacherId": "T36",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A93",
+        "offeringId": "A93",
+        "courseId": "C62",
+        "teacherId": "T42",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A94",
+        "offeringId": "A94",
+        "courseId": "C63",
+        "teacherId": "T8",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A95",
+        "offeringId": "A95",
+        "courseId": "C64",
+        "teacherId": "T8",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A96",
+        "offeringId": "A96",
+        "courseId": "C65",
+        "teacherId": "T33",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A97",
+        "offeringId": "A97",
+        "courseId": "C66",
+        "teacherId": "T39",
+        "sectionIds": [
+          "BSCS-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A98",
+        "offeringId": "A98",
+        "courseId": "C67",
+        "teacherId": "T43",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A99",
+        "offeringId": "A99",
+        "courseId": "C68",
+        "teacherId": "T44",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A100",
+        "offeringId": "A100",
+        "courseId": "C1",
+        "teacherId": "T45",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A101",
+        "offeringId": "A101",
+        "courseId": "C2",
+        "teacherId": "T45",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A102",
+        "offeringId": "A102",
+        "courseId": "C3",
+        "teacherId": "T46",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A103",
+        "offeringId": "A103",
+        "courseId": "C4",
+        "teacherId": "T46",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A104",
+        "offeringId": "A104",
+        "courseId": "C69",
+        "teacherId": "T47",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A105",
+        "offeringId": "A105",
+        "courseId": "C6",
+        "teacherId": "T48",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A106",
+        "offeringId": "A106",
+        "courseId": "C7",
+        "teacherId": "T49",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A107",
+        "offeringId": "A107",
+        "courseId": "C8",
+        "teacherId": "T49",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A108",
+        "offeringId": "A108",
+        "courseId": "C70",
+        "teacherId": "T50",
+        "sectionIds": [
+          "BSIT-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A109",
+        "offeringId": "A109",
+        "courseId": "C10",
+        "teacherId": "T45",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A110",
+        "offeringId": "A110",
+        "courseId": "C11",
+        "teacherId": "T45",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A111",
+        "offeringId": "A111",
+        "courseId": "C16",
+        "teacherId": "T51",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A112",
+        "offeringId": "A112",
+        "courseId": "C71",
+        "teacherId": "T52",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A113",
+        "offeringId": "A113",
+        "courseId": "C72",
+        "teacherId": "T52",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A114",
+        "offeringId": "A114",
+        "courseId": "C12",
+        "teacherId": "T53",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A115",
+        "offeringId": "A115",
+        "courseId": "C9",
+        "teacherId": "T54",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A116",
+        "offeringId": "A116",
+        "courseId": "C13",
+        "teacherId": "T55",
+        "sectionIds": [
+          "BSIT-2A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A117",
+        "offeringId": "A117",
+        "courseId": "C17",
+        "teacherId": "T56",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A118",
+        "offeringId": "A118",
+        "courseId": "C18",
+        "teacherId": "T56",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A119",
+        "offeringId": "A119",
+        "courseId": "C31",
+        "teacherId": "T57",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A120",
+        "offeringId": "A120",
+        "courseId": "C22",
+        "teacherId": "T58",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A121",
+        "offeringId": "A121",
+        "courseId": "C23",
+        "teacherId": "T58",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A122",
+        "offeringId": "A122",
+        "courseId": "C73",
+        "teacherId": "T59",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A123",
+        "offeringId": "A123",
+        "courseId": "C21",
+        "teacherId": "T60",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A124",
+        "offeringId": "A124",
+        "courseId": "C24",
+        "teacherId": "T61",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A125",
+        "offeringId": "A125",
+        "courseId": "C74",
+        "teacherId": "T62",
+        "sectionIds": [
+          "BSIT-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A126",
+        "offeringId": "A126",
+        "courseId": "C75",
+        "teacherId": "T46",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A127",
+        "offeringId": "A127",
+        "courseId": "C76",
+        "teacherId": "T46",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A128",
+        "offeringId": "A128",
+        "courseId": "C34",
+        "teacherId": "T48",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A129",
+        "offeringId": "A129",
+        "courseId": "C20",
+        "teacherId": "T63",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A130",
+        "offeringId": "A130",
+        "courseId": "C30",
+        "teacherId": "T64",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A131",
+        "offeringId": "A131",
+        "courseId": "C77",
+        "teacherId": "T65",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A132",
+        "offeringId": "A132",
+        "courseId": "C25",
+        "teacherId": "T20",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A133",
+        "offeringId": "A133",
+        "courseId": "C32",
+        "teacherId": "T66",
+        "sectionIds": [
+          "BSIT-4A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A134",
+        "offeringId": "A134",
+        "courseId": "C26",
+        "teacherId": "T67",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A135",
+        "offeringId": "A135",
+        "courseId": "C27",
+        "teacherId": "T67",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A136",
+        "offeringId": "A136",
+        "courseId": "C39",
+        "teacherId": "T68",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A137",
+        "offeringId": "A137",
+        "courseId": "C40",
+        "teacherId": "T68",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A138",
+        "offeringId": "A138",
+        "courseId": "C78",
+        "teacherId": "T69",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A139",
+        "offeringId": "A139",
+        "courseId": "C79",
+        "teacherId": "T69",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A140",
+        "offeringId": "A140",
+        "courseId": "C61",
+        "teacherId": "T58",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A141",
+        "offeringId": "A141",
+        "courseId": "C41",
+        "teacherId": "T66",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A142",
+        "offeringId": "A142",
+        "courseId": "C80",
+        "teacherId": "T70",
+        "sectionIds": [
+          "BSIT-5A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A143",
+        "offeringId": "A143",
+        "courseId": "C28",
+        "teacherId": "T52",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A144",
+        "offeringId": "A144",
+        "courseId": "C29",
+        "teacherId": "T52",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A145",
+        "offeringId": "A145",
+        "courseId": "C81",
+        "teacherId": "T71",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A146",
+        "offeringId": "A146",
+        "courseId": "C36",
+        "teacherId": "T48",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A147",
+        "offeringId": "A147",
+        "courseId": "C82",
+        "teacherId": "T68",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A148",
+        "offeringId": "A148",
+        "courseId": "C46",
+        "teacherId": "T72",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A149",
+        "offeringId": "A149",
+        "courseId": "C47",
+        "teacherId": "T67",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A150",
+        "offeringId": "A150",
+        "courseId": "C48",
+        "teacherId": "T73",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A151",
+        "offeringId": "A151",
+        "courseId": "C49",
+        "teacherId": "T73",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A152",
+        "offeringId": "A152",
+        "courseId": "C51",
+        "teacherId": "T74",
+        "sectionIds": [
+          "BSIT-6A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A153",
+        "offeringId": "A153",
+        "courseId": "C83",
+        "teacherId": "T75",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A154",
+        "offeringId": "A154",
+        "courseId": "C84",
+        "teacherId": "T70",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A155",
+        "offeringId": "A155",
+        "courseId": "C85",
+        "teacherId": "T70",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A156",
+        "offeringId": "A156",
+        "courseId": "C86",
+        "teacherId": "T56",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A157",
+        "offeringId": "A157",
+        "courseId": "C87",
+        "teacherId": "T56",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A158",
+        "offeringId": "A158",
+        "courseId": "C88",
+        "teacherId": "T76",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A159",
+        "offeringId": "A159",
+        "courseId": "C65",
+        "teacherId": "T67",
+        "sectionIds": [
+          "BSIT-7A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A160",
+        "offeringId": "A160",
+        "courseId": "C89",
+        "teacherId": "T75",
+        "sectionIds": [
+          "BSIT-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A161",
+        "offeringId": "A161",
+        "courseId": "C90",
+        "teacherId": "T75",
+        "sectionIds": [
+          "BSIT-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A162",
+        "offeringId": "A162",
+        "courseId": "C5",
+        "teacherId": "T50",
+        "sectionIds": [
+          "BSIT-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A163",
+        "offeringId": "A163",
+        "courseId": "C65",
+        "teacherId": "T76",
+        "sectionIds": [
+          "BSIT-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A164",
+        "offeringId": "A164",
+        "courseId": "C91",
+        "teacherId": "T71",
+        "sectionIds": [
+          "BSIT-8A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A165",
+        "offeringId": "A165",
+        "courseId": "C1",
+        "teacherId": "T77",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A166",
+        "offeringId": "A166",
+        "courseId": "C2",
+        "teacherId": "T78",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A167",
+        "offeringId": "A167",
+        "courseId": "C3",
+        "teacherId": "T79",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A168",
+        "offeringId": "A168",
+        "courseId": "C4",
+        "teacherId": "T80",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A169",
+        "offeringId": "A169",
+        "courseId": "C69",
+        "teacherId": "T81",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A170",
+        "offeringId": "A170",
+        "courseId": "C6",
+        "teacherId": "T82",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2,
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A171",
+        "offeringId": "A171",
+        "courseId": "C7",
+        "teacherId": "T83",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A172",
+        "offeringId": "A172",
+        "courseId": "C8",
+        "teacherId": "T83",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A173",
+        "offeringId": "A173",
+        "courseId": "C70",
+        "teacherId": "T50",
+        "sectionIds": [
+          "BSAI-1A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A174",
+        "offeringId": "A174",
+        "courseId": "C28",
+        "teacherId": "T78",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A175",
+        "offeringId": "A175",
+        "courseId": "C29",
+        "teacherId": "T80",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A176",
+        "offeringId": "A176",
+        "courseId": "C17",
+        "teacherId": "T79",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A177",
+        "offeringId": "A177",
+        "courseId": "C18",
+        "teacherId": "T79",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A178",
+        "offeringId": "A178",
+        "courseId": "C92",
+        "teacherId": "T78",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A179",
+        "offeringId": "A179",
+        "courseId": "C93",
+        "teacherId": "T78",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lab",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A180",
+        "offeringId": "A180",
+        "courseId": "C6",
+        "teacherId": "T82",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1,
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A181",
+        "offeringId": "A181",
+        "courseId": "C24",
+        "teacherId": "T84",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A182",
+        "offeringId": "A182",
+        "courseId": "C21",
+        "teacherId": "T12",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          2
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "A183",
+        "offeringId": "A183",
+        "courseId": "C74",
+        "teacherId": "T85",
+        "sectionIds": [
+          "BSAI-3A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          3
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A094",
+        "offeringId": "SYN-A094",
+        "courseId": "SYN-C094",
+        "teacherId": "T9",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A095",
+        "offeringId": "SYN-A095",
+        "courseId": "SYN-C095",
+        "teacherId": "T10",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A096",
+        "offeringId": "SYN-A096",
+        "courseId": "SYN-C096",
+        "teacherId": "T11",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A097",
+        "offeringId": "SYN-A097",
+        "courseId": "SYN-C097",
+        "teacherId": "T12",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A098",
+        "offeringId": "SYN-A098",
+        "courseId": "SYN-C098",
+        "teacherId": "T13",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A099",
+        "offeringId": "SYN-A099",
+        "courseId": "SYN-C099",
+        "teacherId": "T14",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A100",
+        "offeringId": "SYN-A100",
+        "courseId": "SYN-C100",
+        "teacherId": "T15",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      },
+      {
+        "id": "SYN-A101",
+        "offeringId": "SYN-A101",
+        "courseId": "SYN-C101",
+        "teacherId": "T16",
+        "sectionIds": [
+          "BSCS-0A"
+        ],
+        "studentCount": null,
+        "roomLock": [],
+        "coTeacherIds": [],
+        "mustPrecede": null,
+        "pinned": null,
+        "kind": "lecture",
+        "blockPattern": [
+          1
+        ],
+        "shared": false,
+        "electiveGroup": "",
+        "notes": ""
+      }
+    ],
+    "constraints": {
+      "maxDaysPerSection": 5,
+      "minDaysPerSection": 1,
+      "maxDailyHours": 7,
+      "maxTeacherDailyHours": 7,
+      "gapTarget": 1,
+      "hardWeeklyCap": true,
+      "hardDailyCap": true,
+      "hardCourseSpread": false,
+      "hardFourDay": false,
+      "hardGapCap": false,
+      "allowLastSlotTheory": true,
+      "protectLunch": false,
+      "lunchSlot": null,
+      "shortDayHours": 4,
+      "earlyStartSlot": 1,
+      "priorities": {},
+      "targets": {
+        "fiveDay": 20,
+        "longGaps": 0,
+        "lateShort": 25,
+        "wishes": 10,
+        "idle": 2,
+        "lastPeriod": 10
+      }
+    }
+  }
+}

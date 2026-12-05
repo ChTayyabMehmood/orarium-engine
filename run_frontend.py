@@ -17,6 +17,7 @@ import errno
 import functools
 import http.server
 import json
+import os
 import threading
 import urllib.error
 import urllib.request
@@ -49,6 +50,7 @@ def main() -> None:
 
     if args.host not in {"127.0.0.1", "localhost"}:
         parser.error("This local-only server must bind to localhost.")
+    os.environ.setdefault("ORARIUM_DATA_DIR", str(ROOT / ".orarium"))
     handler = functools.partial(StudioHandler, directory=str(ROOT))
     url = f"http://{args.host}:{args.port}/frontend/"
     try:

@@ -29,7 +29,8 @@ export function compileEngineProblem(ds) {
       const soft = t.soft || {};
       return {
         teacher_id: t.id, name: t.name, role: t.role === 'visiting' ? 'VFM' : 'PFM',
-        max_weekly_hours: Number(t.maxWeeklyHours) || 15, max_daily_hours: Number(t.maxDailyHours) || 5,
+        max_weekly_hours: Number(t.maxWeeklyHours) || 15,
+        max_consecutive_hours: t.maxConsecutiveHours == null ? null : Number(t.maxConsecutiveHours), max_daily_hours: Number(t.maxDailyHours) || 5,
         available_windows: windows(t.availableWindows), unavailable: windows(t.hardUnavailable),
         fixed_busy: [],
         preferences: {
@@ -49,12 +50,12 @@ export function compileEngineProblem(ds) {
       };
     }),
     sections: ds.sections.map((s) => ({
-      section_id: s.id, program: s.program, semester: Number(s.semester) || 1, label: s.label,
+      section_id: s.id, program: s.program, semester: Number(s.semester ?? 1), label: s.label,
       student_count: Number(s.strength) || 0, target_days: Math.min(Number(s.targetDays) || 4, Number(rules.maxDaysPerSection) || 4),
       active_days: [], preferred_days: [], in_scope: true,
     })),
     courses: ds.courses.map((c) => ({
-      course_id: c.id, code: c.code, title: c.title, credit_hours: Number(c.creditHours) || Number(c.contactHours) || 0,
+      course_id: c.id, code: c.code, title: c.title, credit_hours: Number(c.creditHours ?? c.contactHours ?? 0),
       course_type: c.type === 'lab' ? 'lab' : 'theory', block_pattern: patternFor(c, {}),
       required_room_type: c.requiredRoomType, required_room_ids: c.roomLock || [], required_features: c.requiredFeatures || [],
       required_weekly_slots: Number(c.contactHours) || null,
@@ -244,14 +245,14 @@ export function setLocks(keys, on) {
   });
 }
 
-export async function publish(name) {
+export async function publish(name, sourceReviewed = false) {
   const dataset = structuredClone(state.dataset);
   const key = currentKey();
   const { sessions, missing, locked } = timetable();
   if (missing.length) throw new ApiError('Every class must be placed before publishing.', 'violations');
-  const published = { name, at: new Date().toISOString(), mark: key };
+  const published = { name, at: new Date().toISOString(), mark: key, ...(sourceReviewed ? { sourceReviewed } : {}) };
   const schedule = { ...state.schedule, sessions, lockedSessions: [...locked], published };
-  await api('/api/publish', { name, problem: compileEngineProblem(dataset), snapshot: { dataset, schedule } });
+  await api('/api/publish', { name, snapshot: { dataset, schedule } });
   if (currentKey() !== key) throw new ApiError('The data changed while publishing. Publish again.', 'violations');
   commit('Publish timetable', () => { state.schedule.published = published; });
 }

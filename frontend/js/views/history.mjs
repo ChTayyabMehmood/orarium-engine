@@ -156,6 +156,8 @@ function newSemester(rerender) {
         if (!keep) ds().assignments = [];
         state.schedule = null;
       });
+      try { await saveVersion(`Opened · ${term}`, 'auto'); }
+      catch (error) { toast('Server backup is unavailable', 'error', error.message); }
       closeOverlay(); toast('New semester started', 'success', keep ? 'Allocations were copied.' : `Add allocations for ${labelOf('sections', ds().sections[0]?.id) || 'your sections'} and others.`);
       await loadVersions(rerender);
     }),

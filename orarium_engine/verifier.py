@@ -23,7 +23,9 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
         input_errors = validate_problem(problem)
         if input_errors:
             return [{"type": "INVALID_PROBLEM", "detail": error} for error in input_errors]
-        ctx = EngineContext(problem)
+        # Verification checks placements directly and does not need to
+        # enumerate every possible time/room combination for every block.
+        ctx = EngineContext(problem, build_domains=False)
     violations: list[dict] = []
     if schedule.problem_id != problem.problem_id:
         violations.append({"type": "PROBLEM_MISMATCH", "expected": problem.problem_id,
@@ -35,6 +37,8 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
         violations.append({"type": "DUPLICATE_PLACEMENT", "count": len(schedule.placements) - len(pmap)})
 
     offerings = {o.offering_id: o for o in problem.offerings}
+    rooms = problem.room_map
+    courses = problem.course_map
     expected_keys = set(ctx.block_map.keys())
     got_keys = set(pmap.keys())
     for key in expected_keys - got_keys:
@@ -83,7 +87,7 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
             violations.append({"type": "TEACHER_UNAVAILABLE", "offering": block.offering_id,
                                "teacher": block.teacher_id, "day": place.day})
         if place.room_id is not None:
-            room = problem.room_map.get(place.room_id)
+            room = rooms.get(place.room_id)
             if room is None:
                 violations.append({"type": "UNKNOWN_ROOM", "offering": block.offering_id,
                                    "room": place.room_id})
@@ -150,6 +154,10 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
             violations.append({"type": "TEACHER_WEEKLY_CAP", "teacher": tid,
                                "hours": hours, "cap": teacher.max_weekly_hours})
     for (tid, day), slots in teacher_day.items():
+        consecutive = ctx.consecutive_caps.get(tid)
+        if consecutive is not None and (excess := ctx._consecutive(slots, consecutive)):
+            violations.append({"type": "TEACHER_CONSECUTIVE_CAP", "teacher": tid, "day": day,
+                               "cap": consecutive, "count": excess})
         cap = min(ctx.max_daily, ctx.teachers[tid].max_daily_hours) if tid in ctx.teachers else ctx.max_daily
         if len(slots) > cap and ctx.hard_teacher_daily:
             violations.append({"type": "TEACHER_DAILY_CAP", "teacher": tid,
@@ -191,7 +199,7 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
 
     # Course contact-hour audit.
     for o in problem.offerings:
-        course = problem.course_map[o.course_id]
+        course = courses[o.course_id]
         if course.mode == "unscheduled":
             continue
         got = sum(

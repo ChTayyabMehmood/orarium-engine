@@ -1741,8 +1741,7 @@
         "BSCS-1A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1767,8 +1766,7 @@
         "BSCS-1B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1793,8 +1791,7 @@
         "BSCS-2A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1819,8 +1816,7 @@
         "BSCS-2B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1845,8 +1841,7 @@
         "BSCS-3A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1871,8 +1866,7 @@
         "BSCS-3B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1897,8 +1891,7 @@
         "BSCS-4A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1923,8 +1916,7 @@
         "BSCS-4B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1949,8 +1941,7 @@
         "BSCS-5A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -1987,8 +1978,7 @@
         "BSCS-6A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2001,8 +1991,7 @@
         "BSCS-6A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2015,8 +2004,7 @@
         "BSCS-6B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2029,8 +2017,7 @@
         "BSCS-6B"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2043,8 +2030,7 @@
         "BSCS-7A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2112,8 +2098,7 @@
         "BSAI-3A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ],
       "mustPrecede": "A-CS-401L-BSAI-3A",
@@ -2140,8 +2125,7 @@
         "BSAI-4A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2166,8 +2150,7 @@
         "BSAI-5A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2192,8 +2175,7 @@
         "BSAI-6A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2218,8 +2200,7 @@
         "BSE-2A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2244,8 +2225,7 @@
         "BSE-4A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2270,8 +2250,7 @@
         "BSE-6A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ],
       "coTeacherIds": [
@@ -2299,8 +2278,7 @@
         "BSDS-3A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2325,8 +2303,7 @@
         "BSDS-5A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2351,8 +2328,7 @@
         "BSIT-1A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2377,8 +2353,7 @@
         "BSIT-3A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },
@@ -2391,8 +2366,7 @@
         "BSIT-5A"
       ],
       "blockPattern": [
-        1,
-        1,
+        2,
         1
       ]
     },

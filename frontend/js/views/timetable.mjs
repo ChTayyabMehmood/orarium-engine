@@ -153,25 +153,19 @@ export function render(root, params, rerender) {
   const selectedSessions = () => timetable().sessions.filter((s) => view.selected.has(s.id));
   const brokenSessions = () => timetable().sessions.filter((s) => (state.check?.broken || new Set()).has(s.id) && !timetable().locked.has(s.id));
 
-  /* Rearranging always includes missing classes, and broken ones when asked. */
-  const rearrange = (title, chosen, includeBroken) => {
+  const rearrange = (title, chosen, repairAll = false) => {
     const now = timetable();
-    const wanted = new Map(chosen.filter((s) => !now.locked.has(s.id)).map((s) => [s.id, s]));
-    if (includeBroken) brokenSessions().forEach((s) => wanted.set(s.id, s));
-    if (!wanted.size && !now.missing.length) { toast('Nothing can move', 'info', 'The classes involved are locked.'); return; }
-    proposeRearrange({ title, selected: [...wanted.values()], missing: now.missing,
-      note: brokenSessions().length ? 'Classes with problems are included so that the result is valid.' : '' });
+    const wanted = chosen.filter((s) => !now.locked.has(s.id));
+    const missing = repairAll ? now.missing : [];
+    if (!wanted.length && !missing.length) { toast('Nothing can move', 'info', 'Select at least one unlocked class.'); return; }
+    proposeRearrange({ title, selected: wanted, missing });
   };
 
-  /* The chosen class must change time. Classes sharing its teacher or a
-   * section may shift to make room; the engine changes as few as it can. */
   const anotherTime = () => {
     const [session] = selectedSessions();
-    const now = timetable();
-    const related = now.sessions.filter((s) => !now.locked.has(s.id) && (s.teacherId === session.teacherId || s.sectionIds.some((id) => session.sectionIds.includes(id))));
-    const wanted = new Map([...related, ...brokenSessions()].map((s) => [s.id, s]));
-    proposeRearrange({ title: 'Find another time', selected: [...wanted.values()], missing: now.missing, avoid: [session],
-      note: `${classTitle(session)} will get a new time. Other classes of the same teacher or sections move only if needed.` });
+    if (!session || timetable().locked.has(session.id)) return;
+    proposeRearrange({ title: 'Find another time', selected: [session], avoid: [session],
+      note: `${classTitle(session)} will need a different start time.` });
   };
 
   const startMove = async () => {
@@ -219,9 +213,9 @@ export function render(root, params, rerender) {
     'unlock-all': () => setLocks([...view.selected], false),
     move: startMove,
     room: showRooms,
-    rearrange: () => (view.selected.size === 1 ? anotherTime() : rearrange('Rearrange selection', selectedSessions(), brokenSessions().length > 0)),
-    fix: () => rearrange('Fix problems', [], true),
-    place: () => rearrange('Place missing classes', [], brokenSessions().length > 0),
+    rearrange: () => (view.selected.size === 1 ? anotherTime() : rearrange('Rearrange selection', selectedSessions())),
+    fix: () => rearrange('Fix problems', brokenSessions(), true),
+    place: () => rearrange('Place missing classes', [], true),
   };
   on(root, 'click', '[data-do]', (button) => act[button.dataset.do]());
   on(root, 'click', '[data-mode]', (button) => { view.mode = button.dataset.mode; view.moving = null; rerender(); });

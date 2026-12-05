@@ -18,6 +18,10 @@ python3 run_frontend.py
 
 The Studio opens at <http://127.0.0.1:8000/frontend/> with a fictional sample department and its timetable. To use your own data, follow the [user guide](docs/USER_GUIDE.md).
 
+## Assignment 3 handover
+
+Load `extra/datasets/assignment-3.json` through **Import → JSON dataset or updates**. Follow the [Assignment 3 guide](docs/ASSIGNMENT_3.md) for the recorded workflow, evidence reproduction, and the dataset assumptions. Use **University timetable workbook** to import department sheets locally. The workbook review identifies source rows that require coordinator confirmation before publication.
+
 ## Default week
 
 Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer four teaching days (a fifth is allowed), and days of four hours or fewer prefer to start by 9:30. All policies are editable.

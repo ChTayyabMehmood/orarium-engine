@@ -17,3 +17,6 @@ engine_output/
 .venv/
 venv/
 env/
+
+# Private local timetable history and workbook data.
+.orarium/

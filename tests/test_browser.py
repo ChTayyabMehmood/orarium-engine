@@ -498,6 +498,7 @@ def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
         # Slow animation frames, as on a loaded machine.
         page.evaluate("window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 400)")
         page.click("#importButton")
+        page.get_by_role("button", name="JSON dataset or updates").click()
         page.set_input_files("#quickFile", str(bad))
         page.locator("#quickText").wait_for()
         page.get_by_role("button", name="Check JSON").click()
@@ -510,6 +511,7 @@ def test_json_import_excel_export_and_print(browser, tmp_path):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), timetable(), "data/rooms")
         page.click("#importButton")
+        page.get_by_role("button", name="JSON dataset or updates").click()
         assert page.locator('#quickFile').get_attribute('accept') == '.json,application/json'
         assert page.get_by_text('Build your JSON').is_visible()
         page.locator('#quickText').fill(json.dumps({"rooms": [{"id": "R1", "capacity": 90}]}))
@@ -610,5 +612,42 @@ def test_sample_department_and_phone_layout(browser):
         goto(page, "timetable")
         assert page.locator(".agenda").is_visible()
         assert not page.locator(".timetable-main .week-shell").is_visible()
+        assert not errors
+        context.close()
+
+
+def test_university_workbook_import_previews_and_keeps_source_exceptions(browser, tmp_path):
+    from orarium_engine.xlsx import write_workbook
+
+    header = ["Course Code", "Course Title", "Status", "Cr. Hrs", "Resource Person",
+              "", "Mon", "Tue", "Wed", "Thu", "Fri"]
+    source = write_workbook([
+        {"name": "BSAI", "rows": [header,
+            ["Course Code", "Semester 1 A", "", "", "", "Course/Lab"],
+            ["CSL 114", "Computing Lab", "R", 1, "Teacher One", "Lab", "8:30-11:25(NW-L)"],
+            ["FYP 400", "Final Year Project", "R", 3, "Teacher One", "Project"]]},
+        {"name": "MSAI", "rows": [header,
+            ["Course Code", "Semester 1 A", "", "", "", "Course/Lab"],
+            ["CSC 701", "Research Methods", "V", 3, "Teacher Two", "Course", "6:00-9:00(F4)"]]},
+    ])
+    path = tmp_path / "university.xlsx"
+    path.write_bytes(source)
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable())
+        page.click("#importButton")
+        page.get_by_role("button", name="University timetable workbook").click()
+        page.set_input_files("#departmentWorkbook", str(path))
+        page.get_by_role("button", name="Check workbook").click()
+        page.get_by_text("1 sections · 1 faculty · 1 courses · 1 rooms · 1 allocations").wait_for()
+        assert saved(page)["dataset"]["meta"]["term"] == "Fall"
+        page.get_by_role("button", name="Import workbook").click()
+        toast(page, "University workbook imported")
+        result = saved(page)
+        assert result["dataset"]["sections"][0]["program"] == "BSAI"
+        assert result["dataset"]["courses"][0]["type"] == "lab"
+        assert result["schedule"]["sessions"][0]["duration"] == 3
+        review = result["dataset"]["meta"]["importReview"]
+        assert review["skippedSheets"] == ["MSAI"]
+        assert any("FYP 400" in issue for issue in review["issues"])
         assert not errors
         context.close()

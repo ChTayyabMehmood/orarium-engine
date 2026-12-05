@@ -27,6 +27,7 @@ from .history import (
 from .models import Placement, Problem, Schedule
 from .regeneration import regenerate
 from .search import SolveOptions, solve
+from .studio_dataset import convert as studio_problem
 from .verifier import verify_summary
 from .xlsx import read_workbook, write_workbook
 
@@ -62,11 +63,14 @@ def _data_request(path, request):
 
 def _publish(request):
     """Save a version as published only if the engine verifies its own placements."""
-    problem = Problem.from_dict(request["problem"])
     snapshot = request["snapshot"]
-    assignments = {a["id"] for a in snapshot["dataset"]["assignments"]}
-    if assignments != {o.offering_id for o in problem.offerings}:
-        raise ValueError("The rules sent do not match the dataset being published.")
+    dataset = snapshot["dataset"]
+    if dataset.get("meta", {}).get("importReview") and snapshot["schedule"].get("published", {}).get("sourceReviewed") is not True:
+        raise ValueError("Confirm the department workbook inputs before publication.")
+    problem = studio_problem(dataset)
+    unsupported = problem.source["diagnostics"]
+    if unsupported:
+        raise ValueError("Resolve unsupported teaching allocation fields before publication.")
     placements = [Placement(
         offering_id=s["offeringId"], block_index=int(s["blockIndex"]), day=s["day"],
         start_slot=int(s["startSlot"]), slots=[int(x) for x in s["slots"]],

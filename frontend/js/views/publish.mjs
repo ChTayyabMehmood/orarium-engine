@@ -5,6 +5,7 @@ import { VIEWS, tablesFor, workbookSheets, heading } from '../exports.mjs';
 import { buildWorkbook, XLSX_TYPE } from '../api.mjs';
 import { $, $$, esc, attr, icon, options, openModal, closeOverlay, downloadFile, toast, formError } from '../ui.mjs';
 import { failureText } from './common.mjs';
+import { reviewSummary } from './import.mjs';
 
 /* Returns 'Published' or 'Draft', or throws when the timetable may not leave. */
 async function exportStatus() {
@@ -86,19 +87,24 @@ export function openExport(preset = null) {
 
 export function openPublish() {
   const name = [ds().meta.term, 'timetable'].filter(Boolean).join(' ');
+  const sourceReview = ds().meta.importReview;
   openModal({
     title: 'Publish timetable',
     body: `<div class="form"><p>Publishing saves a permanent version after the engine checks every mandatory rule once more.</p>
+      ${sourceReview ? `<div class="alert is-warn">${reviewSummary(sourceReview)}</div>
+        <label class="check"><input type="checkbox" id="publishReview" /> I reviewed the workbook findings and verified enrollment, room capacities and equipment, faculty availability and limits, and protected periods for this timetable.</label>` : ''}
       <div class="field"><label for="publishName">Version name</label><input id="publishName" value="${attr(name)}" /></div>
       <div class="form-error" id="formError" role="alert"></div></div>`,
     footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-primary" data-publish>Publish</button>',
     onMount: (panel) => panel.querySelector('[data-publish]').addEventListener('click', async (event) => {
       const value = $('#publishName', panel).value.trim();
       if (!value) { formError('Enter a name.'); return; }
+      const reviewed = $('#publishReview', panel)?.checked === true;
+      if (sourceReview && !reviewed) { formError('Confirm the department inputs before publishing.'); return; }
       const button = event.currentTarget;
       button.disabled = true;
       try {
-        await publish(value);
+        await publish(value, reviewed);
         closeOverlay();
         toast('Timetable published', 'success', value, { label: 'Export', run: () => openExport() });
       } catch (error) {

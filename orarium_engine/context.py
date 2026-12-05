@@ -60,7 +60,7 @@ class EvalResult:
 
 
 class EngineContext:
-    def __init__(self, problem: Problem, deadline: float | None = None):
+    def __init__(self, problem: Problem, deadline: float | None = None, *, build_domains: bool = True):
         self.p = problem
         self.deadline = deadline
         self.rules = problem.rules
@@ -93,6 +93,8 @@ class EngineContext:
 
         self.rooms = {r.room_id: r for r in problem.rooms if r.active}
         self.teachers = {t.teacher_id: t for t in problem.teachers}
+        self.consecutive_caps = {t.teacher_id: t.max_consecutive_hours for t in problem.teachers
+                                 if t.max_consecutive_hours is not None}
         self.sections = {s.section_id: s for s in problem.sections}
         self.courses = problem.course_map
         self.offering_map = {o.offering_id: o for o in problem.offerings}
@@ -129,6 +131,10 @@ class EngineContext:
             for s in problem.sections
         }
         self.section_size = {s.section_id: s.student_count for s in problem.sections}
+        fairness_groups: dict[tuple[str, int], list[str]] = defaultdict(list)
+        for section in problem.sections:
+            fairness_groups[(section.program, section.semester)].append(section.section_id)
+        self.fairness_groups = tuple(group for group in fairness_groups.values() if len(group) > 1)
 
         # Blocks.
         self.blocks: list[Block] = []
@@ -164,11 +170,12 @@ class EngineContext:
         self.pinned: set[tuple[str, int]] = set()
         self.domains: dict[tuple[str, int], list[Placement]] = {}
         self.domain_signatures: dict[tuple[str, int], set[tuple]] = {}
-        for block in self.blocks:
-            self.domains[block.key] = self._build_domain(block)
-            self.domain_signatures[block.key] = {
-                (p.day, p.start_slot, p.room_id) for p in self.domains[block.key]
-            }
+        if build_domains:
+            for block in self.blocks:
+                self.domains[block.key] = self._build_domain(block)
+                self.domain_signatures[block.key] = {
+                    (p.day, p.start_slot, p.room_id) for p in self.domains[block.key]
+                }
 
     def pin(self, fixed: dict[tuple[str, int], Placement]) -> list[tuple[str, int]]:
         """Restrict blocks to exact placements; return the keys that are no longer legal."""
@@ -294,7 +301,7 @@ class EngineContext:
 
     def _build_domain(self, block: Block) -> list[Placement]:
         rooms = self._room_candidates(block)
-        if not rooms:
+        if not rooms or block.duration > self.consecutive_caps.get(block.teacher_id, block.duration):
             return []
         allowed_days = set(self.days)
         for sid in block.section_ids:
@@ -681,6 +688,10 @@ class EngineContext:
                 violations.append({"type": "TEACHER_WEEKLY_CAP", "teacher": tid,
                                    "hours": hours, "cap": teacher.max_weekly_hours})
         for (tid, day), slots in teacher_day_slots.items():
+            if tid in self.consecutive_caps and (excess := self._consecutive(slots, self.consecutive_caps[tid])):
+                hard += excess
+                violations.append({"type": "TEACHER_CONSECUTIVE_CAP", "teacher": tid, "day": day,
+                                   "cap": self.consecutive_caps[tid], "count": excess})
             cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
             if self.hard_teacher_daily and len(slots) > cap:
                 hard += len(slots) - cap
@@ -758,24 +769,8 @@ class EngineContext:
                             "day": day, "gap": r, "target": self.gap_target,
                         })
 
-        def consecutive_over_3(slots: set[int]) -> int:
-            if len(slots) <= 3:
-                return 0
-            ordered = sorted(slots)
-            penalty, run = 0, 1
-            for i in range(1, len(ordered)):
-                if ordered[i] == ordered[i - 1] + 1:
-                    run += 1
-                else:
-                    penalty += max(0, run - 3)
-                    run = 1
-            return penalty + max(0, run - 3)
-
-        s2 = 0
-        for slots in section_day_slots.values():
-            s2 += consecutive_over_3(slots)
-        for slots in teacher_day_slots.values():
-            s2 += consecutive_over_3(slots)
+        s2 = sum(self._consecutive(slots) for slots in section_day_slots.values())
+        s2 += sum(self._consecutive(slots) for slots in teacher_day_slots.values())
 
         s3 = 0
         for key, place in placements.items():
@@ -833,13 +828,8 @@ class EngineContext:
             }
             for sid in self.sections
         }
-        groups: dict[tuple[str, int], list[str]] = defaultdict(list)
-        for s in self.p.sections:
-            groups[(s.program, s.semester)].append(s.section_id)
         s9 = 0
-        for members in groups.values():
-            if len(members) < 2:
-                continue
+        for members in self.fairness_groups:
             for metric in ("gaps", "days_used", "room_switches"):
                 values = [section_metrics[m][metric] for m in members]
                 s9 += max(values) - min(values)
@@ -1179,8 +1169,8 @@ class EngineContext:
         return groups
 
     @staticmethod
-    def _consecutive(slots: set[int]) -> int:
-        if len(slots) <= 3:
+    def _consecutive(slots: set[int], cap: int = 3) -> int:
+        if len(slots) <= cap:
             return 0
         ordered = sorted(slots)
         penalty, run = 0, 1
@@ -1188,9 +1178,9 @@ class EngineContext:
             if ordered[i] == ordered[i - 1] + 1:
                 run += 1
             else:
-                penalty += max(0, run - 3)
+                penalty += max(0, run - cap)
                 run = 1
-        return penalty + max(0, run - 3)
+        return penalty + max(0, run - cap)
 
     def _score_state(self, st: dict, block_count: int) -> EvalResult:
         w = self.weights
@@ -1210,6 +1200,8 @@ class EngineContext:
             if teacher and self.hard_teacher_cap and hours > teacher.max_weekly_hours:
                 hard += hours - teacher.max_weekly_hours
         for (tid, day), slots in st["teacher_day_slots"].items():
+            if tid in self.consecutive_caps:
+                hard += self._consecutive(slots, self.consecutive_caps[tid])
             cap = min(self.max_daily, self.teachers[tid].max_daily_hours) if tid in self.teachers else self.max_daily
             if self.hard_teacher_daily and len(slots) > cap:
                 hard += len(slots) - cap
@@ -1274,9 +1266,6 @@ class EngineContext:
                 if sec and days_used > sec.target_days:
                     s8 += days_used - sec.target_days
 
-        groups: dict[tuple[str, int], list[str]] = defaultdict(list)
-        for s in self.p.sections:
-            groups[(s.program, s.semester)].append(s.section_id)
         section_metrics = {
             sid: {
                 "gaps": st["sec_gaps"].get(sid, 0),
@@ -1286,9 +1275,7 @@ class EngineContext:
             for sid in self.sections
         }
         s9 = 0
-        for members in groups.values():
-            if len(members) < 2:
-                continue
+        for members in self.fairness_groups:
             for metric in ("gaps", "days_used", "room_switches"):
                 values = [section_metrics[m][metric] for m in members]
                 s9 += max(values) - min(values)
@@ -1346,6 +1333,9 @@ class EngineContext:
         empty = {k: len(v) for k, v in self.domains.items() if not v}
         block_count = len(self.blocks)
         domain_total = sum(len(v) for v in self.domains.values())
+        teacher_hours: Counter[str] = Counter()
+        for offering in self.p.offerings:
+            teacher_hours[offering.teacher_id] += sum(offering.block_pattern)
         return {
             "blocks": block_count,
             "offerings": len(self.offering_blocks),
@@ -1353,12 +1343,8 @@ class EngineContext:
             "average_domain": round(domain_total / max(block_count, 1), 1),
             "min_domain": min((len(v) for v in self.domains.values()), default=0),
             "teacher_overload": [
-                {"teacher": t.teacher_id,
-                 "hours": sum(sum(o.block_pattern) for o in self.p.offerings
-                              if o.teacher_id == t.teacher_id),
-                 "cap": t.max_weekly_hours}
+                {"teacher": t.teacher_id, "hours": teacher_hours[t.teacher_id], "cap": t.max_weekly_hours}
                 for t in self.p.teachers
-                if sum(sum(o.block_pattern) for o in self.p.offerings
-                       if o.teacher_id == t.teacher_id) > t.max_weekly_hours
+                if teacher_hours[t.teacher_id] > t.max_weekly_hours
             ],
         }

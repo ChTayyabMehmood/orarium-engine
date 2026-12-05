@@ -75,6 +75,7 @@ class Teacher:
     fixed_busy: list[SlotWindow] = field(default_factory=list)         # MS/PhD etc.
     preferences: dict = field(default_factory=dict)
     qualified_courses: list[str] = field(default_factory=list)
+    max_consecutive_hours: int | None = None
 
     def to_dict(self) -> dict:
         d = asdict(self)

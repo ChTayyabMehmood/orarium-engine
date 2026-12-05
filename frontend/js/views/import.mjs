@@ -3,8 +3,11 @@ import { normalizeDataset, slotId } from '../model.mjs';
 import { state, ds, commit, demoWork, replaceWork } from '../store.mjs';
 import { structuralProblems, emptyDataset } from '../workbook.mjs';
 import { $, esc, attr, icon, openModal, closeOverlay, confirmDialog, downloadFile, toast } from '../ui.mjs';
-import { safetyCopy } from './history.mjs';
+import { safetyCopy, saveVersion } from './history.mjs';
 import { prepareQuickJson } from '../quick-json.mjs';
+import { readSheets, buildWorkbook, XLSX_TYPE } from '../api.mjs';
+import { importDepartmentWorkbook } from '../department-workbook.mjs';
+import { dataSheets, readDataWorkbook } from '../workbook.mjs';
 
 const fileName = (suffix) => `orarium-${(ds().meta.term || 'data').toLowerCase().replace(/[^a-z0-9]+/g, '-')}${suffix}`;
 
@@ -98,7 +101,100 @@ export function openQuickJson() {
     } });
 }
 
-export const openImport = openQuickJson;
+export function reviewSummary(review) {
+  if (!review) return '';
+  return `<p>${esc(review.sourceRows)} source rows and ${esc(review.historicalSessions)} historical sessions were read. ${review.skippedSheets.length ? `Sheets outside this import: ${esc(review.skippedSheets.join(', '))}.` : ''}</p>
+    <p>Draft assumptions: 40 students per section, 80 seats per room, provisional faculty limits, unrestricted availability, and no protected periods. Review teaching allocations, visiting faculty, shared classes, and the lab inventory.</p>
+    <details><summary>Workbook findings (${review.issues.length})</summary><ul class="plain rows">${review.issues.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></details>`;
+}
+
+function openExcelImport(department) {
+  let candidate = null, revision = 0;
+  const summary = (data) => `${data.sections.length} sections · ${data.teachers.length} faculty · ${data.courses.length} courses · ${data.rooms.length} rooms · ${data.assignments.length} allocations`;
+  openModal({
+    title: department ? 'Import university timetable' : 'Update records from Excel',
+    wide: true,
+    body: `<div class="form">
+      <p>${department ? 'Read the Fall 2026 timetable or another workbook with the same programme-sheet layout. This opens a new working dataset and keeps a copy of the current semester in History.' : 'Use the Studio workbook to add or update records by ID. Existing records and timetable placements are retained.'}</p>
+      <div class="field"><label for="departmentWorkbook">Excel workbook</label><input id="departmentWorkbook" type="file" accept=".xlsx" /></div>
+      ${department ? `<div class="field-grid"><div class="field"><label for="sourceTerm">Semester</label><input id="sourceTerm" value="Fall 2026" /></div>
+      <div class="field"><label for="sourceInstitution">Campus or department</label><input id="sourceInstitution" value="Bahria University Lahore" /></div></div>` : ''}
+      <div id="workbookPreview" aria-live="polite"></div></div>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Cancel</button><button class="btn btn-ghost" data-preview>Check workbook</button><button class="btn btn-primary" data-apply disabled>Import workbook</button>',
+    onMount: (panel) => {
+      const preview = $('#workbookPreview', panel);
+      const apply = $('[data-apply]', panel);
+      const check = $('[data-preview]', panel);
+      const invalidate = () => { revision++; candidate = null; apply.disabled = true; preview.innerHTML = ''; };
+      panel.querySelectorAll('input').forEach((input) => input.addEventListener('input', invalidate));
+      check.addEventListener('click', async () => {
+        invalidate();
+        const at = revision;
+        const file = $('#departmentWorkbook', panel).files[0];
+        check.disabled = true;
+        try {
+          if (!file || !/\.xlsx$/i.test(file.name)) throw new Error('Choose an .xlsx workbook.');
+          const term = $('#sourceTerm', panel)?.value.trim(), institution = $('#sourceInstitution', panel)?.value.trim();
+          if (department && (!term || !institution)) throw new Error('Enter the semester and campus or department.');
+          preview.textContent = 'Reading workbook…';
+          const sheets = await readSheets(file);
+          if (!panel.isConnected || at !== revision) return;
+          const result = department ? importDepartmentWorkbook(sheets, { term, institution }) : readDataWorkbook(sheets, ds());
+          const problems = result.problems || structuralProblems(result.dataset);
+          if (problems.length) throw new Error(problems.slice(0, 12).join(' '));
+          candidate = result;
+          preview.innerHTML = `<div class="alert ${department ? 'is-warn' : 'is-good'}"><b>${esc(summary(result.dataset))}</b>${reviewSummary(result.review)}</div>`;
+          apply.disabled = false;
+        } catch (error) {
+          if (panel.isConnected && at === revision) preview.innerHTML = `<div class="alert is-bad" role="alert">${esc(error.message)}</div>`;
+        } finally {
+          if (panel.isConnected) check.disabled = false;
+        }
+      });
+      apply.addEventListener('click', async () => {
+        const result = candidate;
+        if (!result) return;
+        apply.disabled = true;
+        try {
+          if (department) await saveVersion(`Before university workbook import · ${ds().meta.term || 'Timetable'}`, 'auto');
+          if (!panel.isConnected || result !== candidate) return;
+          if (department) replaceWork(result.dataset, result.schedule, 'Import university workbook');
+          else commit('Import Excel records', () => { state.dataset = result.dataset; });
+          closeOverlay();
+          toast(department ? 'University workbook imported' : 'Excel records applied', 'success');
+          if (department) location.hash = '#/home';
+        } catch (error) {
+          if (!panel.isConnected) return;
+          preview.innerHTML = `<div class="alert is-bad" role="alert">${esc(error.message)}</div>`;
+          apply.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+export function openImport() {
+  openModal({
+    title: 'Import data',
+    body: `<div class="form"><div class="menu">
+      <button type="button" class="btn btn-primary" data-import-source>${icon('file-xls')} University timetable workbook</button>
+      <button type="button" class="btn btn-ghost" data-import-excel>${icon('file-xls')} Studio records workbook</button>
+      <button type="button" class="btn btn-ghost" data-import-json>${icon('code')} JSON dataset or updates</button>
+      <button type="button" class="btn btn-ghost" data-import-template>${icon('download-simple')} Download Studio records workbook</button>
+    </div></div>`,
+    footer: '<button class="btn btn-ghost" data-close-overlay>Close</button>',
+    onMount: (panel) => {
+      $('[data-import-source]', panel).addEventListener('click', () => openExcelImport(true));
+      $('[data-import-excel]', panel).addEventListener('click', () => openExcelImport(false));
+      $('[data-import-json]', panel).addEventListener('click', openQuickJson);
+      $('[data-import-template]', panel).addEventListener('click', async () => {
+        try {
+          downloadFile(fileName('-records.xlsx'), await buildWorkbook(dataSheets(ds())), XLSX_TYPE);
+        } catch (error) { toast('Could not download records', 'error', error.message); }
+      });
+    },
+  });
+}
 
 export function openDatasetMenu() {
   const meta = ds().meta;

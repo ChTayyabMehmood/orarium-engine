@@ -6,16 +6,16 @@ import { teacherPaint } from './availability.mjs';
 const split = (text) => String(text || '').split('|').map((s) => s.trim()).filter(Boolean);
 
 const TABLES = {
-  teachers: { name: 'Teachers', headers: ['id', 'name', 'role', 'maxWeeklyHours', 'maxDailyHours'], required: ['id', 'name'],
-    numbers: ['maxWeeklyHours', 'maxDailyHours'], choices: { role: ['regular', 'visiting'] },
-    row: (t) => [t.id, t.name, t.role, t.maxWeeklyHours, t.maxDailyHours], build: (r) => r, normalize: normalizeTeacher },
+  teachers: { name: 'Teachers', headers: ['id', 'name', 'role', 'maxWeeklyHours', 'maxDailyHours', 'maxConsecutiveHours'], required: ['id', 'name'],
+    numbers: ['maxWeeklyHours', 'maxDailyHours', 'maxConsecutiveHours'], choices: { role: ['regular', 'visiting'] },
+    row: (t) => [t.id, t.name, t.role, t.maxWeeklyHours, t.maxDailyHours, t.maxConsecutiveHours ?? ''], build: (r) => r, normalize: normalizeTeacher },
   rooms: { name: 'Rooms', headers: ['id', 'name', 'type', 'capacity', 'building', 'features'], required: ['id', 'name', 'type', 'capacity'],
     numbers: ['capacity'], choices: { type: ['lecture', 'lab'] },
     row: (r) => [r.id, r.name, r.type, r.capacity, r.building || '', (r.features || []).join('|')],
     build: (r) => ({ ...r, features: split(r.features) }), normalize: normalizeRoom },
-  courses: { name: 'Courses', headers: ['id', 'code', 'title', 'type', 'contactHours', 'requiredFeatures', 'roomLock', 'mode'], required: ['id', 'code', 'type'],
-    numbers: ['contactHours'], choices: { type: ['lecture', 'lab'], mode: ['physical', 'online'] },
-    row: (c) => [c.id, c.code, c.title, c.type, c.contactHours, (c.requiredFeatures || []).join('|'), (c.roomLock || []).join('|'), c.mode],
+  courses: { name: 'Courses', headers: ['id', 'code', 'title', 'type', 'creditHours', 'contactHours', 'requiredFeatures', 'roomLock', 'mode'], required: ['id', 'code', 'type'],
+    numbers: ['creditHours', 'contactHours'], choices: { type: ['lecture', 'lab'], mode: ['physical', 'online'] },
+    row: (c) => [c.id, c.code, c.title, c.type, c.creditHours, c.contactHours, (c.requiredFeatures || []).join('|'), (c.roomLock || []).join('|'), c.mode],
     build: (r) => ({ ...r, requiredFeatures: split(r.requiredFeatures), roomLock: split(r.roomLock) }), normalize: normalizeCourse },
   sections: { name: 'Sections', headers: ['id', 'label', 'program', 'semester', 'strength', 'targetDays'], required: ['id', 'label', 'strength'],
     numbers: ['semester', 'strength', 'targetDays'], choices: {},
@@ -86,7 +86,7 @@ export function readDataWorkbook(sheets, dataset, mode = 'merge') {
       const before = problems.length;
       const bad = (text) => problems.push(`${table.name} row ${line}: ${text}`);
       table.required.forEach((h) => { if (!record[h]) bad(`${h} is required.`); });
-      table.numbers.forEach((h) => { if (record[h] && !(Number.isInteger(Number(record[h])) && Number(record[h]) > 0)) bad(`${h} must be a positive whole number.`); });
+      table.numbers.forEach((h) => { if (record[h] && !(Number.isInteger(Number(record[h])) && Number(record[h]) >= (h === 'creditHours' || h === 'semester' ? 0 : 1))) bad(`${h} must be a positive whole number.`); });
       Object.entries(table.choices).forEach(([h, values]) => { if (record[h] && !values.includes(record[h].toLowerCase())) bad(`${h} must be ${values.join(' or ')}.`); });
       if (seen.has(record.id)) bad(`repeated id ${record.id}.`);
       seen.add(record.id);

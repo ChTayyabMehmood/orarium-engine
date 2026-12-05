@@ -70,6 +70,7 @@ def describe(names: _Names, violation: dict) -> str:
         "SPLIT_DAYS": f"{subject}: its weekly classes must be on different days.",
         "TEACHER_WEEKLY_CAP": (f"{teacher} teaches {violation.get('hours')} hours a week; "
                                f"the limit is {violation.get('cap')}."),
+        "TEACHER_CONSECUTIVE_CAP": f"{teacher} exceeds the consecutive teaching limit on {day}.",
         "TEACHER_DAILY_CAP": f"{teacher} exceeds the daily teaching limit on {day}.",
         "SECTION_DAILY_CAP": f"{section} has more classes on {day} than the daily limit.",
         "SECTION_DAYS": f"{section} uses more teaching days than allowed.",
@@ -143,12 +144,14 @@ def broken_blocks(ctx: EngineContext, schedule: Schedule) -> list[tuple[str, int
         for items in section_day.values():
             if len({slot for slot, _ in items}) > int(ctx.max_section_daily):
                 broken.update(key for _, key in items)
-    if ctx.hard_teacher_daily:
-        for (tid, _), items in teacher_day.items():
-            teacher = ctx.teachers.get(tid)
-            cap = min(ctx.max_daily, teacher.max_daily_hours) if teacher else ctx.max_daily
-            if len({slot for slot, _ in items}) > cap:
-                broken.update(key for _, key in items)
+    for (tid, _), items in teacher_day.items():
+        teacher = ctx.teachers.get(tid)
+        slots = {slot for slot, _ in items}
+        cap = min(ctx.max_daily, teacher.max_daily_hours) if teacher else ctx.max_daily
+        consecutive = ctx.consecutive_caps.get(tid)
+        if ((ctx.hard_teacher_daily and len(slots) > cap)
+                or (consecutive is not None and ctx._consecutive(slots, consecutive))):
+            broken.update(key for _, key in items)
     return sorted(broken)
 
 
@@ -178,7 +181,12 @@ def placement_options(problem: Problem, schedule: Schedule, key: tuple[str, int]
         raise SolveFailure("Unknown session.", INVALID_INPUT)
     others = [p for p in schedule.placements if (p.offering_id, p.block_index) != key]
     current = next((p for p in schedule.placements if (p.offering_id, p.block_index) == key), None)
-    base = verify(problem, Schedule(schedule.problem_id, others), ctx)
+    # Testing one block means it is temporarily absent. Its own missing-block,
+    # contact-hour and split-day findings would otherwise look pre-existing and
+    # hide a move that keeps the class on the same day as its sibling.
+    base = [v for v in verify(problem, Schedule(schedule.problem_id, others), ctx)
+            if not (v.get("offering") == key[0]
+                    and v.get("type") in {"MISSING_BLOCK", "COURSE_HOURS", "SPLIT_DAYS"})]
     taken: set[tuple] = {(p.room_id, p.day, s) for p in others for s in p.slots}
     rooms = ctx._room_candidates(block)
     slot_ids = sorted(ctx.slot_ids)

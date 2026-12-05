@@ -33,7 +33,10 @@ export function applyWeek(dataset, grid) {
     if (t.labUnavailableDays) t.labUnavailableDays = some(t.labUnavailableDays);
     if (t.theoryUnavailableDays) t.theoryUnavailableDays = some(t.theoryUnavailableDays);
     for (const key of ['avoidDays', 'preferDays', 'avoidLabDays', 'avoidTheoryDays']) if (t.soft?.[key]) t.soft[key] = some(t.soft[key]);
-    for (const key of ['avoidSlots', 'preferredSlots']) if (t.soft?.[key]) t.soft[key] = ids(t.soft[key]);
+    for (const key of ['avoidSlots', 'preferredSlots']) {
+      const values = t.soft?.[key];
+      if (values) t.soft[key] = [...ids(values.filter((v) => typeof v === 'number')), ...windows(values.filter((v) => typeof v === 'object'))];
+    }
     for (const holder of [t.typeUnavailable, t.soft?.typeAvoid]) {
       Object.keys(holder || {}).forEach((scope) => { holder[scope] = windows(holder[scope]); });
     }

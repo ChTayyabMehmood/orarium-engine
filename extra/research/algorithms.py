@@ -19,7 +19,7 @@ def _rank(score):
     return score.hard, score.soft
 
 
-def compare_run(problem, method, seed=42, evaluations=500, population_size=12, mutation=0.08):
+def compare_run(problem, method, seed=42, evaluations=500, population_size=12, mutation=0.08, initial_schedule=None):
     if method not in {'ga', 'sa'}:
         raise ValueError('method must be ga or sa')
     if evaluations < 2 or population_size < 2 or not 0 <= mutation <= 1:
@@ -41,7 +41,10 @@ def compare_run(problem, method, seed=42, evaluations=500, population_size=12, m
     def random_candidate():
         return {key: rng.choice(ctx.domains[key]) for key in keys}
 
-    initial = ctx.construct(seed=seed, max_restarts=10) or random_candidate()
+    if initial_schedule is None:
+        initial = ctx.construct(seed=seed, max_restarts=10) or random_candidate()
+    else:
+        initial = {(p.offering_id, p.block_index): p for p in initial_schedule.placements}
     initial_score = evaluate(initial)
     best, best_score = dict(initial), initial_score
     trace.append({'evaluations': used, 'hard': best_score.hard, 'soft': best_score.soft})
@@ -74,6 +77,17 @@ def compare_run(problem, method, seed=42, evaluations=500, population_size=12, m
                     child[key] = rng.choice(ctx.domains[key])
             score = evaluate(child)
             update(child, score)
+            # Try one repair of a clashing gene. The extra score consumes the
+            # same objective-evaluation budget as every search proposal.
+            clashes = sorted(score.clashing_keys)
+            if score.hard and clashes and used < evaluations:
+                repaired = dict(child)
+                key = rng.choice(clashes)
+                repaired[key] = a[key] if a[key] != child[key] else rng.choice(ctx.domains[key])
+                repaired_score = evaluate(repaired)
+                update(repaired, repaired_score)
+                if _rank(repaired_score) < _rank(score):
+                    child, score = repaired, repaired_score
             population.append((child, score))
             population.sort(key=lambda x: _rank(x[1]))
             population.pop()
