@@ -2,7 +2,7 @@
 
 For the timetable coordinator. Start the Studio with `python3 run_frontend.py` and keep that window open.
 
-The menu has **Home**, **Data**, **Availability**, **Timetable**, **History** and **Settings**. Home always shows what to do next. **Undo** (top right, or Ctrl+Z) reverses your last changes.
+The sidebar has **Home**, **Data**, **Allocations**, **Timetable** and **Settings**. Home shows what to do next. The semester menu provides access to saved versions and backups. **Undo** (top right, or Ctrl+Z) reverses your last changes.
 
 A new installation opens with a fictional sample department, so you can try everything. To use your own data, follow step 1.
 
@@ -12,13 +12,13 @@ For teacher setup, morning preferences, local requests, exports, and locked repa
 
 One term holds the whole department: every program and section is scheduled together.
 
-**With JSON:** click **Import**, or **Availability → Quick JSON input**. Paste JSON or select a `.json` file, choose **Check JSON**, then **Apply changes**. The dialog contains the field reference and a downloadable example for sections, teachers, rooms, courses and assignments. See the full [JSON import reference](JSON_IMPORT.md).
+**With JSON:** open **Data → Quick add JSON**, paste JSON or select a `.json` file, choose **Check JSON**, then **Apply changes**. Copy or download the example and schema in the dialog. The example covers sections, teachers, rooms, courses and assignments. See the full [JSON import reference](JSON_IMPORT.md).
 
 An **assignment** links a teacher, course and one or more sections. Include teacher availability in each teacher record; the scheduler uses it for that teacher's assigned classes. Existing IDs are updated, new IDs are added, and other data is retained. Importing a complete saved dataset is a replacement and the preview makes this clear.
 
 **By hand:** the **Data** page has a tab for each kind of record. Numbers can be changed directly in the table; select several rows to change or delete them together. Allocations can be grouped by section or teacher to see weekly hours.
 
-The semester menu (under the logo) renames the term, starts empty records, or reloads the sample.
+The semester menu (under the logo) can copy an example, download the current dataset, or **Start fresh with empty data**. Fresh start replaces the current records and timetable after confirmation; it first saves a version, and stops if that backup fails. The sample is under **Start another dataset**.
 
 ## 2. Set the rules
 
@@ -26,7 +26,7 @@ On **Settings**: working days, first class time and number of one-hour periods, 
 
 ## 3. Record availability
 
-On **Availability** choose a teacher, pick a brush and drag over the week.
+In **Data → Teachers**, add or edit a teacher and set availability in the teacher form. You can also open a teacher's availability from their row; pick a brush and drag over the week.
 
 | Brush | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ Click a day or time heading to fill the whole line. **Applies to** limits a grid
 On **Home** or **Timetable** press **Generate**. The panel lists data problems with a **Fix** link and checks that a timetable is possible. Choose:
 
 - **Priority:** Balanced, Students first or Teachers first.
-- **Time:** Quick or Thorough.
+- **Time:** First valid, Quick or Thorough.
 - Optionally **3 options** to compare side by side.
 
 Locked classes stay in place. A version of the previous work is saved first. If generation fails, the message says why and your timetable is unchanged.

@@ -24,6 +24,14 @@ function exampleFor(grid) {
   };
 }
 
+async function copyExample(grid) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable. Use Download example JSON instead.');
+    await navigator.clipboard.writeText(JSON.stringify(exampleFor(grid), null, 2));
+    toast('Example JSON copied', 'success');
+  } catch (error) { toast('Could not copy example', 'error', error.message); }
+}
+
 function quickSchema(grid) {
   const text = { type: 'string', minLength: 1 };
   const positive = { type: 'integer', minimum: 1 };
@@ -81,7 +89,7 @@ export function openQuickJson() {
       <p><b>Windows:</b> <code>{"day":"Mon","slots":[0,1],"reason":"optional"}</code>. Current days: ${esc(grid.days.join(', '))}. Slot IDs: ${esc(grid.slots.map((s) => `${slotId(s)} = ${s.start}–${s.end}`).join(', '))}.</p>
       <details><summary>More field rules</summary><p>Roles: regular or visiting. Room and course types: lecture or lab; lab courses have 3 contact hours. Course mode: physical or online. Features, roomLock and sectionIds are arrays of IDs or names. Optional studentCount overrides total section strength. blockPattern is an array of positive hours that totals contactHours. pinned is {"day":"Mon","slot":0} for the first block.</p>
       <p>Teacher typeUnavailable, soft.typeAvoid and soft.typePrefer accept {"lab":[windows],"theory":[windows]}. soft.avoidSlots and soft.preferredSlots are window arrays. Room unavailable is a window array. Availability is mandatory; soft preferences are wishes.</p></details></details>
-      <div class="toolbar"><button type="button" class="btn btn-ghost" data-example>Insert example</button><button type="button" class="btn btn-ghost" data-download>Download example JSON</button><button type="button" class="btn btn-ghost" data-schema>Download JSON schema</button></div>
+      <div class="toolbar"><button type="button" class="btn btn-ghost" data-example>Insert example</button><button type="button" class="btn btn-ghost" data-copy>Copy example JSON</button><button type="button" class="btn btn-ghost" data-download>Download example JSON</button><button type="button" class="btn btn-ghost" data-schema>Download JSON schema</button></div>
       <div class="field"><label for="quickFile">Choose a JSON file (optional)</label><input id="quickFile" type="file" accept=".json,application/json" /></div>
       <div class="field"><label for="quickText">Paste or edit JSON</label><textarea id="quickText" rows="14" spellcheck="false" placeholder="Paste JSON here or insert the example"></textarea></div>
       <div id="quickPreview" aria-live="polite"></div></div>`,
@@ -91,6 +99,7 @@ export function openQuickJson() {
       const invalidate = () => { revision++; candidate = null; apply.disabled = true; preview.innerHTML = ''; };
       input.addEventListener('input', invalidate);
       panel.querySelector('[data-example]').addEventListener('click', () => { input.value = JSON.stringify(example, null, 2); invalidate(); });
+      panel.querySelector('[data-copy]').addEventListener('click', () => copyExample(grid));
       panel.querySelector('[data-schema]').addEventListener('click', () => downloadFile('orarium-quick-add.schema.json', JSON.stringify(quickSchema(grid), null, 2), 'application/schema+json'));
       panel.querySelector('[data-download]').addEventListener('click', () => downloadFile('orarium-data-example.json', JSON.stringify(example, null, 2), 'application/json'));
       $('#quickFile', panel).addEventListener('change', async (event) => {
@@ -230,10 +239,11 @@ export function openDatasetMenu() {
       <div class="menu">
         <a class="btn btn-ghost" href="#/settings" data-settings>Change semester or department</a>
         <button type="button" class="btn btn-ghost" data-do="json">${icon('download-simple')} Download dataset (JSON)</button>
+        <button type="button" class="btn btn-ghost" data-do="copy-example">Copy example JSON</button>
         <a class="btn btn-ghost" href="#/history" data-settings>Saved versions and backups</a>
+        <button type="button" class="btn btn-ghost" data-do="empty">${icon('file-plus')} Start fresh with empty data</button>
       </div>
       <details><summary>Start another dataset</summary><div class="menu">
-        <button type="button" class="btn btn-ghost" data-do="empty">${icon('file-plus')} Start with empty records</button>
         <button type="button" class="btn btn-ghost" data-do="demo">${icon('flask')} Load the sample department</button>
       </div></details></div>`,
     footer: '<button class="btn btn-ghost" data-close-overlay>Close</button>',
@@ -243,10 +253,11 @@ export function openDatasetMenu() {
         const action = button.dataset.do;
         if (action === 'import') return openImport();
         if (action === 'json') return downloadFile(fileName('-dataset.json'), JSON.stringify({ dataset: ds(), schedule: state.schedule }, null, 2));
+        if (action === 'copy-example') return copyExample(ds().timeGrid);
         const empty = action === 'empty';
         if (!await confirmDialog({ title: empty ? 'Start with empty records?' : 'Load the sample department?', message: 'The current data and timetable are replaced. A safety copy is saved first.', confirmLabel: 'Replace', kind: 'danger' })) return undefined;
-        await safetyCopy(empty ? 'emptying' : 'loading the sample');
         try {
+          await saveVersion(`Before ${empty ? 'emptying' : 'loading the sample'} · ${ds().meta.term || 'Timetable'}`, 'auto');
           if (empty) replaceWork(emptyDataset(ds()), null, 'Empty records');
           else { const demo = await demoWork(); replaceWork(demo.dataset, demo.schedule, 'Load sample'); }
           toast(empty ? 'Records emptied' : 'Sample department loaded', 'success');

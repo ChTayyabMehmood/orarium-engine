@@ -781,3 +781,31 @@ def test_quick_add_schema_and_allocation_navigation(browser, tmp_path):
         page.wait_for_selector('a[data-route=allocations][aria-current="page"]')
         assert not errors
         context.close()
+
+
+def test_dataset_menu_copy_and_fresh_start_backup(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), timetable())
+        page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => { window.copiedExample = text; }}, configurable: true})")
+        page.click('#termSwitch')
+        page.get_by_role('button', name='Copy example JSON').click()
+        example = json.loads(page.evaluate('window.copiedExample'))
+        assert set(example) == {'teachers', 'sections', 'courses', 'rooms', 'assignments'}
+        page.get_by_role('button', name='Start fresh with empty data').click()
+        page.route('**/api/versions', lambda route: route.fulfill(status=500, body='Backup failed'))
+        page.locator('#overlayPanel [data-confirm]').click()
+        toast(page, 'Could not replace the data')
+        assert len(saved(page)['dataset']['teachers']) == 3
+        assert saved(page)['schedule'] is not None
+        page.unroute('**/api/versions')
+        page.click('#termSwitch')
+        page.get_by_role('button', name='Start fresh with empty data').click()
+        page.locator('#overlayPanel [data-confirm]').click()
+        toast(page, 'Records emptied')
+        result = saved(page)
+        assert all(result['dataset'][key] == [] for key in ('teachers', 'sections', 'courses', 'rooms', 'assignments'))
+        assert result['schedule'] is None
+        versions = page.request.get(url.removesuffix('/frontend/') + '/api/versions').json()['versions']
+        assert any(v['name'].startswith('Before emptying') for v in versions)
+        assert not errors
+        context.close()
