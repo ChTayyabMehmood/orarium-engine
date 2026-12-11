@@ -114,8 +114,8 @@ def import_backup(backup):
     added = 0
     with connect() as db:
         for name, created, text, kind, semester in prepared:
-            if db.execute('SELECT 1 FROM versions WHERE name = ? AND created = ? AND payload = ?',
-                          (name, created, text)).fetchone():
+            if db.execute('SELECT 1 FROM versions WHERE name = ? AND created = ? AND payload = ? AND kind = ?',
+                          (name, created, text, kind)).fetchone():
                 continue
             db.execute('INSERT INTO versions(name, created, payload, kind, semester) VALUES (?, ?, ?, ?, ?)',
                        (name, created, text, kind, semester))

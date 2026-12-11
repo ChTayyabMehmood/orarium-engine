@@ -158,9 +158,10 @@ export function normalizeDataset(raw) {
 
 function indexBy(items, fields) {
   const map = new Map();
-  // First match wins. IDs are inserted before codes/titles, and a shorter
-  // course ID such as "SEN 320" must not be overwritten by "SEN 320 (Lab)".
-  items.forEach((item) => fields.forEach((f) => {
+  // Field-major order: every exact ID is inserted before codes/titles/names.
+  // This prevents a later record whose name is another record's ID from
+  // stealing a fixed teacher or course reference during normalisation.
+  fields.forEach((f) => items.forEach((item) => {
     if (item[f] != null && item[f] !== '' && !map.has(String(item[f]))) map.set(String(item[f]), item);
   }));
   return map;
@@ -168,10 +169,14 @@ function indexBy(items, fields) {
 
 function normalizeTimeGrid(grid) {
   const slots = arr(grid.slots).map((s, i) => ({ slot_id: slotId(s) || i, start: str(s.start) || '—', end: str(s.end) || '—' }));
+  const explicitLabWindows = Array.isArray(grid.labWindows) || Array.isArray(grid.lab_windows);
+  const windows = labWindows(grid);
   return {
     days: arr(grid.days).length ? arr(grid.days).map(String) : [...DEFAULT_TIME_GRID.days],
     slots: slots.length ? slots : clone(DEFAULT_TIME_GRID.slots),
-    labWindows: labWindows(grid).length ? labWindows(grid) : clone(DEFAULT_TIME_GRID.labWindows),
+    // An explicit empty list is a policy choice (no lab blocks); only a
+    // missing legacy field falls back to the default windows.
+    labWindows: explicitLabWindows ? windows : clone(DEFAULT_TIME_GRID.labWindows),
     blocked: blockedWindows(grid),
   };
 }
@@ -372,12 +377,26 @@ export const blockId = (offeringId, index) => `${offeringId}::${Number(index)}`;
 // Timetables saved by earlier versions carry the block number only in the ID.
 export const sessionKey = (s) => blockId(s.offeringId || s.assignmentId, s.blockIndex ?? String(s.id).split('::')[1]);
 
+/* Accept only the saved-timetable shape the Studio can reconcile. Malformed
+ * local data must not interrupt startup; the caller can drop it or reject an
+ * import with a clear message. */
+export function normalizeSchedule(schedule) {
+  if (!schedule || typeof schedule !== 'object' || !Array.isArray(schedule.sessions)) return null;
+  return {
+    ...schedule,
+    sessions: schedule.sessions.filter((s) => s && typeof s === 'object'),
+    lockedSessions: Array.isArray(schedule.lockedSessions)
+      ? schedule.lockedSessions.filter((id) => typeof id === 'string') : [],
+  };
+}
+
 /* Match a saved timetable to the current allocations. Teacher, course and
  * sections always come from the dataset; a block whose length changed or that
  * is new counts as not yet placed. */
 export function reconcile(dataset, schedule) {
-  const saved = new Map((schedule?.sessions || []).map((s) => [sessionKey(s), s]));
-  const locks = new Set(schedule?.lockedSessions || []);
+  const savedSessions = Array.isArray(schedule?.sessions) ? schedule.sessions : [];
+  const saved = new Map(savedSessions.map((s) => [sessionKey(s), s]));
+  const locks = new Set(Array.isArray(schedule?.lockedSessions) ? schedule.lockedSessions : []);
   const sessions = [], missing = [], locked = new Set();
   let used = 0;
   for (const block of expandSessions(dataset)) {

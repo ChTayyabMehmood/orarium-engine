@@ -1,5 +1,5 @@
 /* JSON data entry and semester controls. */
-import { normalizeDataset, slotId } from '../model.mjs';
+import { normalizeDataset, normalizeSchedule, slotId } from '../model.mjs';
 import { state, ds, commit, demoWork, replaceWork } from '../store.mjs';
 import { structuralProblems, emptyDataset } from '../workbook.mjs';
 import { $, esc, attr, icon, openModal, closeOverlay, confirmDialog, downloadFile, toast } from '../ui.mjs';
@@ -73,7 +73,9 @@ export function openQuickJson() {
       if (!['teachers', 'rooms', 'courses', 'sections', 'assignments'].every((key) => Array.isArray(source[key]))) throw new Error('A saved dataset must contain all five record arrays.');
       const dataset = normalizeDataset(source), problems = structuralProblems(dataset);
       if (problems.length) throw new Error(problems.join(' '));
-      return { dataset, schedule: raw.schedule || null, replace: true, summary: 'Complete saved dataset: replaces current records and timetable.' };
+      const schedule = raw.schedule == null ? null : normalizeSchedule(raw.schedule);
+      if (raw.schedule != null && !schedule) throw new Error('The saved timetable must contain a sessions array.');
+      return { dataset, schedule, replace: true, summary: 'Complete saved dataset: replaces current records and timetable.' };
     }
     const result = prepareQuickJson(ds(), raw);
     return { ...result, replace: false, summary: `Add or update: ${describe(result.counts)}. Existing records and timetable are kept.` };

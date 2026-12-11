@@ -10,9 +10,9 @@ from statistics import median
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.shared import Inches, Pt, RGBColor
 
 
@@ -29,6 +29,7 @@ def main():
         return json.loads((args.evidence / f"{name}.json").read_text(encoding="utf-8"))
 
     baseline = load("baseline-report")
+    problem = load("problem")
     cold = [load(f"cold-{size}") for size in (8, 15, 23)]
     warm = [load(f"warm-{rate}") for rate in ("0.00", "0.08", "0.30")]
     improve = load("improve")
@@ -37,6 +38,21 @@ def main():
     final = baseline["evaluation"]["soft"]
     domains = baseline["domain_sizes"]
     full = cold[-1]["summary"]
+    courses = problem["courses"]
+    sections = problem["sections"]
+    teachers = problem["teachers"]
+    rooms = problem["rooms"]
+    offerings = problem["offerings"]
+    blocks = sum(len(o["block_pattern"]) for o in offerings)
+    classrooms = sum(1 for room in rooms if room.get("type") == "lecture")
+    labs = sum(1 for room in rooms if room.get("type") == "lab")
+    grid = problem["time_grid"]
+    grid_positions = len(grid["days"]) * len(grid["slots"])
+    attempt = (baseline.get("attempts") or [{}])[0]
+    initial_hard = attempt.get("initial", {}).get("hard")
+    tabu_hard = attempt.get("tabu", {}).get("hard")
+    ga_gain = (before - ga["soft"]["mean"]) / before * 100 if before else 0
+    sa_gain = (before - sa["soft"]["mean"]) / before * 100 if before else 0
     doc = Document()
     section = doc.sections[0]
     section.page_height, section.page_width = Inches(11), Inches(8.5)
@@ -113,7 +129,7 @@ def main():
     p("Group members: Tayyab Mehmood (03-134242-092)")
     p("Samama Ahmed (03-134242-084); Talha (03-134242-073)")
     h("Abstract")
-    p(f"Orarium builds one weekly timetable for a department that shares faculty and rooms across programmes. On the anonymized benchmark, the production engine placed 258 sessions across 23 sections and passed independent verification with zero hard violations. The resulting soft score was {final:,}. The comparison tested custom genetic algorithm (GA) and simulated annealing (SA) implementations using ten random seeds per condition.")
+    p(f"Orarium builds one weekly timetable for a department that shares faculty and rooms across programmes. On the anonymized benchmark, the production engine placed {blocks} sessions across {len(sections)} sections and passed independent verification with zero hard violations. The resulting soft score was {final:,}. The comparison tested custom genetic algorithm (GA) and simulated annealing (SA) implementations using ten random seeds per condition.")
     p(f"At the full cold-start workload, SA ended with a mean hard penalty of {full['sa']['hard']['mean']:.1f}, compared with {full['ga']['hard']['mean']:.1f} for GA. Both methods returned infeasible schedules in all ten cold-start runs at 300 evaluations. Starting from an already feasible schedule gave a separate test of quality improvement. The recommended deployment uses the verified hybrid search for construction and scoped repair for disruptions.")
     h("Report map")
     p("Pages 2–5 cover the problem, data, constraints, and objective. Pages 6–8 describe the algorithms, implementation, and re-scheduling. Pages 9–11 report the experiments and discuss deployment. Page 12 records the reproduction steps and sources.")
@@ -136,9 +152,11 @@ def main():
     page("2. Dataset and validation")
     p("The source was the Fall 2026 departmental timetable supplied with the assignment. The importer recognises programme-sheet headings, reads teacher and course identifiers, and reconstructs timed blocks. It normalises aliases and common punctuation. Instances such as unscheduled projects, timetable rows outside the daytime grid, and identical shared placements are listed for coordinator review.")
     table(["Entity", "Assignment benchmark", "Assignment minimum"], [
-        ("Courses", "101", "101"), ("Sections", "23", "16"), ("Faculty records", "85", "35"),
-        ("Classrooms", "10", "8"), ("Laboratories", "6", "5"),
-        ("Weekly grid positions", "45", "Confirm with advisor"), ("Allocations and blocks", "191 allocations, 258 blocks", "Realistic department")
+        ("Courses", str(len(courses)), "101"), ("Sections", str(len(sections)), "16"),
+        ("Faculty records", str(len(teachers)), "35"),
+        ("Classrooms", str(classrooms), "8"), ("Laboratories", str(labs), "5"),
+        ("Weekly grid positions", str(grid_positions), "Confirm with advisor"),
+        ("Allocations and blocks", f"{len(offerings)} allocations, {blocks} blocks", "Realistic department")
     ], (1, 2))
     h("Anonymization and provenance")
     p("The benchmark retains programme, section, timetable workload, and allocation relationships. Instructor names, course titles and codes, and room names use aliases. Historical placements and row notes were removed. Eight explicitly synthetic courses bring the published dataset up to the required 101. The benchmark uses assumed enrollment of 40 per section, 80 seats per room, and example visiting-faculty restrictions. Its Friday and activity windows are illustrative.")
@@ -182,7 +200,10 @@ def main():
     h("Simulated annealing")
     p("SA stores one complete placement vector. Each proposal changes one block to another admissible placement. The algorithm accepts hard improvements immediately. At equal hard penalty it accepts soft improvements and may accept a worse soft move with probability exp(−Δ/T). It rejects moves with a higher hard penalty. Temperature begins at the larger of 1 and a tenth of the initial soft score. Each step multiplies it by 0.997, with floor 0.5. The best state is retained separately from the current state.")
     h("Production search")
-    p("The deployed engine uses custom construction followed by tabu search, large-neighborhood search, and annealing as configured. The larger moves can escape conflicts that a single placement change cannot resolve. In the recorded baseline, tabu reduced the initial hard penalty from 48 to 15. Large-neighborhood search reached zero. Independent validation and final polishing produced the published experiment baseline at zero findings and soft score 17,197.")
+    if initial_hard is not None and tabu_hard is not None:
+        p(f"The deployed engine uses custom construction followed by tabu search, large-neighborhood search, and annealing as configured. The larger moves can escape conflicts that a single placement change cannot resolve. In the recorded baseline, tabu reduced the initial hard penalty from {initial_hard} to {tabu_hard}. Large-neighborhood search reached zero. Independent validation and final polishing produced the published experiment baseline at zero findings and soft score {final:,}.")
+    else:
+        p(f"The deployed engine uses custom construction followed by tabu search, large-neighborhood search, and annealing as configured. The larger moves can escape conflicts that a single placement change cannot resolve. Independent validation and final polishing produced the published experiment baseline at zero findings and soft score {final:,}.")
     p("The GA and SA ideas follow Holland [2] and Kirkpatrick and colleagues [3]. The project implements its own operators, evaluation, and repair in Python. Python libraries provide the web server, data handling, testing, and figures.")
 
     page("6. Implementation and operator workflow")
@@ -222,7 +243,7 @@ def main():
          avg(r["summary"]["ga"], "soft"), avg(r["summary"]["sa"], "soft")) for r in warm
     ], (0, 1, 2, 3))
     p(f"In the 500-evaluation trial, GA averaged {avg(ga, 'runtime_sec', 2)} s and SA averaged {avg(sa, 'runtime_sec', 2)} s. The sensitivity study reused the polished baseline for every rate. At 300 evaluations none of the tested mutation rates improved that baseline. This shows a plateau for this instance and budget. The perturbed-start trial tests whether quality can change when more improvement is available.")
-    p("Keep the verified hybrid search for departmental deployment. Retain SA as a polishing technique. It lowered the hard penalty more effectively in the cold trials and cut the perturbed feasible start by about 9.8% on average. GA improved that start by about 0.15% on average. The recorded feasible baseline relied on the larger production search. Treat these results as evidence for the observed workload, evaluation budgets, and machines.")
+    p(f"Keep the verified hybrid search for departmental deployment. Retain SA as a polishing technique. It lowered the hard penalty more effectively in the cold trials and cut the perturbed feasible start by about {sa_gain:.1f}% on average. GA improved that start by about {ga_gain:.1f}% on average. The recorded feasible baseline relied on the larger production search. Treat these results as evidence for the observed workload, evaluation budgets, and machines.")
 
     page("11. Ethics, limitations, and reproducibility")
     h("Fairness and accountability")

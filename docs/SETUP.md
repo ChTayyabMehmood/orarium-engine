@@ -21,6 +21,17 @@ pip install -e .
 python3 run_frontend.py
 ```
 
+Windows (PowerShell) uses the same steps with `py` or `python` instead of
+`python3` and activates the environment with `.venv\Scripts\Activate.ps1`.
+The launcher and engine are cross-platform; the Studio opens in the default
+browser.
+
+Optional groups: `pip install -e ".[test]"` (pytest), `".[browser]"`
+(Playwright for browser tests), `".[research]"` (NumPy, Matplotlib and
+python-docx for assignment figures and the editable report), or `".[dev]"`
+(all of the above plus ruff). The application itself has no third-party
+runtime dependencies.
+
 | Option | Effect |
 |---|---|
 | `--port 8899` | Serve on another port |
@@ -53,9 +64,11 @@ Problems built outside the Studio take `DEFAULT_RULES` from `orarium_engine/mode
 
 | Variable | Effect |
 |---|---|
-| `XDG_DATA_HOME` | Base folder of the version database (default `~/.local/share`) |
+| `XDG_DATA_HOME` | Base folder of the version database when the engine/CLI runs directly (default `~/.local/share`) |
 
-There are no secrets, accounts or configuration files.
+When started through `run_frontend.py`, the version database lives in the
+repository's `.orarium/` folder instead, which is excluded from Git. There are
+no secrets, accounts or configuration files.
 
 ## Command line
 

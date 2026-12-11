@@ -83,11 +83,21 @@ Rules:
 
 ## Spreadsheets
 
-### JSON import
+### Imports
 
-The Studio imports department records from JSON only. Use **Import** to paste JSON or select a file. The dialog contains an example and field guide; [JSON import reference](JSON_IMPORT.md) describes the full supported format and availability semantics. The semester menu also downloads a complete dataset and timetable as JSON for later replacement.
+**Import → JSON dataset or updates** pastes or loads JSON: a partial quick-add
+that merges by ID, or a complete saved dataset that replaces the working data.
+The dialog contains an example, a schema download and a field guide; the
+[JSON import reference](JSON_IMPORT.md) describes the supported format and
+availability semantics.
 
-Excel timetable export is still available for sharing. The spreadsheet and CSV utilities remain in the codebase for compatibility, but are not Studio import options.
+**Import → University timetable workbook** reads programme-sheet workbooks such
+as the Fall timetable; **Import → Studio records workbook** adds or updates
+records by ID from the Studio's own Excel layout. Both preview findings first.
+The spreadsheet and CSV utilities remain in the codebase and are covered by
+tests.
+
+Excel timetable export is always available for sharing.
 
 ## Sample data
 
@@ -95,6 +105,7 @@ Excel timetable export is still available for sharing. The spreadsheet and CSV u
 |---|---|---|
 | `frontend/data/seed.json` | Fictional sample department: 12 sections, 28 teachers, 13 rooms, 71 allocations | Schedules successfully |
 | `frontend/data/seed-schedule.json` | Engine timetable for the sample | Zero violations |
+| `extra/datasets/orarium-synthetic-dataset.json` | New synthetic department: 22 sections, 42 teachers, 20 rooms, 54 courses, 154 allocations, 239 blocks | Verified feasible on seeds 42, 1 and 7 |
 | `tests/fixtures/studio-26-sections.json` | Synthetic Studio dataset, 105 blocks | Infeasible as stored (one teacher's daily cap) |
 | `tests/fixtures/synthetic-18-sections.json` | Older synthetic format | Infeasible as stored (visiting-faculty windows) |
 

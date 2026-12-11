@@ -132,7 +132,8 @@ export function render(root, params, rerender) {
   const remove = async (ids) => {
     const linked = kind === 'assignments' || kind === 'rooms' ? 0 : ds().assignments.filter((a) => ids.some((id) => a.courseId === id || a.teacherId === id || a.sectionIds.includes(id))).length;
     if (!await confirmDialog({ title: `Delete ${plural(ids.length, noun)}?`, message: linked ? `${plural(linked, 'allocation')} use ${ids.length === 1 ? 'it' : 'them'} and will be changed or removed.` : 'You can undo this.' })) return;
-    removeEntities(kind, ids);
+    try { removeEntities(kind, ids); }
+    catch (error) { toast('Cannot delete', 'error', error.message); return; }
     view.selected.clear();
     toast('Deleted', 'success');
   };

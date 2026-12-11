@@ -73,13 +73,17 @@ run_frontend.py   Starts the Studio and the local solver
 ## Checks
 
 ```bash
-pip install -e ".[test]" "ruff==0.17.6"
-ruff check orarium_engine tests examples run_frontend.py
+pip install -e ".[dev]"
+ruff check orarium_engine tests examples run_frontend.py extra
 pytest -q
 node frontend/tests/engine.test.mjs
 node frontend/tests/persistence.test.mjs
 node frontend/tests/quick-json.test.mjs
 ```
+
+`.[research]` adds NumPy, Matplotlib and python-docx for the assignment figures
+and the editable report. Agents working on the codebase should read
+[AGENTS.md](AGENTS.md) first.
 
 ## License
 

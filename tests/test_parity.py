@@ -85,6 +85,19 @@ def test_course_unavailability_is_verified_and_delta_matches():
                for v in verify_summary(p, schedule)["violations"])
 
 
+def test_full_and_incremental_scores_ignore_unscheduled_offerings():
+    p = make_problem()
+    p.rules["hard_distinct_course_days"] = True
+    p.courses.append(Course("C2", "C2", "Unscheduled", 2, "theory", [1, 1], "none",
+                            mode="unscheduled"))
+    p.offerings.append(Offering("OU", "C2", ["S1"], "T1", [1, 1]))
+    placements = {("O1", 0): Placement("O1", 0, "Tue", 0, [0], "R1", 1)}
+    ctx = EngineContext(p)
+    full = ctx.evaluate(placements)
+    incremental = ctx._score_state(ctx.build_state(placements), len(placements))
+    assert (full.hard, full.soft) == (incremental.hard, incremental.soft)
+
+
 def test_type_specific_teacher_preference_changes_only_the_matching_soft_score():
     problem = make_problem()
     problem.teachers[0].preferences = {"type_prefer": {"theory": [{"day": "Tue", "slots": [0]}]}}

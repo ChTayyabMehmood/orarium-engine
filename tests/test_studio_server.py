@@ -113,7 +113,7 @@ def test_actual_frontend_payload_round_trips_through_solver(server):
       import { compileEngineProblem } from './frontend/js/engine.mjs';
       const data = normalizeDataset({
         meta: {name: 'Contract test'},
-        timeGrid: {days: ['Mon','Tue','Wed'], slots: [0,1,2,3].map(i => ({id:i,start:'08:00',end:'09:00'})), labWindows: [[0,1,2]], blocked: []},
+        timeGrid: {days: ['Mon','Tue','Wed'], slots: [0,1,2,3].map(i => ({id:i,start:`${8+i<10?'0':''}${8+i}:00`,end:`${9+i<10?'0':''}${9+i}:00`})), labWindows: [[0,1,2]], blocked: []},
         teachers: [{id:'T',name:'Teacher',maxWeeklyHours:10,maxDailyHours:3,soft:{preferDays:['Tue']}}],
         rooms: [{id:'R',name:'Room',type:'lecture',capacity:40}],
         courses: [{id:'C',code:'C',type:'lecture',contactHours:3,requiredRoomType:'lecture'}],

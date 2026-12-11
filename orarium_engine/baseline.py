@@ -8,12 +8,10 @@ from .models import Placement, Problem, Schedule
 def build_baseline_schedule(problem: Problem) -> Schedule:
     placements: list[Placement] = []
     for offering in problem.offerings:
-        # Match source blocks to the canonical pattern order: [2,1] means the
-        # 2-hour block is index 0 and the 1-hour block is index 1.
-        source = sorted(
-            offering.original_placements[: len(offering.block_pattern)],
-            key=lambda p: -p["duration"],
-        )
+        # original_placements already follow the offering's declared block
+        # pattern. Preserve that order: sorting by duration changes [1, 2] into
+        # [2, 1] and makes a valid existing timetable fail verification.
+        source = offering.original_placements[: len(offering.block_pattern)]
         for idx, p in enumerate(source):
             room = p.get("room_id")
             if room == "ONLINE":

@@ -224,10 +224,12 @@ def read_workbook(data: bytes) -> list[dict]:
                       if "xl/sharedStrings.xml" in files else [])
             targets = {rel.get("Id"): rel.get("Target")
                        for rel in _parse(archive, "xl/_rels/workbook.xml.rels")}
+            sheet_elements = list(_parse(archive, "xl/workbook.xml").iter(f"{NS}sheet"))
+            if len(sheet_elements) > MAX_SHEETS:
+                raise ValueError(f"Workbooks are limited to {MAX_SHEETS} sheets; "
+                                 "split the file so every sheet is reviewed.")
             sheets = []
-            for sheet in _parse(archive, "xl/workbook.xml").iter(f"{NS}sheet"):
-                if len(sheets) >= MAX_SHEETS:
-                    break
+            for sheet in sheet_elements:
                 target = targets[sheet.get(REL_ID)]
                 path = target.lstrip("/") if target.startswith("/") else f"xl/{target}"
                 sheets.append({"name": sheet.get("name"), "rows": _rows(_parse(archive, path), shared)})

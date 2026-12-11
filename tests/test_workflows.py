@@ -188,6 +188,36 @@ def test_xlsx_reads_shared_strings_and_rejects_bad_files():
         read_workbook(rewrite({"xl/workbook.xml": '<!DOCTYPE x [<!ENTITY a "b">]><x/>'}))
 
 
+def test_workbook_reader_rejects_more_than_fifty_sheets():
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    base = write_workbook([{"name": "A", "rows": [["x"]]}, {"name": "B", "rows": [["x"]]}])
+    sheets = "".join(f'<sheet name="S{i}" sheetId="{i + 1}" r:id="rId{(i % 2) + 1}"/>' for i in range(51))
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(base)) as source, zipfile.ZipFile(out, "w") as target:
+        for name in source.namelist():
+            if name == "xl/workbook.xml":
+                target.writestr(name, f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                                     f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>{sheets}</sheets></workbook>')
+            else:
+                target.writestr(name, source.read(name))
+    with pytest.raises(ValueError, match="50 sheets"):
+        read_workbook(out.getvalue())
+
+
+def test_backup_restore_keeps_published_and_manual_copies(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "one"))
+    snapshot = {"dataset": {"meta": {"term": "Fall"}}, "schedule": None}
+    history.save_version("Same", snapshot, "manual")
+    history.save_version("Same", snapshot, "published")
+    backup = history.export_backup()
+    for entry in backup["versions"]:
+        entry["created"] = "2026-01-01 00:00:00"
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "two"))
+    assert history.import_backup(backup) == {"added": 2, "skipped": 0}
+    assert {v["kind"] for v in history.list_versions()} == {"manual", "published"}
+
+
 def test_backup_restore_adds_without_overwriting(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "one"))
     snapshot = {"dataset": {"meta": {"term": "Fall"}}, "schedule": None}

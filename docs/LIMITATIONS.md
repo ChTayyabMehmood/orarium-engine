@@ -22,6 +22,23 @@
 | Duplication | The Studio-to-engine mapping is implemented in JavaScript and, for the command line, in Python |
 | Server | The library returns schedules with violations marked in the report; callers must check |
 
+## Independent audit
+
+The remote `audit/independent-review` branch carries `ORARIUM_AUDIT.md`, an
+independent review of this codebase. Its confirmed findings were used to
+tighten data integrity and scripting safety: overlapping or non-consecutive
+slot clocks are now rejected, exact IDs win over aliases, partial imports and
+workbook updates preserve restrictions, deleting the last allowed room is
+refused, the CLI exits non-zero for rejected schedules, backups keep published
+status, workbooks over 50 sheets are refused, and the assignment report derives
+its numbers from the evidence files.
+
+The audit's scheduling-engine findings were **intentionally left open** until
+after submission, as were the lower-severity items (historical grids rendered
+with the active dataset's labels, Studio-to-engine priority parity, edit-hint
+noise on unfinished blocks, and dialog/settings staging). See `ORARIUM_AUDIT.md`
+for reproductions and the fix order.
+
 ## Pending from the department
 
 | Question | Current behaviour |

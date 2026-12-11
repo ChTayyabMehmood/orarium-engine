@@ -65,7 +65,7 @@ def test_soft_day_target_allows_five_days():
 
 def test_nonzero_slot_ids_are_legal():
     problem = make_problem()
-    problem.time_grid.slots = [{"slot_id": i, "start": "08:00", "end": "09:00"} for i in (10, 11)]
+    problem.time_grid.slots = [{"slot_id": i, "start": f"{8 + i - 10:02d}:00", "end": f"{9 + i - 10:02d}:00"} for i in (10, 11)]
     assert {p.start_slot for p in EngineContext(problem).domains[("O1", 0)]} == {10, 11}
 
 

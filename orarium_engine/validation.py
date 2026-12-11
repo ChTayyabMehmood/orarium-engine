@@ -1,9 +1,39 @@
 """Validate structural input before attempting a timetable search."""
 
+import re
 from collections import Counter
 from math import isfinite
 
 from .models import Problem
+
+_HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+
+
+def _minutes(value) -> int | None:
+    match = _HHMM.fullmatch(str(value).strip()) if isinstance(value, str) else None
+    if not match:
+        return None
+    return int(match.group(1)) * 60 + int(match.group(2))
+
+
+def _slot_time_errors(slots: list[dict]) -> list[str]:
+    """Reject wall-clock intervals that cannot represent distinct periods."""
+    errors = []
+    intervals = []
+    for slot in slots:
+        slot_id = slot.get("slot_id")
+        start, end = _minutes(slot.get("start")), _minutes(slot.get("end"))
+        if start is None or end is None:
+            errors.append(f"slot {slot_id} must have HH:MM start and end times")
+        elif end <= start:
+            errors.append(f"slot {slot_id} must end after it starts")
+        else:
+            intervals.append((start, end, slot_id))
+    for (start_a, end_a, slot_a), (start_b, _end_b, slot_b) in zip(
+            sorted(intervals), sorted(intervals)[1:]):
+        if start_b < end_a:
+            errors.append(f"slots {slot_a} and {slot_b} overlap in time")
+    return errors
 
 
 def validate_problem(problem: Problem) -> list[str]:
@@ -20,6 +50,9 @@ def validate_problem(problem: Problem) -> list[str]:
         errors.append("time grid must contain unique slots")
     if any(not isinstance(slot, int) or isinstance(slot, bool) or slot < 0 for slot in slots):
         errors.append("slot IDs must be non-negative integers")
+    elif sorted(slots) != list(range(min(slots), max(slots) + 1)):
+        errors.append("slot IDs must be consecutive (for example 0, 1, 2, ...)")
+    errors.extend(_slot_time_errors(problem.time_grid.slots))
     for window in problem.time_grid.blocked:
         if window.day not in days or any(slot not in slots for slot in window.slots):
             errors.append(f"invalid blocked window on {window.day!r}")

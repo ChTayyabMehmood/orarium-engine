@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { DEFAULT_TIME_GRID, DEFAULT_CONSTRAINTS, normalizeDataset, normalizeCourse, patternFor, expandSessions, reconcile, validateDataset } from '../js/model.mjs';
+import { DEFAULT_TIME_GRID, DEFAULT_CONSTRAINTS, normalizeDataset, normalizeCourse, normalizeSchedule, patternFor, expandSessions, reconcile, validateDataset } from '../js/model.mjs';
 import { state, commit, undo, removeEntities } from '../js/store.mjs';
 import { compileEngineProblem, assertKept, changedSessions } from '../js/engine.mjs';
 import { parseAssignmentCSV, parseCSVRows, applyAvailabilityRows, toCSV, AVAILABILITY_HEADERS } from '../js/csv.mjs';
@@ -56,6 +56,69 @@ test('older datasets lose developer settings on load', () => {
   const old = normalizeDataset({ ...seed, constraints: { solver: { mode: 'mock' }, enforceFourDay: true } });
   assert.ok(!('solver' in old.constraints) && !('enforceFourDay' in old.constraints));
   assert.equal(old.constraints.hardFourDay, false);
+});
+
+test('an exact ID is never replaced by another record name or code', () => {
+  const data = normalizeDataset({
+    teachers: [{ id: 'T1', name: 'T2' }, { id: 'T2', name: 'Second' }],
+    courses: [{ id: 'C1', code: 'C2', type: 'lecture', contactHours: 1 },
+      { id: 'C2', code: 'Z', type: 'lecture', contactHours: 1 }],
+    sections: [{ id: 'S', label: 'S' }],
+    assignments: [{ id: 'A', courseId: 'C2', teacherId: 'T2', sectionIds: ['S'] }],
+  });
+  assert.equal(data.assignments[0].teacherId, 'T2');
+  assert.equal(data.assignments[0].courseId, 'C2');
+});
+
+test('an explicit empty lab-window list is preserved', () => {
+  const empty = normalizeDataset({ timeGrid: { days: ['Mon'], slots: DEFAULT_TIME_GRID.slots, labWindows: [] } });
+  assert.deepEqual(empty.timeGrid.labWindows, []);
+  const legacy = normalizeDataset({ timeGrid: { days: ['Mon'], slots: DEFAULT_TIME_GRID.slots } });
+  assert.deepEqual(legacy.timeGrid.labWindows, DEFAULT_TIME_GRID.labWindows);
+});
+
+test('a malformed saved timetable is dropped instead of breaking startup', () => {
+  assert.equal(normalizeSchedule({ sessions: {} }), null);
+  const { missing } = reconcile(ds, { sessions: {} });
+  assert.equal(missing.length, expandSessions(ds).length);
+});
+
+test('partial workbook updates keep room, equipment and attendance restrictions', () => {
+  const data = normalizeDataset({
+    timeGrid: { days: ['Mon'], slots: [{ slot_id: 0, start: '08:00', end: '09:00' }] },
+    sections: [{ id: 'S', label: 'S' }],
+    teachers: [{ id: 'T', name: 'T' }],
+    rooms: [{ id: 'R1', name: 'R1', type: 'lab', capacity: 40 },
+      { id: 'R2', name: 'R2', type: 'lab', capacity: 40 }],
+    courses: [{ id: 'C', code: 'C', type: 'lab', contactHours: 3,
+      requiredFeatures: ['computing'], roomLock: ['R1'] }],
+    assignments: [{ id: 'A', courseId: 'C', teacherId: 'T', sectionIds: ['S'],
+      studentCount: 45, roomLock: ['R1'] }],
+  });
+  const result = readDataWorkbook([
+    { name: 'Courses', rows: [['id', 'code', 'type'], ['C', 'C', 'lab']] },
+    { name: 'Allocations', rows: [['id', 'courseId', 'teacherId', 'sectionIds'], ['A', 'C', 'T', 'S']] },
+  ], data);
+  assert.deepEqual(result.problems, []);
+  assert.deepEqual(result.dataset.courses[0].requiredFeatures, ['computing']);
+  assert.deepEqual(result.dataset.courses[0].roomLock, ['R1']);
+  assert.equal(result.dataset.assignments[0].studentCount, 45);
+  assert.deepEqual(result.dataset.assignments[0].roomLock, ['R1']);
+});
+
+test('deleting the last allowed room is refused', () => {
+  state.dataset = normalizeDataset({
+    timeGrid: { days: ['Mon'], slots: [{ slot_id: 0, start: '08:00', end: '09:00' }] },
+    sections: [{ id: 'S', label: 'S' }],
+    teachers: [{ id: 'T', name: 'T' }],
+    rooms: [{ id: 'R1', name: 'R1', type: 'lecture', capacity: 40 },
+      { id: 'R2', name: 'R2', type: 'lecture', capacity: 40 }],
+    courses: [{ id: 'C', code: 'C', type: 'lecture', contactHours: 1, roomLock: ['R1'] }],
+    assignments: [{ id: 'A', courseId: 'C', teacherId: 'T', sectionIds: ['S'] }],
+  });
+  state.schedule = null;
+  assert.throws(() => removeEntities('rooms', ['R1']), /last allowed room/);
+  assert.ok(state.dataset.rooms.some((room) => room.id === 'R1'));
 });
 
 test('the sample data is complete, clean and fully scheduled', () => {

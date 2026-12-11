@@ -125,9 +125,12 @@ class EngineContext:
             for w in r.unavailable:
                 self.room_busy[(r.room_id, w.day)].update(w.slots)
 
-        # Section active days.
+        # Section active days. They restrict placement only when the four-day
+        # policy is mandatory; a soft policy must not make a supplied mask look
+        # like an impossible input during pre-flight.
         self.section_days: dict[str, set[str]] = {
-            s.section_id: (set(s.active_days) if s.active_days else set(self.days))
+            s.section_id: (set(self.days) if not self.hard_4day or not s.active_days
+                           else set(s.active_days))
             for s in problem.sections
         }
         self.section_size = {s.section_id: s.student_count for s in problem.sections}
@@ -672,8 +675,11 @@ class EngineContext:
             hard += abs(expected - len(placements))
             violations.append({"type": "BLOCK_COUNT", "expected": expected, "got": len(placements)})
 
-        # Distinct days for split courses.
+        # Distinct days for split courses. Skip unscheduled/blockless offerings so
+        # the full score matches the incremental score and the verifier.
         for o in self.p.offerings:
+            if o.offering_id not in self.offering_blocks:
+                continue
             if self.hard_distinct_course_days and len(o.block_pattern) > 1:
                 days = offering_days.get(o.offering_id, set())
                 if len(days) < len(o.block_pattern):

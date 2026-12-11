@@ -16,7 +16,7 @@ from orarium_engine.models import (
 
 def make_problem() -> Problem:
     slots = [
-        {"slot_id": i, "start": f"{8 + i // 2:02d}:00", "end": f"{8 + i // 2:02d}:55"}
+        {"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"}
         for i in range(9)
     ]
     grid = TimeGrid(

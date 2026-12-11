@@ -85,8 +85,10 @@ export function rowsToAssignments(rows) {
     if (studentCount !== null && (!Number.isInteger(studentCount) || studentCount < 1)) bad('attendance must be a positive whole number.');
     const blockPattern = item.blockPattern ? item.blockPattern.split(/[+|]/).map((x) => Number(x.trim())) : [];
     if (blockPattern.some((n) => !Number.isInteger(n) || n < 1)) bad('session pattern must look like 2+1.');
-    return { id: item.id, courseId: item.courseId, teacherId: item.teacherId, sectionIds, studentCount,
-      roomLock: list(item.roomLock || ''), ...(blockPattern.length ? { blockPattern } : {}) };
+    return { id: item.id, courseId: item.courseId, teacherId: item.teacherId, sectionIds,
+      ...(studentCount !== null ? { studentCount } : {}),
+      ...(item.roomLock ? { roomLock: list(item.roomLock) } : {}),
+      ...(blockPattern.length ? { blockPattern } : {}) };
   });
   fail(problems);
   return out;

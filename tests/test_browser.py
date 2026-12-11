@@ -6,6 +6,7 @@ version history lives in a temporary directory (see ``conftest.py``).
 
 import functools
 import json
+import os
 import shutil
 import threading
 from contextlib import contextmanager
@@ -17,7 +18,10 @@ import pytest
 from orarium_engine.studio_server import StudioHandler
 from orarium_engine.xlsx import read_workbook
 
-playwright_api = pytest.importorskip("playwright.sync_api")
+if os.environ.get("ORARIUM_REQUIRE_BROWSER") == "1":
+    import playwright.sync_api as playwright_api
+else:
+    playwright_api = pytest.importorskip("playwright.sync_api")
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "orarium.studio.v1"
 
@@ -83,7 +87,10 @@ def browser():
         try:
             instance = p.chromium.launch(executable_path=executable) if executable else p.chromium.launch()
         except playwright_api.Error as exc:
-            pytest.skip(f"no browser available: {exc}")
+            message = f"no browser available: {exc}"
+            if os.environ.get("ORARIUM_REQUIRE_BROWSER") == "1":
+                pytest.fail(message)
+            pytest.skip(message)
         yield instance
         instance.close()
 

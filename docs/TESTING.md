@@ -1,15 +1,20 @@
 # Testing
 
 ```bash
-pip install -e ".[test]" "ruff==0.17.6"
-ruff check orarium_engine tests examples run_frontend.py
+pip install -e ".[dev]"                # pytest, playwright, ruff, research extras
+ruff check orarium_engine tests examples run_frontend.py extra
 pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
 node frontend/tests/persistence.test.mjs # autosave on page exit
 node frontend/tests/quick-json.test.mjs  # partial JSON import and API errors
 ```
 
-Browser workflows also need `pip install playwright` and an installed Chrome or Chromium; without them they are skipped. Node-dependent Python tests are skipped without Node. A full run takes a few minutes. Solver tests are time-bounded, so a very slow machine can make them fail.
+Browser workflows need Playwright plus an installed Chrome or Chromium
+(`python -m playwright install --with-deps chromium`); without them they are
+skipped. Node-dependent Python tests are skipped without Node. A full run takes
+a few minutes. Solver tests are time-bounded, so a very slow machine can make
+them fail. CI installs Chromium and sets `ORARIUM_REQUIRE_BROWSER=1` so a green
+run genuinely includes the browser suite.
 
 | File | Covers |
 |---|---|
@@ -18,6 +23,7 @@ Browser workflows also need `pip install playwright` and an installed Chrome or 
 | `tests/test_incremental.py`, `test_parity.py` | Incremental and full scoring agree |
 | `tests/test_editing.py` | Early starts, explanations, legal places, missing and "another time" regeneration, publish refusal, workbook layout, shared weights |
 | `tests/test_regeneration.py`, `test_workflows.py` | Locks, regeneration, pre-flight, versions, spreadsheets, API |
+| `tests/test_cli.py` | Command-line exit codes for `verify` |
 | `tests/test_studio_server.py`, `test_history.py` | HTTP service and version storage |
 | `tests/test_allocation_integrity.py`, `test_studio_dataset.py` | Allocations survive compilation, conversion and solving |
 | `tests/test_browser.py` | Generate, lock, move, undo, rearrange, correct and publish, absence and closure, data editing, availability painting, settings, workbook import, export, print, history, recovery, phone layout |

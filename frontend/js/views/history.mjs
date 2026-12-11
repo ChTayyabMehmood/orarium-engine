@@ -91,7 +91,7 @@ export function render(root, params, rerender) {
   root.innerHTML = `${pageHeader({ title: 'History', body: 'Versions are stored on this computer. Download a backup after every published timetable.',
     actions: `<button class="btn btn-ghost" type="button" data-new-semester>${icon('calendar-plus')} New semester</button>
       <button class="btn btn-ghost" type="button" data-backup>${icon('download-simple')} Download backup</button>
-      <label class="btn btn-ghost">${icon('upload-simple')} Restore backup<input type="file" accept=".json,application/json" data-upload hidden /></label>` })}
+      <button class="btn btn-ghost" type="button" data-pick-backup>${icon('upload-simple')} Restore backup</button><input type="file" accept=".json,application/json" data-upload hidden />` })}
     <div class="panel"><div class="toolbar"><label for="versionName">Save the current work as</label><input id="versionName" value="${attr(defaultName())}" /><button class="btn btn-primary" type="button" data-save>Save version</button></div></div>
     ${view.error ? `<p class="alert is-bad">${esc(view.error)}</p>` : ''}
     ${versions.length ? `<div class="panel"><div class="toolbar"><label for="compareA">Compare</label><select id="compareA">${list}</select><label for="compareB">with</label><select id="compareB"><option value="current">Current work</option>${list}</select><button class="btn btn-ghost" type="button" data-compare>Compare</button></div></div>` : ''}
@@ -125,6 +125,7 @@ export function render(root, params, rerender) {
     downloadFile(`orarium-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(backup));
     toast('Backup downloaded', 'success', plural(backup.versions.length, 'version'));
   }));
+  on(root, 'click', '[data-pick-backup]', () => root.querySelector('[data-upload]')?.click());
   on(root, 'change', '[data-upload]', run(async (el) => {
     const file = el.files?.[0];
     if (!file) return;

@@ -6,11 +6,13 @@ import argparse
 import csv
 import json
 import re
+import sys
 import time
 from collections import defaultdict
 from pathlib import Path
 
 from .baseline import build_baseline_schedule
+from .diagnostics import SolveFailure
 from .metrics import build_report
 from .models import Problem, Schedule
 from .search import SolveOptions, solve
@@ -55,15 +57,25 @@ def cmd_solve(args) -> None:
     report = build_report(problem, result.schedule, result.evaluation, runtime=runtime)
     report_path = out.with_suffix(".report.json")
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    verified = report.get("verification", {}).get("hard_violations", result.evaluation.hard)
     print(f"Solved {result.schedule.problem_id}: hard={result.evaluation.hard} "
           f"soft={result.evaluation.soft} runtime={runtime:.1f}s")
     print(f"Wrote {out} and {report_path}")
+    if result.evaluation.hard or verified:
+        # Keep the incumbent for inspection, but never let a script treat a
+        # rejected timetable as a successful solve.
+        print("No verified timetable was found. The saved schedule still has hard violations; "
+              "do not publish or export it as final.", file=sys.stderr)
+        raise SystemExit(1)
 
 
 def cmd_verify(args) -> None:
     problem = Problem.load(args.problem)
     schedule = Schedule.load(args.schedule)
-    print(json.dumps(verify_summary(problem, schedule), indent=2))
+    summary = verify_summary(problem, schedule)
+    print(json.dumps(summary, indent=2))
+    if summary["hard_violations"]:
+        raise SystemExit(1)
 
 
 def cmd_baseline(args) -> None:
@@ -185,7 +197,11 @@ def main() -> None:
     p_export.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except SolveFailure as exc:
+        print(f"{exc.status}: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

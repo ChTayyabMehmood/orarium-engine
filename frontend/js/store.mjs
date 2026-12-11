@@ -1,5 +1,5 @@
 /* Working data, saved in the browser, with undo. */
-import { clone, normalizeDataset, reconcile } from './model.mjs';
+import { normalizeDataset, normalizeSchedule, reconcile } from './model.mjs';
 
 export const STORAGE_KEY = 'orarium.studio.v1';
 const UNDO_LIMIT = 30;
@@ -89,7 +89,7 @@ export function updateSettings(patch) {
 export function replaceWork(dataset, schedule = null, label = 'Replace data') {
   commit(label, () => {
     state.dataset = normalizeDataset(dataset);
-    state.schedule = schedule ? clone(schedule) : null;
+    state.schedule = schedule ? normalizeSchedule(schedule) : null;
   });
 }
 
@@ -105,6 +105,18 @@ export function upsert(kind, entity) {
 /* Removing a record also removes the allocations that cannot exist without it. */
 export function removeEntities(kind, ids) {
   const gone = new Set(ids);
+  if (kind === 'rooms') {
+    // Deleting the last allowed room would silently turn a hard restriction
+    // into "any room". Leave the room in place until the operator resolves it.
+    const dependent = [...state.dataset.courses, ...state.dataset.assignments]
+      .filter((item) => Array.isArray(item.roomLock) && item.roomLock.length
+        && item.roomLock.every((id) => gone.has(id)));
+    if (dependent.length) {
+      const names = dependent.slice(0, 3).map((item) => item.code || item.name || item.id).join(', ');
+      throw new Error(`This is the last allowed room for ${names}${dependent.length > 3 ? ' and others' : ''}. `
+        + 'Change or clear that room restriction before deleting it.');
+    }
+  }
   commit(`Delete ${gone.size} ${kind}`, () => {
     const data = state.dataset;
     data[kind] = data[kind].filter((x) => !gone.has(x.id));
@@ -155,7 +167,7 @@ export async function loadState() {
     state.source = 'seed';
   }
   state.dataset = normalizeDataset(saved.dataset);
-  state.schedule = saved.schedule || null;
+  state.schedule = normalizeSchedule(saved.schedule);
   const { speed, quickSec, thoroughSec, seed } = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
   state.settings = { speed, quickSec, thoroughSec, seed };
   persist();

@@ -22,16 +22,18 @@ python3 -m orarium_engine verify --problem evidence/problem.json --schedule evid
 
 The default run includes a verified production baseline, cold sweeps at 8, 15, and 23 sections, mutation ablation at 0, 0.08 and 0.30, and a quality-improvement trial from an independently verified perturbed timetable. The cold and sensitivity trials use 300 objective evaluations per run. The perturbed-start trial uses 500. Each condition uses ten seeds per method, 42 through 51. Runtime varies with the computer and concurrent load.
 
-Generate the plots with Python, NumPy, and Matplotlib:
+Generate the plots and the editable report with Python, NumPy, Matplotlib and python-docx:
 
 ```sh
+pip install -e '.[research]'
 python3 -m extra.research.assignment_charts evidence --out figures
+python3 -m extra.research.make_assignment_report evidence figures captures --out report.docx
 ```
 
 Run the whole software verification suite with:
 
 ```sh
-pip install -e '.[test,browser]'
+pip install -e '.[dev]'
 python3 -m playwright install chromium
 python3 -m pytest -q
 node frontend/tests/engine.test.mjs

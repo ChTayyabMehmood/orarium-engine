@@ -7,10 +7,13 @@ from collections import defaultdict
 
 import pytest
 
+from orarium_engine.baseline import build_baseline_schedule
 from orarium_engine.context import EngineContext
+from orarium_engine.diagnostics import preflight
 from orarium_engine.models import Problem, Schedule
 from orarium_engine.patterns import assign_patterns
 from orarium_engine.search import SolveOptions, solve
+from orarium_engine.validation import validate_problem
 from orarium_engine.verifier import verify_summary
 
 from .factories import make_problem
@@ -120,3 +123,45 @@ def test_schedule_json_roundtrip(solved, tmp_path):
     path = tmp_path / "schedule.json"
     solved.schedule.save(path)
     assert Schedule.load(path).to_dict() == solved.schedule.to_dict()
+
+
+def test_overlapping_clock_intervals_are_rejected():
+    problem = make_problem()
+    problem.time_grid.slots[1]["start"] = "08:30"
+    problem.time_grid.slots[1]["end"] = "09:30"
+    errors = validate_problem(problem)
+    assert any("overlap in time" in error for error in errors)
+
+
+def test_nonconsecutive_slot_ids_are_rejected():
+    problem = make_problem()
+    problem.time_grid.slots = [
+        {"slot_id": 0, "start": "08:00", "end": "09:00"},
+        {"slot_id": 2, "start": "09:00", "end": "10:00"},
+    ]
+    errors = validate_problem(problem)
+    assert any("consecutive" in error for error in errors)
+
+
+def test_a_stale_active_day_mask_does_not_make_a_soft_four_day_policy_infeasible():
+    problem = make_problem()
+    problem.rules["hard_4day"] = False
+    problem.sections[0].active_days = ["Mon"]
+    problem.offerings[0].fixed_time = ["Tue", 0]
+    report = preflight(problem)
+    assert report["status"] != "proven_infeasible"
+
+
+def test_baseline_preserves_the_declared_block_pattern_order():
+    problem = make_problem()
+    offering = problem.offerings[-1]
+    assert offering.block_pattern == [2, 1]
+    offering.block_pattern = [1, 2]
+    offering.original_placements = [
+        {"day": "Tue", "start_slot": 0, "slots": [0], "duration": 1, "room_id": "R1"},
+        {"day": "Tue", "start_slot": 1, "slots": [1, 2], "duration": 2, "room_id": "R1"},
+    ]
+    schedule = build_baseline_schedule(problem)
+    blocks = sorted((p.block_index, p.duration) for p in schedule.placements
+                    if p.offering_id == offering.offering_id)
+    assert blocks == [(0, 1), (1, 2)]

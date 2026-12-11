@@ -5,12 +5,16 @@ import copy
 import pytest
 
 from orarium_engine.models import (
+    Course,
     Offering,
     Placement,
+    Problem,
+    Room,
     Schedule,
     Section,
     SlotWindow,
     Teacher,
+    TimeGrid,
 )
 from orarium_engine.regeneration import regenerate
 from orarium_engine.search import SolveOptions
@@ -82,3 +86,28 @@ def test_shared_scope_preserves_locked_and_unrelated_assignments():
     assert result_map[('O3', 0)] == schedule.placements[2]
     assert report['verification']['hard_violations'] == 0
     assert schedule.to_dict() == original
+
+
+def test_a_new_block_does_not_force_an_existing_class_to_move():
+    problem = Problem(
+        'new-block-test',
+        TimeGrid(['Mon'], [
+            {'slot_id': 0, 'start': '08:00', 'end': '09:00'},
+            {'slot_id': 1, 'start': '09:00', 'end': '10:00'},
+        ], []),
+        [Room('R1', 'R1', 'lecture', capacity=40)],
+        [Teacher('T1', 'T1')],
+        [Section('S1', 'BSCS', 1, 'BSCS 1A', 30, 1)],
+        [Course('C1', 'C1', 'Course', 1, 'theory', [1], 'lecture',
+                required_weekly_slots=1)],
+        [Offering('A', 'C1', ['S1'], 'T1', [1]),
+         Offering('B', 'C1', ['S1'], 'T1', [1])],
+    )
+    schedule = Schedule(problem.problem_id, [Placement('A', 0, 'Mon', 0, [0], 'R1', 1)])
+    result, report = regenerate(problem, schedule, {('A', 0), ('B', 0)}, set(),
+                                SolveOptions(time_limit_sec=1))
+    after = {(p.offering_id, p.block_index): p for p in result.placements}
+    assert after[('A', 0)] == schedule.placements[0]
+    assert report['changed'] == 0
+    assert report['minimal_change_proven'] is True
+    assert report['verification']['hard_violations'] == 0

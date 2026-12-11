@@ -44,11 +44,14 @@ def _cells(ctx: EngineContext, key, place: Placement) -> list[tuple]:
     return out
 
 
-def _exact_search(ctx: EngineContext, original: dict, movable: list, deadline: float):
+def _exact_search(ctx: EngineContext, original: dict, movable: list, deadline: float,
+                  existing: set):
     """Branch and bound over the movable blocks, minimising changed placements.
 
-    Returns ``(best_or_None, exhausted)``. When ``exhausted`` is true the answer
-    is exact: ``best`` changes as few blocks as possible, or no solution exists.
+    Only placements that already existed in the caller's timetable count as a
+    change. A new block has no original time, so any legal placement it takes
+    is free; otherwise the solver can report a "minimal" repair that moved an
+    existing class unnecessarily.
     """
     order = sorted(movable, key=lambda k: (len(ctx.domains[k]), k))
     values = {k: sorted(ctx.domains[k], key=lambda p: p != original[k]) for k in order}
@@ -69,7 +72,7 @@ def _exact_search(ctx: EngineContext, original: dict, movable: list, deadline: f
             nodes += 1
             if nodes > EXACT_NODE_LIMIT or (nodes % 128 == 0 and time.perf_counter() >= deadline):
                 return False
-            cost = changes + (place != original[key])
+            cost = changes + (key in existing and place != original[key])
             if cost >= best_changes:
                 continue
             cells = _cells(ctx, key, place)
@@ -150,7 +153,7 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
         original[key] = ctx.domains[key][0]
 
     exact, exhausted = _exact_search(ctx, original, sorted(movable),
-                                     start + 0.5 * options.time_limit_sec)
+                                     start + 0.5 * options.time_limit_sec, existing)
     if exhausted and exact is None:
         raise SolveFailure(
             "Every combination of the selected sessions breaks a mandatory rule. "
