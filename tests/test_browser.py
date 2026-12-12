@@ -314,6 +314,69 @@ def test_incomplete_draft_is_offered_but_never_publishable(browser):
         context.close()
 
 
+def test_incomplete_draft_evidence_survives_reload_and_blocks_export(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, draft_dataset())
+        page.click("[data-next=generate]")
+        page.get_by_text("no reason why a timetable would be impossible").wait_for()
+        page.click("#overlayPanel [data-run]")
+        page.get_by_text("An incomplete timetable was found.").wait_for(timeout=60000)
+        page.click("[data-use-draft]")
+        page.wait_for_selector(".week-grid", timeout=40000)
+
+        draft = saved(page)["schedule"]["draft"]
+        assert len(draft["unresolved"]) == 1
+        assert draft["coverage"]["placed_blocks"] < draft["coverage"]["total_blocks"]
+
+        goto(page, "timetable/problems")
+        evidence = page.locator(".draft-block").first
+        evidence.wait_for()
+        evidence.locator("summary").click()
+        assert "possible placement" in evidence.inner_text()
+        assert "consecutive" in evidence.inner_text()
+
+        page.reload()
+        page.wait_for_selector(".page-head h1")
+        goto(page, "timetable/problems")
+        page.locator(".draft-block").first.wait_for()
+        assert saved(page)["schedule"]["draft"]["unresolved"][0]["offering"] == draft["unresolved"][0]["offering"]
+
+        page.click("[data-do=export]")
+        page.get_by_text("Some classes are not placed yet").wait_for()
+        assert page.locator("#overlayPanel [data-excel]").is_disabled()
+        close(page)
+        assert page.locator("[data-do=publish]").count() == 0
+        assert not errors
+        context.close()
+
+
+def test_generation_choices_are_staged_until_a_timetable_is_used(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset())
+        page.click("[data-next=generate]")
+        page.wait_for_function(
+            "document.querySelector('#genEngine')?.textContent.startsWith('Solver:')")
+        assert "Solver:" in page.locator("#genEngine").inner_text()
+        page.locator("summary", has_text="Scheduling priorities").click()
+        page.check("input[name=preset][value=students]")
+        page.check("input[name=speed][value=thorough]")
+        close(page)
+        page.click("[data-next=generate]")
+        assert page.is_checked("input[name=speed][value=quick]")
+        page.locator("summary", has_text="Scheduling priorities").click()
+        assert page.is_checked("input[name=preset][value=balanced]")
+        # Accepting a timetable persists the policy that produced it.
+        page.check("input[name=preset][value=students]")
+        page.check("input[name=speed][value=first]")
+        page.click("#overlayPanel [data-run]")
+        page.wait_for_selector(".week-grid", timeout=60000)
+        state = saved(page)
+        assert state["settings"]["speed"] == "first"
+        assert state["dataset"]["constraints"]["priorities"]["gaps"] == 3
+        assert not errors
+        context.close()
+
+
 def test_invalid_timetable_can_be_corrected_but_never_published(browser):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), clashing(), "timetable")
@@ -344,6 +407,28 @@ def test_invalid_timetable_can_be_corrected_but_never_published(browser):
         status(page, "changed")
         goto(page, "history")
         page.locator(".row", has_text="Approved week").get_by_text("published").wait_for()
+        assert not errors
+        context.close()
+
+
+def test_missing_class_is_placed_without_moving_the_rest(browser):
+    with studio() as url:
+        partial = timetable()
+        partial["sessions"] = [s for s in partial["sessions"] if s["id"] != "A4::0"]
+        context, page, errors = open_page(browser, url, dataset(), partial, "timetable")
+        goto(page, "timetable/problems")
+        page.get_by_text("1 missing class").wait_for()
+        before = placements(saved(page)["schedule"])
+        page.click("[data-do=place]")
+        page.get_by_text("Place missing classes").wait_for()
+        accept(page)
+        after_state = saved(page)
+        after = placements(after_state["schedule"])
+        assert "A4::0" in after
+        for key in before:
+            assert after[key] == before[key], key
+        status(page, "draft")
+        assert page.locator("[data-do=publish]").count() == 1
         assert not errors
         context.close()
 

@@ -6,10 +6,11 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 
 | Method and path | Request | Success response |
 |---|---|---|
-| `GET /api/health` | — | `{"status": "ok"}` |
+| `GET /api/health` | — | `{"status": "ok", "service", "checkout", "solver": "cpsat-hybrid" or "custom-only", "ortools": true/false}` |
 | `POST /api/preflight` | `{"problem"}` | `{"status", "issues", "capacity", "blocks"}` |
 | `POST /api/solve` | `{"schema": "orarium.solve.request.v1", "problem", "options", "locked"?}` | `{"schedule", "report"}`; `{"schedule", "report", "partial": true}` for an incomplete draft |
 | `POST /api/regenerate` | `{"schema": "orarium.regenerate.request.v1", "problem", "schedule", "selected", "locked"?, "avoid"?, "options"}` | `{"schedule", "report"}` |
+| `POST /api/diagnose` | `{"schema": "orarium.diagnose.request.v1", "problem", "schedule"}` | `{"missing_blocks", "proven_infeasible", "unresolved", "proofs"?}` |
 | `POST /api/check` | `{"problem", "schedule", "baseline"?}` | `{"hard_violations", "violations", "broken", "introduced"?}` |
 | `POST /api/options` | `{"problem", "schedule", "block"}` | `{"duration", "current", "cells": [{"day","start","rooms","reasons"}]}` |
 | `POST /api/publish` | `{"name", "problem", "snapshot": {"dataset","schedule"}}` | `201 {"id"}`; `422` if anything breaks a rule |
@@ -30,6 +31,7 @@ Details:
 - The schedule sent to **regenerate** may omit blocks; every omitted block must be selected and unlocked.
 - `avoid` lists selected blocks that must leave their current day and start.
 - A regeneration report includes `changed`, `added`, `minimal_change_proven` and `verification`.
+- **diagnose** recomputes the omissions of a current problem/schedule pair without solving. It is the source the Problems tab uses after reload; each unresolved entry has the teacher, course, sections, duration, usable days, eligible rooms and suggested actions. `proven_infeasible` is true only for a real proof, not a search timeout.
 - **check** accepts an invalid timetable. With `baseline`, `introduced` lists findings that are new or worse in `schedule`. Each finding has a plain-language `message`; `broken` lists `[offering_id, block_index]` that take part.
 - Optional workbook layout keys: `headerRows`, `styles` (cell to `title`, `head`, `time`, `lecture`, `lab`, `free` or `closed`), `widths`, `merges`, `pageBreaks`, `freeze`, `landscape`.
 - **publish** verifies the placements in `snapshot.schedule.sessions` against `problem`, whose offerings must match the snapshot's allocations.

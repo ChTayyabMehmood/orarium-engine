@@ -133,6 +133,24 @@ def test_overlapping_clock_intervals_are_rejected():
     assert any("overlap in time" in error for error in errors)
 
 
+def test_reversed_clock_order_is_rejected_even_without_overlap_by_start_time():
+    problem = make_problem()
+    problem.time_grid.slots[0] = {"slot_id": 0, "start": "09:00", "end": "10:00"}
+    problem.time_grid.slots[1] = {"slot_id": 1, "start": "08:00", "end": "09:00"}
+    errors = validate_problem(problem)
+    assert any("slot-ID order" in error for error in errors)
+
+
+def test_empty_time_grid_is_a_structured_input_error():
+    problem = make_problem()
+    problem.time_grid.slots = []
+    errors = validate_problem(problem)
+    assert any("unique slots" in error for error in errors)
+    summary = verify_summary(problem, Schedule(problem.problem_id, []))
+    assert summary["hard_violations"] > 0
+    assert summary["by_type"] == {"INVALID_PROBLEM": len(summary["violations"])}
+
+
 def test_nonconsecutive_slot_ids_are_rejected():
     problem = make_problem()
     problem.time_grid.slots = [

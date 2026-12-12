@@ -24,6 +24,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from orarium_engine import cpsat
 from orarium_engine.studio_server import StudioHandler, studio_identity
 
 ROOT = Path(__file__).resolve().parent
@@ -67,6 +68,8 @@ def main() -> None:
         raise
     with server:
         print(f"ORARIUM running at {url}")
+        print("Solver: " + ("CP-SAT hybrid (OR-Tools installed)" if cpsat.available()
+                            else "custom-only (install .[solver] for CP-SAT)"))
         print("Press Ctrl+C to stop.")
         if not args.no_browser:
             threading.Timer(0.6, webbrowser.open, args=[url]).start()

@@ -24,23 +24,24 @@ function lanes(sessions) {
   return { placed, count: Math.max(1, ends.length) };
 }
 
-function card(s, mode, flags) {
-  const course = ds().courses.find((c) => c.id === s.courseId) || {};
-  const sections = s.sectionIds.map((id) => labelOf('sections', id)).join(', ');
-  const meta = mode === 'section' ? [labelOf('teachers', s.teacherId), where(s)]
-    : mode === 'teacher' ? [sections, where(s)] : [labelOf('teachers', s.teacherId), sections];
+function card(s, mode, flags, data) {
+  const course = data.courses.find((c) => c.id === s.courseId) || {};
+  const sections = s.sectionIds.map((id) => labelOf('sections', id, data)).join(', ');
+  const meta = mode === 'section' ? [labelOf('teachers', s.teacherId, data), where(s, data)]
+    : mode === 'teacher' ? [sections, where(s, data)] : [labelOf('teachers', s.teacherId, data), sections];
   const tone = course.type === 'lab' ? 'is-lab' : course.mode === 'online' ? 'is-online' : 'is-lecture';
   const state = [flags.broken ? 'has a problem' : '', flags.locked ? 'locked' : '', flags.selected ? 'selected' : ''].filter(Boolean).join(', ');
-  const label = `${courseCode(s.courseId)} ${course.title || ''}, ${meta.join(', ')}, ${when(s)}${state ? `, ${state}` : ''}`;
+  const label = `${courseCode(s.courseId, data)} ${course.title || ''}, ${meta.join(', ')}, ${when(s, data)}${state ? `, ${state}` : ''}`;
   return { tone: `${tone} ${flags.broken ? 'is-broken' : ''} ${flags.locked ? 'is-locked' : ''} ${flags.selected ? 'is-selected' : ''} ${flags.moved ? 'is-moved' : ''}`,
-    label, html: `<b>${flags.locked ? icon('lock-simple') : ''}${flags.broken ? icon('warning') : ''}${esc(courseCode(s.courseId))}</b>
+    label, html: `<b>${flags.locked ? icon('lock-simple') : ''}${flags.broken ? icon('warning') : ''}${esc(courseCode(s.courseId, data))}</b>
       ${s.duration > 1 ? `<span class="class-title">${esc(course.title || '')}</span>` : ''}
       <span>${esc(meta[0])}</span><span class="class-room">${esc(meta[1])}</span>` };
 }
 
 /* `targets` (while moving a class) maps "day|start" to {ok, reason}. */
-export function weekGrid({ sessions, mode, locked = new Set(), broken = new Set(), selected = new Set(), moved = new Set(), targets = null, readonly = false }) {
-  const grid = ds().timeGrid;
+export function weekGrid({ sessions, mode, locked = new Set(), broken = new Set(), selected = new Set(), moved = new Set(), targets = null, readonly = false, dataset = null }) {
+  const data = dataset || ds();
+  const grid = data.timeGrid;
   const slots = grid.slots;
   const columns = grid.days.map((day) => ({ day, ...lanes(sessions.filter((s) => s.day === day)) }));
   let column = 2;
@@ -57,7 +58,7 @@ export function weekGrid({ sessions, mode, locked = new Set(), broken = new Set(
     return `<div class="week-cell ${closed ? 'is-closed' : ''}" style="${style}">${closed ? `<span>${esc(closed.reason || 'Closed')}</span>` : ''}</div>`;
   })).join('');
   const cards = columns.flatMap((c) => sessions.filter((s) => s.day === c.day && row(s.startSlot) > 1).map((s) => {
-    const view = card(s, mode, { locked: locked.has(s.id), broken: broken.has(s.id), selected: selected.has(s.id), moved: moved.has(s.id) });
+    const view = card(s, mode, { locked: locked.has(s.id), broken: broken.has(s.id), selected: selected.has(s.id), moved: moved.has(s.id) }, data);
     const style = `grid-column:${c.at + c.placed.get(s.id)} / span ${c.count > 1 ? 1 : c.count};grid-row:${row(s.startSlot)} / span ${s.duration}`;
     return readonly || targets
       ? `<div class="class-card ${view.tone}" style="${style}" aria-label="${attr(view.label)}" title="${attr(view.label)}">${view.html}</div>`
@@ -72,9 +73,10 @@ export function weekGrid({ sessions, mode, locked = new Set(), broken = new Set(
   </div></div>`;
 }
 
-export function agenda(sessions, mode) {
-  return `<div class="agenda">${ds().timeGrid.days.map((day) => {
+export function agenda(sessions, mode, dataset = null) {
+  const data = dataset || ds();
+  return `<div class="agenda">${data.timeGrid.days.map((day) => {
     const items = sessions.filter((s) => s.day === day).sort((a, b) => a.startSlot - b.startSlot);
-    return `<section><h3>${esc(day)}</h3>${items.length ? items.map((s) => `<article><time>${esc(startOf(s.startSlot))}<small>${esc(endOf(s.startSlot + s.duration - 1))}</small></time><div><b>${esc(courseCode(s.courseId))}</b><span>${esc(mode === 'teacher' ? s.sectionIds.map((id) => labelOf('sections', id)).join(', ') : labelOf('teachers', s.teacherId))} · ${esc(where(s))}</span></div></article>`).join('') : '<p class="muted">No classes</p>'}</section>`;
+    return `<section><h3>${esc(day)}</h3>${items.length ? items.map((s) => `<article><time>${esc(startOf(s.startSlot, data))}<small>${esc(endOf(s.startSlot + s.duration - 1, data))}</small></time><div><b>${esc(courseCode(s.courseId, data))}</b><span>${esc(mode === 'teacher' ? s.sectionIds.map((id) => labelOf('sections', id, data)).join(', ') : labelOf('teachers', s.teacherId, data))} · ${esc(where(s, data))}</span></div></article>`).join('') : '<p class="muted">No classes</p>'}</section>`;
   }).join('')}</div>`;
 }

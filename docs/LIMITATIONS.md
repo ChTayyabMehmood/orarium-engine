@@ -21,25 +21,27 @@
 | Language | English only |
 | Duplication | The Studio-to-engine mapping is implemented in JavaScript and, for the command line, in Python |
 | Server | The library returns schedules with violations marked in the report; callers must check |
-| CP-SAT | Optional (`solver` extra) and used for feasibility only; it optimises no soft objective. It is skipped for the hard gap-cap policy (not modelled), and its infeasibility proof is only trusted with the soft four-day policy. Without OR-Tools the engine is custom-only. |
+| CP-SAT | Optional (`solver` extra) and used for feasibility only; it optimises no soft objective. It models every mandatory rule, including the hard section gap cap. At department scale it starts from 20 s, and a custom-search reserve is kept so a CP-SAT timeout cannot starve the fallback. A *proven infeasible* report requires an optimal maximum-coverage model below full coverage. Without OR-Tools the engine is custom-only. |
 | Partial drafts | When the whole week cannot be scheduled, the engine returns a conflict-free incomplete draft with per-block explanations. Its coverage is only proven optimal when the report says so; otherwise it is the best found within the budget, and the week may still be completable with more time or data changes. |
 
 ## Independent audit
 
 The remote `audit/independent-review` branch carries `ORARIUM_AUDIT.md`, an
 independent review of this codebase. Its confirmed findings were used to
-tighten data integrity and scripting safety: overlapping or non-consecutive
-slot clocks are now rejected, exact IDs win over aliases, partial imports and
-workbook updates preserve restrictions, deleting the last allowed room is
-refused, the CLI exits non-zero for rejected schedules, backups keep published
-status, workbooks over 50 sheets are refused, and the assignment report derives
-its numbers from the evidence files.
-
-The audit's scheduling-engine findings were **intentionally left open** until
-after submission, as were the lower-severity items (historical grids rendered
-with the active dataset's labels, Studio-to-engine priority parity, edit-hint
-noise on unfinished blocks, and dialog/settings staging). See `ORARIUM_AUDIT.md`
-for reproductions and the fix order.
+tighten data integrity, scripting safety and the Studio workflows: overlapping
+or non-consecutive slot clocks are rejected, exact IDs win over aliases, partial
+imports and workbook updates preserve restrictions, deleting the last allowed
+room is refused, the CLI verifies before export and exits non-zero otherwise,
+backups keep published status, workbooks over 50 sheets are refused, historical
+weeks render with their archived grid and labels, Studio and CLI priority
+weights agree, Generate stages speed/priorities until a timetable is accepted,
+edit hints no longer report unfinished blocks as new conflicts, malformed saved
+timetables are dropped instead of breaking startup, and the assignment report
+derives its numbers from the evidence files. The hybrid benchmark can retain
+every per-seed schedule and verifier finding (`--keep-raw`) and always records
+the commit, host, dataset/problem SHA-256 and budgets. The audit table's own
+status column predates these fixes; re-check a row against the current commit
+before treating it as open.
 
 ## Pending from the department
 

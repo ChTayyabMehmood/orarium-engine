@@ -1,5 +1,6 @@
 """Validate structural input before attempting a timetable search."""
 
+import itertools
 import re
 from collections import Counter
 from math import isfinite
@@ -17,9 +18,13 @@ def _minutes(value) -> int | None:
 
 
 def _slot_time_errors(slots: list[dict]) -> list[str]:
-    """Reject wall-clock intervals that cannot represent distinct periods."""
+    """Reject wall-clock intervals that cannot represent distinct periods.
+
+    Periods must move forward in slot-ID order and must not overlap. Passing
+    gaps (a short break between periods) remain allowed.
+    """
     errors = []
-    intervals = []
+    timed = []
     for slot in slots:
         slot_id = slot.get("slot_id")
         start, end = _minutes(slot.get("start")), _minutes(slot.get("end"))
@@ -27,12 +32,15 @@ def _slot_time_errors(slots: list[dict]) -> list[str]:
             errors.append(f"slot {slot_id} must have HH:MM start and end times")
         elif end <= start:
             errors.append(f"slot {slot_id} must end after it starts")
+        elif isinstance(slot_id, int) and not isinstance(slot_id, bool):
+            timed.append((slot_id, start, end))
         else:
-            intervals.append((start, end, slot_id))
-    for (start_a, end_a, slot_a), (start_b, _end_b, slot_b) in zip(
-            sorted(intervals), sorted(intervals)[1:]):
+            errors.append(f"slot {slot_id} must have an integer slot ID")
+    ordered = sorted(timed)
+    for (id_a, _start_a, end_a), (id_b, start_b, _end_b) in itertools.pairwise(ordered):
         if start_b < end_a:
-            errors.append(f"slots {slot_a} and {slot_b} overlap in time")
+            errors.append(f"slot {id_b} starts before slot {id_a} ends: clock intervals "
+                          "must follow slot-ID order and must not overlap in time")
     return errors
 
 
@@ -50,7 +58,7 @@ def validate_problem(problem: Problem) -> list[str]:
         errors.append("time grid must contain unique slots")
     if any(not isinstance(slot, int) or isinstance(slot, bool) or slot < 0 for slot in slots):
         errors.append("slot IDs must be non-negative integers")
-    elif sorted(slots) != list(range(min(slots), max(slots) + 1)):
+    elif slots and sorted(slots) != list(range(min(slots), max(slots) + 1)):
         errors.append("slot IDs must be consecutive (for example 0, 1, 2, ...)")
     errors.extend(_slot_time_errors(problem.time_grid.slots))
     for window in problem.time_grid.blocked:

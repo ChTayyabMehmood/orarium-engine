@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import platform
 import random
+import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -25,6 +27,15 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def git_commit():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+
 def section_subset(problem, count):
     """Interleave programs, retaining an allocation only when all sections fit."""
     groups = {}
@@ -39,7 +50,7 @@ def section_subset(problem, count):
     return subset
 
 
-def measure(problem, evaluations, mutation=.08, initial=None):
+def measure(problem, evaluations, mutation=.08, initial=None, keep_raw=False):
     result = experiment(problem, runs=10, evaluations=evaluations, seed=42, population_size=12,
                         mutation=mutation, initial_schedule=initial)
     for method in ("ga", "sa"):
@@ -47,12 +58,16 @@ def measure(problem, evaluations, mutation=.08, initial=None):
         counts = Counter()
         for row in rows:
             counts.update(row["verification"]["by_type"])
-            del row["schedule"]
-            del row["verification"]["violations"]
+            if not keep_raw:
+                del row["schedule"]
+                del row["verification"]["violations"]
         result["summary"][method]["verifier_findings"] = dict(counts.most_common())
     result["size"] = {"sections": len(problem.sections), "allocations": len(problem.offerings),
                       "blocks": sum(len(o.block_pattern) for o in problem.offerings)}
-    result["host"] = {"platform": platform.platform(), "python": platform.python_version()}
+    result["host"] = {"platform": platform.platform(), "python": platform.python_version(),
+                      "commit": git_commit()}
+    result["options"] = {"evaluations": evaluations, "mutation": mutation,
+                         "keep_raw": keep_raw}
     return result
 
 
@@ -86,15 +101,32 @@ def main():
     parser.add_argument("--phase", choices=("baseline", "cold", "warm", "improve", "all"), default="all")
     parser.add_argument("--evaluations", type=int, default=300)
     parser.add_argument("--improvement-evaluations", type=int, default=500)
+    parser.add_argument("--baseline-limit", type=float, default=90.0,
+                        help="wall-clock search budget in seconds for the verified baseline")
+    parser.add_argument("--keep-raw", action="store_true",
+                        help="retain every per-seed schedule and finding in the evidence files")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     dataset_path = ROOT / "extra" / "datasets" / "assignment-3.json"
-    dataset = json.loads(dataset_path.read_text(encoding="utf-8"))["dataset"]
+    dataset_bytes = dataset_path.read_bytes()
+    dataset = json.loads(dataset_bytes.decode("utf-8"))["dataset"]
     problem = convert(dataset)
     problem.save(args.out / "problem.json")
+    write_json(args.out / "run.json", {
+        "schema": "orarium.assignment3.evidence.v1",
+        "dataset": str(dataset_path.relative_to(ROOT)),
+        "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
+        "problem_sha256": hashlib.sha256((args.out / "problem.json").read_bytes()).hexdigest(),
+        "commit": git_commit(),
+        "host": {"platform": platform.platform(), "python": platform.python_version()},
+        "options": {"phase": args.phase, "evaluations": args.evaluations,
+                    "improvement_evaluations": args.improvement_evaluations,
+                    "baseline_limit_sec": args.baseline_limit,
+                    "keep_raw": args.keep_raw, "seed": 42},
+    })
     if args.phase in ("baseline", "all"):
-        result = solve(problem, SolveOptions(seed=42, time_limit_sec=90, restarts=1,
-                                             pattern_variants=1, use_sa=True))
+        result = solve(problem, SolveOptions(seed=42, time_limit_sec=args.baseline_limit,
+                                             restarts=1, pattern_variants=1, use_sa=True))
         verification = verify_summary(problem, result.schedule)
         if verification["hard_violations"]:
             raise RuntimeError("The baseline failed independent verification.")
@@ -105,20 +137,22 @@ def main():
     if args.phase in ("cold", "all"):
         for size in (8, 15, len(problem.sections)):
             print(f"Cold start · {size} sections", flush=True)
-            report = measure(section_subset(problem, size), args.evaluations)
+            report = measure(section_subset(problem, size), args.evaluations,
+                             keep_raw=args.keep_raw)
             write_json(args.out / f"cold-{size}.json", report)
     if args.phase in ("warm", "improve", "all"):
         initial = Schedule.from_dict(json.loads((args.out / "baseline-schedule.json").read_text(encoding="utf-8")))
     if args.phase in ("warm", "all"):
         for rate in (0, .08, .30):
             print(f"Common feasible starting point · mutation {rate:.2f}", flush=True)
-            report = measure(problem, args.evaluations, rate, initial)
+            report = measure(problem, args.evaluations, rate, initial, keep_raw=args.keep_raw)
             write_json(args.out / f"warm-{rate:.2f}.json", report)
     if args.phase in ("improve", "all"):
         print("Common feasible starting point · lower initial quality", flush=True)
         alternative = perturb_baseline(problem, initial)
         write_json(args.out / "perturbed-schedule.json", alternative.to_dict())
-        write_json(args.out / "improve.json", measure(problem, args.improvement_evaluations, initial=alternative))
+        write_json(args.out / "improve.json", measure(
+            problem, args.improvement_evaluations, initial=alternative, keep_raw=args.keep_raw))
 
 
 if __name__ == "__main__":

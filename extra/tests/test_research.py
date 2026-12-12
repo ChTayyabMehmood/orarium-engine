@@ -1,6 +1,7 @@
 """Research methods share constraints and reproduce results for fixed seeds."""
 
 from extra.research.algorithms import compare_run
+from extra.research.assignment_benchmark import measure
 from extra.research.compare import experiment
 from extra.research.sweep import sweep
 from tests.test_parity import make_problem
@@ -23,6 +24,14 @@ def test_experiment_reports_independent_seeds_and_statistics():
     assert result['summary']['ga']['runs'] == 2
     assert result['summary']['sa']['verified_feasible'] == 2
     assert result['summary']['ga']['runtime_sec']['stdev'] >= 0
+
+
+def test_benchmark_keeps_raw_runs_and_records_the_manifest():
+    result = measure(make_problem(), evaluations=10, keep_raw=True)
+    assert result["options"]["keep_raw"] is True
+    assert all("schedule" in row for row in result["runs"])
+    assert all("violations" in row["verification"] for row in result["runs"])
+    assert "commit" in result["host"] and "platform" in result["host"]
 
 
 def test_sweep_reports_real_workload_and_parameters():

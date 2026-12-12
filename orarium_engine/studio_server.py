@@ -15,7 +15,16 @@ from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from .diagnostics import INVALID_INPUT, TIMEOUT, SolveFailure, preflight
+from . import cpsat
+from .context import EngineContext
+from .diagnostics import (
+    INVALID_INPUT,
+    TIMEOUT,
+    SolveFailure,
+    explain_unresolved,
+    preflight,
+    proofs,
+)
 from .editing import check, placement_options
 from .history import (
     export_backup,
@@ -28,6 +37,7 @@ from .models import Placement, Problem, Schedule
 from .regeneration import regenerate
 from .search import SolveOptions, solve
 from .studio_dataset import convert as studio_problem
+from .validation import validate_problem
 from .verifier import verify_summary
 from .xlsx import read_workbook, write_workbook
 
@@ -36,7 +46,7 @@ MAX_BODY = 8 * 1024 * 1024
 MAX_BACKUP_BODY = 64 * 1024 * 1024
 DATA_ROUTES = {"/api/versions", "/api/backup", "/api/xlsx/read", "/api/xlsx/write"}
 POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight",
-                             "/api/check", "/api/options", "/api/publish"}
+                             "/api/check", "/api/options", "/api/publish", "/api/diagnose"}
 
 
 def studio_identity(directory):
@@ -123,8 +133,12 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if not self._local_host():
             return self.send_error(HTTPStatus.FORBIDDEN)
         if path == "/api/health":
-            return self._json(HTTPStatus.OK, {"status": "ok", "service": "orarium-studio",
-                                              "checkout": studio_identity(self.directory)})
+            return self._json(HTTPStatus.OK, {
+                "status": "ok", "service": "orarium-studio",
+                "checkout": studio_identity(self.directory),
+                "solver": "cpsat-hybrid" if cpsat.available() else "custom-only",
+                "ortools": cpsat.available(),
+            })
         if path == "/api/versions":
             return self._json(HTTPStatus.OK, {"versions": list_versions()})
         if path == "/api/backup":
@@ -181,6 +195,27 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 problem = Problem.from_dict(request["problem"])
                 schedule = Schedule.from_dict(request["schedule"])
                 return self._json(HTTPStatus.OK, {"verification": verify_summary(problem, schedule)})
+            if path == "/api/diagnose":
+                if request.get("schema") != "orarium.diagnose.request.v1":
+                    raise ValueError("Unsupported request schema.")
+                problem = Problem.from_dict(request["problem"])
+                errors = validate_problem(problem)
+                if errors:
+                    raise SolveFailure("Invalid timetable problem: " + "; ".join(errors),
+                                       INVALID_INPUT)
+                schedule = Schedule.from_dict(request["schedule"])
+                ctx = EngineContext(problem)
+                placed = {(p.offering_id, p.block_index): p for p in schedule.placements}
+                unresolved = sorted(set(ctx.block_map) - set(placed))
+                explanation = explain_unresolved(problem, placed, unresolved, ctx)
+                proof_issues = proofs(ctx)
+                return self._json(HTTPStatus.OK, {
+                    "unresolved": explanation,
+                    "missing_blocks": len(unresolved),
+                    "proven_infeasible": bool(proof_issues),
+                    "proofs": proof_issues[:100],
+                    "blocks": len(ctx.blocks),
+                })
             expected_schema = ("orarium.regenerate.request.v1" if path == "/api/regenerate"
                                else "orarium.solve.request.v1")
             if request.get("schema") != expected_schema:

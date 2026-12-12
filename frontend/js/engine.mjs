@@ -137,6 +137,18 @@ export function currentKey() {
   return simpleHash(JSON.stringify([compileEngineProblem(state.dataset), timetable().sessions.map(toPlacement)]));
 }
 
+/* Name the solver the running Python service will use. Kept separate from the
+ * checks so an unavailable service cannot hide the pre-flight explanation. */
+export async function engineMode() {
+  try {
+    const health = await api('/api/health', undefined, { timeoutMs: 4000 });
+    return health?.ortools ? 'CP-SAT hybrid (OR-Tools installed)'
+      : 'Custom-only (OR-Tools not installed)';
+  } catch {
+    return 'Solver mode unavailable';
+  }
+}
+
 export async function verifyTimetable(dataset, sessions, baseline = null) {
   const problem = compileEngineProblem(dataset);
   return api('/api/check', { problem, schedule: scheduleFor(problem, sessions),
@@ -189,6 +201,14 @@ export const timeLimit = () => Number(state.settings.speed === 'thorough' ? stat
 
 export const preflight = (dataset) => api('/api/preflight', { problem: compileEngineProblem(dataset) }, { timeoutMs: 120000 });
 
+/* Per-block evidence for the classes a partial draft or manual edit left out. */
+export const diagnose = (dataset, sessions) => {
+  const problem = compileEngineProblem(dataset);
+  return api('/api/diagnose', {
+    schema: 'orarium.diagnose.request.v1', problem, schedule: scheduleFor(problem, sessions),
+  }, { timeoutMs: 120000 });
+};
+
 /* Solve the whole week. Locked classes keep their place. Returns
  * { sessions, partial, unresolved }: a partial draft is conflict-free but
  * incomplete and can never be published as a final timetable. */
@@ -228,7 +248,7 @@ export const placementOptions = (dataset, sessions, session) => {
   return api('/api/options', { problem, schedule: scheduleFor(problem, sessions), block: blockKey(session) }, { timeoutMs: 60000 });
 };
 
-export function setSessions(label, sessions, { locked, generated = false, mutate } = {}) {
+export function setSessions(label, sessions, { locked, generated = false, mutate, draft = null } = {}) {
   commit(label, () => {
     mutate?.();
     const previous = state.schedule || {};
@@ -238,6 +258,12 @@ export function setSessions(label, sessions, { locked, generated = false, mutate
       sessions,
       lockedSessions: [...(locked ?? timetable().locked)],
       published: previous.published || null,
+      draft: draft ? {
+        unresolved: draft.unresolved || [],
+        coverage: draft.coverage || null,
+        provenInfeasible: Boolean(draft.provenInfeasible),
+        at: new Date().toISOString(),
+      } : null,
     };
   });
 }

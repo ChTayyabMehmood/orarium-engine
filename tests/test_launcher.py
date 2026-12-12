@@ -2,14 +2,32 @@
 
 import functools
 import http.server
+import json
 import subprocess
 import sys
 import threading
+import urllib.request
 from pathlib import Path
 
 from orarium_engine.studio_server import StudioHandler
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_health_names_the_solver_mode():
+    handler = functools.partial(StudioHandler, directory=str(ROOT))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                    f"http://127.0.0.1:{server.server_port}/api/health", timeout=5) as response:
+                health = json.load(response)
+        finally:
+            server.shutdown()
+            thread.join()
+    assert health["solver"] in {"cpsat-hybrid", "custom-only"}
+    assert isinstance(health["ortools"], bool)
 
 
 def test_existing_studio_is_reused():

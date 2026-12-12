@@ -184,12 +184,16 @@ def placement_options(problem: Problem, schedule: Schedule, key: tuple[str, int]
     # Testing one block means it is temporarily absent. Its own missing-block,
     # contact-hour and split-day findings would otherwise look pre-existing and
     # hide a move that keeps the class on the same day as its sibling.
+    def own_coverage(finding: dict) -> bool:
+        return (finding.get("offering") == key[0]
+                and finding.get("type") in {"MISSING_BLOCK", "COURSE_HOURS", "SPLIT_DAYS"})
+
     base = [v for v in verify(problem, Schedule(schedule.problem_id, others), ctx)
-            if not (v.get("offering") == key[0]
-                    and v.get("type") in {"MISSING_BLOCK", "COURSE_HOURS", "SPLIT_DAYS"})]
+            if not own_coverage(v)]
     taken: set[tuple] = {(p.room_id, p.day, s) for p in others for s in p.slots}
     rooms = ctx._room_candidates(block)
     slot_ids = sorted(ctx.slot_ids)
+    sibling_days = {p.day for p in others if p.offering_id == key[0]}
     cells = []
     for day in ctx.days:
         for start in slot_ids:
@@ -207,6 +211,11 @@ def placement_options(problem: Problem, schedule: Schedule, key: tuple[str, int]
             probe = free[0] if free else rooms[0]
             trial = Placement(key[0], key[1], day, start, slots, probe, block.duration)
             new = introduced(base, verify(problem, Schedule(schedule.problem_id, [*others, trial]), ctx))
+            # Unplaced siblings and incomplete weekly hours are pending work, not
+            # new conflicts. A split-day finding still counts when this trial
+            # would put two blocks of the same offering on one day.
+            new = [v for v in new if not (
+                own_coverage(v) and not (v["type"] == "SPLIT_DAYS" and day in sibling_days))]
             reasons = [describe(names, v) for v in new if free or not v["type"].startswith("ROOM_")]
             if not free:
                 reasons.append("No suitable room is free.")

@@ -114,16 +114,77 @@ def workers() -> int:
 def applicable(problem) -> bool:
     """Whether CP-SAT models this problem completely.
 
-    SECTION_GAP_CAP (the hard ``hard_gap_cap`` policy) needs an ordering
-    constraint that is not modelled here; when it is enabled the hybrid
-    coordinator uses the existing custom search instead. Every other mandatory
-    rule is represented by the placement domains or the cross-placement model.
+    Every mandatory rule is represented by the placement domains or the
+    cross-placement model, including the hard section gap cap. Keeping this
+    gate explicit lets a future unmodelled rule opt out without silently
+    producing a CP-SAT candidate that the verifier rejects.
     """
-    return not bool(problem.rules.get("hard_gap_cap", False))
+    return True
 
 
 def _signature(place: Placement) -> tuple:
     return (place.day, place.start_slot, place.room_id)
+
+
+def _any_of(model, variables, name):
+    """A Boolean that is true when at least one variable in ``variables`` is."""
+    if not variables:
+        return 0
+    if len(variables) == 1:
+        return variables[0]
+    result = model.NewBoolVar(name)
+    model.AddMaxEquality(result, variables)
+    return result
+
+
+def _add_section_gap_caps(ctx: EngineContext, model, section_occ) -> None:
+    """Model the hard section gap cap exactly as the verifier reads it.
+
+    A gap is a run of open periods between a section's first and last class on
+    one day. A run longer than ``gap_target`` is forbidden. For every window of
+    ``target + 1`` consecutive open periods, a class before the window, a class
+    after it and an empty window cannot all be true. Windows at the start or end
+    of a day are skipped because gaps outside the first/last class do not count.
+    Blocked periods split the day and are not gaps.
+    """
+    target = int(ctx.gap_target)
+    slot_ids = sorted(ctx.slot_ids)
+    for section in ctx.p.sections:
+        sid = section.section_id
+        for day in ctx.days:
+            segment: list[int] = []
+
+            def constrain(open_slots: list[int], sid: str = sid, day: str = day) -> None:
+                if target < 0 or len(open_slots) <= target + 1:
+                    return
+                for start in range(len(open_slots) - target):
+                    before = open_slots[:start]
+                    window = open_slots[start:start + target + 1]
+                    after = open_slots[start + target + 1:]
+                    if not before or not after:
+                        continue
+                    before_used = _any_of(
+                        model, [var for slot in before
+                                for var in section_occ.get((sid, day, slot), [])],
+                        f"gap_before_{sid}_{day}_{start}")
+                    window_used = _any_of(
+                        model, [var for slot in window
+                                for var in section_occ.get((sid, day, slot), [])],
+                        f"gap_window_{sid}_{day}_{start}")
+                    after_used = _any_of(
+                        model, [var for slot in after
+                                for var in section_occ.get((sid, day, slot), [])],
+                        f"gap_after_{sid}_{day}_{start}")
+                    # Not (class before AND empty window AND class after).
+                    model.Add(before_used + after_used - window_used <= 1)
+
+            for slot in slot_ids:
+                if (day, slot) in ctx.blocked:
+                    constrain(segment)
+                    segment = []
+                else:
+                    segment.append(slot)
+            constrain(segment)
 
 
 def _build(ctx: EngineContext, model, allow_omission: bool):
@@ -210,6 +271,9 @@ def _build(ctx: EngineContext, model, allow_omission: bool):
         cap = int(ctx.max_section_daily)
         for items in section_day_places.values():
             model.Add(sum(duration * x[key][i] for key, i, duration in items) <= cap)
+
+    if ctx.hard_gap_cap:
+        _add_section_gap_caps(ctx, model, section_occ)
 
     if ctx.hard_4day:
         for section in ctx.sections.values():

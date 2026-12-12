@@ -1,25 +1,21 @@
 /* The one generation panel: problems, priorities, time, Generate. */
-import { ds, state, timetable, commit, updateSettings } from '../store.mjs';
-import { preflight, solve, setSessions, timeLimit } from '../engine.mjs';
+import { ds, state, timetable, updateSettings } from '../store.mjs';
+import { preflight, solve, setSessions, engineMode } from '../engine.mjs';
 import { PRIORITY_PRESETS, activePreset } from '../priorities.mjs';
 import { qualityReport } from '../quality.mjs';
 import { $, esc, icon, plural, openModal, closeOverlay, confirmDialog, toast } from '../ui.mjs';
-import { dataIssues, issueList, readable, failureText } from './common.mjs';
+import { dataIssues, issueList, readable, failureText, diagnosticList } from './common.mjs';
 import { safetyCopy } from './history.mjs';
-
-const compact = (sessions) => qualityReport(ds(), sessions);
 
 function draftHTML(result) {
   const coverage = result.coverage || {};
   const unresolved = result.unresolved || [];
-  const lines = unresolved.slice(0, 6).map((u) => `<li><b>${esc(readable(u.offering))}</b> block ${esc(String(u.block + 1))}${u.teacher_name ? ` · ${esc(u.teacher_name)}` : ''}${u.sections?.length ? ` · ${esc(u.sections.join(', '))}` : ''}
-    ${(u.proven || []).map((t) => `<div>${esc(t)}</div>`).join('')}${(u.suspected || []).map((t) => `<div class="muted">${esc(t)}</div>`).join('')}
-    ${u.actions?.length ? `<div class="muted">Try: ${esc(u.actions.slice(0, 2).join(' '))}</div>` : ''}</li>`).join('');
+  const lines = diagnosticList(unresolved, 6);
   return `<div class="alert is-warn" role="status"><b>An incomplete timetable was found.</b>
-    <p>${esc(String(coverage.placed_blocks ?? ''))} of ${esc(String(coverage.total_blocks ?? ''))} teaching blocks were placed${coverage.optimal ? ' (the best possible coverage was proven)' : ''}${result.proofInfeasible ? '. A complete timetable is proven impossible for this data' : ''}.
+    <p>${esc(String(coverage.placed_blocks ?? ''))} of ${esc(String(coverage.total_blocks ?? ''))} teaching blocks were placed${coverage.optimal ? ' (the best possible coverage was proven)' : ''}${result.provenInfeasible ? '. A complete timetable is proven impossible for this data' : ''}.
     The placed classes break no rule, but the week is not complete and cannot be published until the remaining classes are placed.</p>
-    ${lines ? `<ul class="plain">${lines}</ul>` : ''}
-    ${unresolved.length > 6 ? `<p class="muted">…and ${unresolved.length - 6} more in the Problems tab.</p>` : ''}
+    ${lines ? `<div class="draft-evidence">${lines}</div>` : ''}
+    ${unresolved.length > 6 ? `<p class="muted">…and ${unresolved.length - 6} more. After loading the draft, open the Problems tab to inspect every unresolved class and try a targeted repair.</p>` : ''}
     <button type="button" class="btn btn-primary btn-sm" data-use-draft>Use as draft</button></div>`;
 }
 
@@ -28,7 +24,8 @@ function engineIssues(result) {
     href: /teacher|TEACHER/.test(`${i.code} ${i.message}`) ? '#/availability/teachers' : /room|lab/i.test(i.message) ? '#/data/rooms' : '#/data/allocations' }));
 }
 
-function comparisonHTML(options) {
+function comparisonHTML(options, data = ds()) {
+  const compact = (sessions) => qualityReport(data, sessions);
   return `<h3>Choose a timetable</h3><table class="table"><thead><tr><th>Question</th>${options.map((_, i) => `<th>Option ${i + 1}</th>`).join('')}</tr></thead>
     <tbody>${compact(options[0]).map((line, row) => `<tr><td>${esc(line.question)}</td>${options.map((o) => { const x = compact(o)[row]; return `<td><span class="chip is-${x.rating === 'good' ? 'good' : x.rating === 'fair' ? 'warn' : 'bad'}">${esc(x.value)}${['fiveDay', 'lateShort', 'wishes'].includes(x.key) ? '%' : ''}</span></td>`; }).join('')}</tr>`).join('')}
     <tr><td></td>${options.map((_, i) => `<td><button type="button" class="btn btn-primary btn-sm" data-use="${i}">Use option ${i + 1}</button></td>`).join('')}</tr></tbody></table>
@@ -44,6 +41,7 @@ export function openGenerate() {
     title: state.schedule ? 'Generate a new timetable' : 'Generate timetable', wide: true,
     body: `<div class="form">
       <div id="genChecks">${errors.length ? issueList(errors, 8) : '<p class="muted" role="status">Checking whether a timetable is possible…</p>'}</div>
+      <p class="muted" id="genEngine" role="status"></p>
       ${warnings.length ? `<details><summary>${plural(warnings.length, 'warning')}</summary>${issueList(warnings, 20)}</details>` : ''}
       <details><summary><b>Scheduling priorities</b></summary><fieldset class="field"><legend class="sr-only">Priority</legend><div class="choices">${Object.entries(PRIORITY_PRESETS).map(([key, p]) => `<label class="choice"><input type="radio" name="preset" value="${key}" ${preset === key ? 'checked' : ''} /> <b>${esc(p.label)}</b><small>${esc(p.hint)}</small></label>`).join('')}
         ${preset === 'custom' ? '<label class="choice"><input type="radio" name="preset" value="custom" checked /> <b>Your own</b><small>The weights set in Settings.</small></label>' : ''}</div></fieldset></details>
@@ -60,6 +58,10 @@ export function openGenerate() {
       const run = panel.querySelector('[data-run]');
       const checks = $('#genChecks', panel);
       const output = $('#genOutput', panel);
+      engineMode().then((mode) => {
+        const line = $('#genEngine', panel);
+        if (line?.isConnected) line.textContent = `Solver: ${mode}`;
+      });
       if (!errors.length) {
         preflight(ds()).then((result) => {
           if (!panel.isConnected || !checks.isConnected) return;
@@ -72,14 +74,24 @@ export function openGenerate() {
       panel.querySelectorAll('a[href^="#/"]').forEach((a) => a.addEventListener('click', closeOverlay));
       checks.addEventListener('click', (e) => { if (e.target.closest('a')) closeOverlay(); });
 
-      const accept = async (sessions, keep, draft = null) => {
+      const accept = async (sessions, keep, draft = null, pending = null) => {
         const current = timetable();
         if (draft?.partial && current.sessions.length && !current.missing.length
             && !await confirmDialog({ title: 'Replace your complete timetable?',
               message: 'The new timetable is an incomplete draft. Your current timetable is complete and verified. Replace it anyway? You can undo this.',
               confirmLabel: 'Use draft', kind: 'danger' })) return;
         await safetyCopy('generate');
-        setSessions(draft?.partial ? 'Generate incomplete draft' : 'Generate timetable', sessions, { locked: keep.map((s) => s.id), generated: true });
+        setSessions(draft?.partial ? 'Generate incomplete draft' : 'Generate timetable', sessions, {
+          locked: keep.map((s) => s.id), generated: true,
+          draft: draft?.partial ? { unresolved: draft.unresolved, coverage: draft.coverage,
+            provenInfeasible: draft.provenInfeasible } : null,
+          // The speed and priorities that shaped this timetable become the
+          // saved settings only when the operator accepts the result.
+          mutate: pending ? () => {
+            if (pending.priorities) ds().constraints.priorities = pending.priorities;
+            updateSettings({ speed: pending.speed });
+          } : undefined,
+        });
         closeOverlay();
         location.hash = '#/timetable';
         if (draft?.partial) toast('Incomplete draft loaded', 'info', 'Some classes are not placed. Fix them in the Problems tab; it cannot be published yet.');
@@ -91,22 +103,29 @@ export function openGenerate() {
         running = true; run.disabled = true;
         const chosen = panel.querySelector('input[name="preset"]:checked')?.value;
         const speed = panel.querySelector('input[name="speed"]:checked').value;
-        updateSettings({ speed });
-        if (chosen && chosen !== 'custom') commit('Change priority', () => { ds().constraints.priorities = { ...PRIORITY_PRESETS[chosen].values }; });
+        const pending = {
+          speed,
+          priorities: chosen && chosen !== 'custom' ? { ...PRIORITY_PRESETS[chosen].values } : null,
+        };
         const keep = $('#keepLocks', panel)?.checked ? locked() : [];
         const count = $('#threeOptions', panel).checked ? 3 : 1;
+        // Preview and search with the chosen policy, but keep the saved dataset
+        // untouched until the operator accepts a timetable.
         const dataset = structuredClone(ds());
-        const mark = JSON.stringify([dataset, state.schedule]);
+        if (pending.priorities) dataset.constraints.priorities = pending.priorities;
+        const seconds = Number(speed === 'thorough' ? state.settings.thoroughSec : state.settings.quickSec) || 30;
+        const mark = JSON.stringify([ds(), state.schedule]);
         const found = [];
         let attempt = 1;
         const started = Date.now();
         const tick = () => {
-          output.innerHTML = `<div class="progress"><span class="spinner" aria-hidden="true"></span><b>Working${count > 1 ? ` on option ${attempt} of ${count}` : ''}…</b> ${Math.round((Date.now() - started) / 1000)} s (limit about ${timeLimit() * count} s)</div>`;
+          output.innerHTML = `<div class="progress"><span class="spinner" aria-hidden="true"></span><b>Working${count > 1 ? ` on option ${attempt} of ${count}` : ''}…</b> ${Math.round((Date.now() - started) / 1000)} s (limit about ${seconds * count} s)</div>`;
         };
         tick(); clock = setInterval(tick, 1000);
         try {
           for (; attempt <= count; attempt++) {
-            found.push(await solve(dataset, { locked: keep, seed: Number(state.settings.seed) + (attempt - 1) * 101, firstValid: speed === 'first' }));
+            found.push(await solve(dataset, { locked: keep, seed: Number(state.settings.seed) + (attempt - 1) * 101,
+              firstValid: speed === 'first', seconds }));
             if (!panel.isConnected) return;
           }
           if (JSON.stringify([ds(), state.schedule]) !== mark) throw new Error('The data changed while working. Generate again.');
@@ -114,23 +133,23 @@ export function openGenerate() {
             const result = found[0];
             if (result.partial) {
               output.innerHTML = draftHTML(result);
-              output.querySelector('[data-use-draft]').addEventListener('click', () => accept(result.sessions, keep, result));
+              output.querySelector('[data-use-draft]').addEventListener('click', () => accept(result.sessions, keep, result, pending));
               return;
             }
-            await accept(result.sessions, keep);
+            await accept(result.sessions, keep, null, pending);
             return;
           }
-          output.innerHTML = comparisonHTML(found.map((f) => f.sessions));
+          output.innerHTML = comparisonHTML(found.map((f) => f.sessions), dataset);
           output.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
             const result = found[Number(b.dataset.use)];
-            accept(result.sessions, keep, result);
+            accept(result.sessions, keep, result, pending);
           }));
         } catch (error) {
           if (found.length) {
-            output.innerHTML = `<div class="alert is-warn">${esc(failureText(error))}</div>${comparisonHTML(found.map((f) => f.sessions))}`;
+            output.innerHTML = `<div class="alert is-warn">${esc(failureText(error))}</div>${comparisonHTML(found.map((f) => f.sessions), dataset)}`;
             output.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => {
               const result = found[Number(b.dataset.use)];
-              accept(result.sessions, keep, result);
+              accept(result.sessions, keep, result, pending);
             }));
           } else {
             const list = (error.issues || []).filter((i) => i.message).slice(0, 8).map((i) => ({ level: 'error', title: readable(i.message) }));

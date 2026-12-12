@@ -106,6 +106,24 @@ def test_placement_options_offer_only_harmless_places():
         placement_options(problem, schedule, ("nobody", 0))
 
 
+def test_placement_options_ignore_unfinished_siblings_but_keep_split_days():
+    problem, _ = example()
+    problem.courses[0].credit_hours = 2
+    problem.courses[0].required_weekly_slots = 2
+    for offering in problem.offerings:
+        offering.block_pattern = [1, 1]
+    partial = Schedule(problem.problem_id, [Placement("O1", 0, "Tue", 0, [0], "R1", 1)])
+    result = placement_options(problem, partial, ("O1", 1))
+    cells = {(c["day"], c["start"]): c for c in result["cells"]}
+    # The second block still has legal days: incomplete weekly hours and the
+    # unplaced block itself are not "new" conflicts caused by the trial.
+    assert any(c["rooms"] for c in result["cells"])
+    assert cells[("Wed", 0)]["rooms"] == ["R1"]
+    # Two blocks of one split offering may not share a day.
+    assert cells[("Tue", 0)]["rooms"] == []
+    assert "different days" in " ".join(cells[("Tue", 0)]["reasons"])
+
+
 def test_regeneration_places_a_missing_class_without_moving_others():
     problem, schedule = example()
     partial = Schedule(problem.problem_id, schedule.placements[:1])

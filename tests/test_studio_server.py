@@ -49,6 +49,38 @@ def test_selective_regeneration_endpoint(server):
     assert result['schedule']['placements'][1] == schedule.placements[1].to_dict()
 
 
+def test_diagnose_endpoint_explains_every_unresolved_block(server):
+    problem = make_problem()
+    schedule = {"problem_id": problem.problem_id, "placements": []}
+    status, result = post(server, {
+        "schema": "orarium.diagnose.request.v1", "problem": problem.to_dict(), "schedule": schedule,
+    }, path="/api/diagnose")
+    assert status == 200, result
+    assert result["missing_blocks"] == 1
+    [evidence] = result["unresolved"]
+    assert evidence["offering"] == "O1"
+    assert evidence["course"] == "C1"
+    assert evidence["sections"] == ["BSCS-5A"]
+    assert evidence["teacher"] == "T1"
+    assert evidence["domain_size"] > 0
+    assert evidence["rooms_eligible"] == ["R1"]
+    assert evidence["actions"]
+
+
+def test_diagnose_endpoint_is_clean_when_nothing_is_missing(server):
+    from orarium_engine.models import Placement, Schedule
+    problem = make_problem()
+    schedule = Schedule(problem.problem_id, [Placement("O1", 0, "Tue", 0, [0], "R1", 1)])
+    status, result = post(server, {
+        "schema": "orarium.diagnose.request.v1", "problem": problem.to_dict(),
+        "schedule": schedule.to_dict(),
+    }, path="/api/diagnose")
+    assert status == 200, result
+    assert result["missing_blocks"] == 0
+    assert result["unresolved"] == []
+    assert result["proven_infeasible"] is False
+
+
 def test_verify_endpoint_checks_the_entire_manual_edit(server):
     from .test_regeneration import example
     problem, schedule = example()

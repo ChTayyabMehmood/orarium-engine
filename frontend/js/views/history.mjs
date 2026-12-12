@@ -1,5 +1,5 @@
 /* Saved versions: automatic copies, publishing history, compare and restore. */
-import { normalizeDataset, simpleHash } from '../model.mjs';
+import { normalizeDataset, reconcile, simpleHash } from '../model.mjs';
 import { state, ds, timetable, commit } from '../store.mjs';
 import { api } from '../api.mjs';
 import { compareSnapshots, QUALITY_LABELS } from '../quality.mjs';
@@ -53,7 +53,7 @@ function comparisonHTML() {
     return parts.length ? `<li><b>${names[kind]}:</b> ${esc(parts.join(' · '))}</li>` : '';
   }).join('');
   const { before, after } = result.quality;
-  const sessions = b.schedule?.sessions || [];
+  const sessions = b.schedule ? reconcile(b.dataset, b.schedule).sessions : [];
   const sections = b.dataset.sections.filter((s) => sessions.some((x) => x.sectionIds?.includes(s.id)));
   const changedIds = new Set([...result.moved.map((m) => m.after.id), ...result.added.map((s) => s.id)]);
   const moved = new Set(result.moved.flatMap((m) => m.after.sectionIds || []));
@@ -65,9 +65,9 @@ function comparisonHTML() {
     ${data ? `<ul class="plain">${data}</ul>` : '<p class="muted">No differences in academic data.</p>'}
     <table class="table"><thead><tr><th>Quality measure (lower is better)</th><th>First</th><th>Second</th></tr></thead>
       <tbody>${Object.entries(QUALITY_LABELS).map(([key, label]) => `<tr><td>${esc(label)}</td><td>${before ? before[key] : '—'}</td><td>${after ? after[key] : '—'}</td></tr>`).join('')}</tbody></table>
-    ${result.moved.length ? `<details><summary>Moved classes</summary><ul class="plain">${result.moved.slice(0, 60).map((m) => `<li>${esc(classTitle(m.after))}: ${esc(when(m.before))}, ${esc(where(m.before))} → ${esc(when(m.after))}, ${esc(where(m.after))}</li>`).join('')}</ul></details>` : ''}
+    ${result.moved.length ? `<details><summary>Moved classes</summary><ul class="plain">${result.moved.slice(0, 60).map((m) => `<li>${esc(classTitle(m.after, b.dataset))}: ${esc(when(m.before, b.dataset))}, ${esc(where(m.before, b.dataset))} → ${esc(when(m.after, b.dataset))}, ${esc(where(m.after, b.dataset))}</li>`).join('')}</ul></details>` : ''}
     ${chosen && sameGrid ? `<div class="toolbar"><label for="compareSection">Show the second version for section</label><select id="compareSection">${options(sections, chosen, (s) => s.id, (s) => s.label)}</select><span class="muted">Changed classes are outlined.</span></div>
-      ${weekGrid({ sessions: sessions.filter((s) => s.sectionIds.includes(chosen)), mode: 'section', moved: changedIds, readonly: true })}` : ''}
+      ${weekGrid({ sessions: sessions.filter((s) => s.sectionIds.includes(chosen)), mode: 'section', moved: changedIds, readonly: true, dataset: b.dataset })}` : ''}
   </section>`;
 }
 

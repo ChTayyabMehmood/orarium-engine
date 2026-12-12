@@ -4,7 +4,7 @@ import { slotId } from '../model.mjs';
 import { ds, state, timetable, commit, undo } from '../store.mjs';
 import { regenerate, verifyTimetable, changedSessions, setSessions } from '../engine.mjs';
 import { toWindows, cellKey } from '../availability.mjs';
-import { $, $$, esc, attr, options, plural, openModal, closeOverlay, toast, formError } from '../ui.mjs';
+import { $, $$, esc, attr, icon, options, plural, openModal, closeOverlay, toast, formError } from '../ui.mjs';
 import { classTitle, when, where, labelOf, readable, failureText } from './common.mjs';
 import { weekGrid } from './week-grid.mjs';
 
@@ -67,7 +67,17 @@ export function proposeRearrange({ title, dataset = null, selected, missing = []
           toast(title, 'success', changes.length ? plural(changes.length, 'change') : 'Recorded', undoAction);
         });
       } catch (error) {
-        if (box.isConnected) box.innerHTML = `<div class="alert is-bad" role="alert"><b>${esc(failureText(error))}</b><p>Nothing was changed.${locked.size ? ' Unlocking classes or selecting more of them gives more freedom.' : ' Selecting more classes gives more freedom.'}</p></div>`;
+        if (!box.isConnected) return;
+        const movable = sessions.filter((s) => !locked.has(s.id));
+        const wider = movable.filter((s) => !selected.some((x) => x.id === s.id));
+        box.innerHTML = `<div class="alert is-bad" role="alert"><b>${esc(failureText(error))}</b><p>Nothing was changed.${locked.size ? ' Unlocking classes or selecting more of them gives more freedom.' : ' Selecting more classes gives more freedom.'}</p></div>
+          ${wider.length ? `<p class="muted">If the selected classes are blocked by classes that are currently fixed, you can search more widely. The preview still shows every change before anything is saved.</p>
+          <button type="button" class="btn btn-ghost" data-wider>${icon('shuffle')} Search more widely (${plural(wider.length, 'more class', 'more classes')})</button>` : ''}`;
+        box.querySelector('[data-wider]')?.addEventListener('click', () => {
+          closeOverlay();
+          proposeRearrange({ title, dataset, selected: [...selected, ...wider], missing, avoid, mutate,
+            note: note || 'More classes may move; only accept if the preview is sensible.' });
+        });
       }
     },
   });

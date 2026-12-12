@@ -21,11 +21,22 @@ CP-SAT backend (`pip install -e ".[solver]"`) is a separate acceleration
 feature and is never presented as assignment evidence.
 
 ```sh
-python3 -m extra.research.assignment_benchmark --out evidence
+python3 -m extra.research.assignment_benchmark --out evidence --keep-raw
 python3 -m orarium_engine verify --problem evidence/problem.json --schedule evidence/baseline-schedule.json
 ```
 
-The default run includes a verified production baseline, cold sweeps at 8, 15, and 23 sections, mutation ablation at 0, 0.08 and 0.30, and a quality-improvement trial from an independently verified perturbed timetable. The cold and sensitivity trials use 300 objective evaluations per run. The perturbed-start trial uses 500. Each condition uses ten seeds per method, 42 through 51. Runtime varies with the computer and concurrent load.
+Every run writes `run.json` with the dataset SHA-256, generated problem
+SHA-256, git commit, host, seed and all budgets, so a reported number can be
+traced to its inputs. The default run includes a verified production baseline,
+cold sweeps at 8, 15, and 23 sections, mutation ablation at 0, 0.08 and 0.30,
+and a quality-improvement trial from an independently verified perturbed
+timetable. The cold and sensitivity trials use 300 objective evaluations per
+run. The perturbed-start trial uses 500. Each condition uses ten seeds per
+method, 42 through 51. `--keep-raw` retains every per-seed schedule and
+individual verifier finding; without it the summary counts are kept. The
+baseline's wall-clock budget defaults to 90 seconds; pass
+`--baseline-limit SECONDS` to reproduce a different run and record that value
+in `run.json`. Runtime varies with the computer and concurrent load.
 
 Generate the plots and the editable report with Python, NumPy, Matplotlib and python-docx:
 

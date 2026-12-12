@@ -1,16 +1,17 @@
 /* View the week and change it: click a class, lock, move, rearrange. */
 import { ds, state, timetable } from '../store.mjs';
-import { timetableStatus, refreshCheck, setLocks, placementOptions } from '../engine.mjs';
+import { timetableStatus, refreshCheck, setLocks, placementOptions, diagnose } from '../engine.mjs';
 import { cellKey } from '../availability.mjs';
 import { qualityReport, roomUsage } from '../quality.mjs';
 import { $, esc, attr, icon, on, options, plural, pageHeader, tabs, emptyState, toast } from '../ui.mjs';
-import { labelOf, classTitle, when, where, readable, statusChip, placedSummary, failureText, issueList, startOf } from './common.mjs';
+import { labelOf, classTitle, when, where, readable, statusChip, placedSummary, failureText, issueList, startOf, diagnosticList } from './common.mjs';
 import { MODES, weekGrid, agenda } from './week-grid.mjs';
 import { openGenerate } from './generate.mjs';
 import { openExport, openPublish } from './publish.mjs';
 import { applyPlacement, openAbsence, proposeRearrange } from './editing.mjs';
 
 const view = { mode: 'section', entity: {}, selected: new Set(), moving: null, busy: false };
+const evidenceCache = new Map();
 
 export const leave = () => { view.selected.clear(); view.moving = null; };
 
@@ -73,6 +74,15 @@ function sidePanel(sessions, locked, missing) {
     <p class="muted">${plural(locked.size, 'locked class', 'locked classes')}${missing.length ? ` · ${missing.length} not placed` : ''}</p></aside>`;
 }
 
+const placeButton = (u) => `<button type="button" class="btn btn-ghost btn-sm" data-place-offering="${attr(u.offering)}" data-place-block="${attr(u.block)}">${icon('calendar-plus')} Place this class</button>`;
+
+function evidenceHTML(result) {
+  const items = result.unresolved || [];
+  if (!items.length) return '<p class="muted">The engine reports no unresolved class for this timetable.</p>';
+  return `${result.proven_infeasible ? '<div class="alert is-bad"><b>These omissions are proven by the supplied data; more search time cannot place them.</b></div>' : ''}
+    ${diagnosticList(items, null, placeButton)}`;
+}
+
 function problemsTab(sessions) {
   const check = state.check;
   const { missing } = timetable();
@@ -87,8 +97,31 @@ function problemsTab(sessions) {
   return `<section class="panel">${check.count || missing.length ? `<h2>${plural(check.count, 'problem')}</h2>
       <div class="toolbar">${broken.length ? `<button type="button" class="btn btn-primary" data-do="fix">${icon('wrench')} Fix automatically</button>` : ''}${missing.length ? `<button type="button" class="btn ${broken.length ? 'btn-ghost' : 'btn-primary'}" data-do="place">Place ${plural(missing.length, 'missing class', 'missing classes')}</button>` : ''}</div>
       ${issueList(items, 60)}
-      ${broken.length ? `<h3>Classes involved</h3><ul class="plain">${broken.slice(0, 40).map((s) => `<li><a href="#/timetable/show/${encodeURIComponent(s.id)}">${esc(classTitle(s))} — ${esc(when(s))}</a></li>`).join('')}</ul>` : ''}`
+      ${broken.length ? `<h3>Classes involved</h3><ul class="plain">${broken.slice(0, 40).map((s) => `<li><a href="#/timetable/show/${encodeURIComponent(s.id)}">${esc(classTitle(s))} — ${esc(when(s))}</a></li>`).join('')}</ul>` : ''}
+      ${missing.length ? `<h3>Unresolved classes</h3><div id="draftEvidence"><p class="muted">Loading teacher, course, room and conflict evidence…</p></div>` : ''}`
     : `<h2>${icon('check-circle')} No problems</h2><p>Every mandatory rule is satisfied.</p>`}</section>`;
+}
+
+/* Load fresh per-block evidence; keep the evidence saved with the draft when
+ * the service is unavailable. */
+async function loadEvidence(root, sessions) {
+  const box = $('#draftEvidence', root);
+  if (!box) return;
+  const key = state.check?.key || '';
+  const stored = state.schedule?.draft?.unresolved || [];
+  const saved = stored.length ? `<p class="muted">Saved with this draft:</p>${diagnosticList(stored, null, placeButton)}` : '';
+  if (key && evidenceCache.has(key)) {
+    box.innerHTML = evidenceHTML(evidenceCache.get(key));
+    return;
+  }
+  if (saved) box.innerHTML = saved;
+  try {
+    const result = await diagnose(ds(), sessions);
+    if (key) evidenceCache.set(key, result);
+    if (box.isConnected) box.innerHTML = `${evidenceHTML(result)}${stored.length ? '<p class="muted">This evidence was refreshed from the current timetable.</p>' : ''}`;
+  } catch (error) {
+    if (box.isConnected) box.innerHTML = `${saved || ''}<div class="alert is-warn">${esc(failureText(error))}</div>`;
+  }
 }
 
 
@@ -244,6 +277,13 @@ export function render(root, params, rerender) {
     try { await applyPlacement(session, { roomId: button.dataset.room }, 'Change room'); }
     catch (error) { toast('Room not changed', 'error', failureText(error)); }
   });
+  on(root, 'click', '[data-place-block]', (button) => {
+    const target = timetable().missing.find((s) => s.offeringId === button.dataset.placeOffering
+      && s.blockIndex === Number(button.dataset.placeBlock));
+    if (!target) return;
+    proposeRearrange({ title: 'Place one class', selected: [], missing: [target],
+      note: `${classTitle(target)} will be placed without moving any other class first.` });
+  });
   on(root, 'click', '[data-target]', async (cell) => {
     const target = view.moving?.targets.get(cell.dataset.target);
     if (!target || view.busy) return;
@@ -265,6 +305,7 @@ export function render(root, params, rerender) {
   };
   on(root, 'mouseover', '[data-target]', hover);
   on(root, 'focusin', '[data-target]', hover);
+  if (tab === 'problems' && missing.length) loadEvidence(root, sessions);
   if (status === 'checking') refreshCheck();
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (view.moving || view.selected.size)) { view.moving = null; view.selected.clear(); rerender(); } });
 }

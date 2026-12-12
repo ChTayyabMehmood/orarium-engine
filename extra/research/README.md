@@ -36,11 +36,17 @@ pip install -e ".[solver]"
 python3 -m extra.research.hybrid_benchmark --budgets 10 30 60 --seeds 42 43 44 45 --out results.json
 ```
 
-The JSON records per-seed feasibility, hard violations, soft penalty, elapsed
-time, time-to-first-feasible (CP-SAT solution callback), and failure reasons.
-Partial drafts are covered separately: at a small budget the engine returns a
-conflict-free incomplete draft (`partial_draft`) instead of failing, with its
-coverage statistics in the report. Results depend on the machine and OR-Tools
-version; report the `host` field with any comparison. CP-SAT numbers are
-acceleration evidence only and are never presented as Assignment 3 results,
-which use the custom GA/SA code.
+The JSON records, for every run, the git commit and host, dataset and
+problem SHA-256, feasibility, independent-verifier findings by type, soft
+penalty, total wall time (end-to-end from the solve call through independent
+verification), process CPU time, peak RSS, time-to-first-feasible
+(CP-SAT solution callback; for the custom mode a `first_valid` probe bounds the
+construction-to-first-verified time), coverage and failure reasons. Partial
+drafts keep `status: partial_draft`, `coverage` and conflict-free verification
+statistics instead of being reported as feasible. A repair trial then sends
+the busiest teacher home for one day and re-places every class they teach that
+day, recording repair time, selected/moved classes and whether minimal change
+was proven. Set `--skip-repair` to omit that phase. Results depend on the
+machine, load and OR-Tools version; report `host`, `git` and `options` from the
+JSON with any comparison. CP-SAT numbers are acceleration evidence only and are
+never presented as Assignment 3 results, which use the custom GA/SA code.

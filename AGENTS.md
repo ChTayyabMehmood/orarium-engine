@@ -130,15 +130,17 @@ remote `audit/independent-review` branch. The main ones:
 
 - Verified on fictional/synthetic data only; no official department dataset.
 - Search results depend on seed, time limit and machine speed; "search
-  incomplete" is not proof of infeasibility.
+  incomplete" is not proof of infeasibility. A *proven infeasible* report
+  requires an optimal maximum-coverage CP-SAT model below full coverage.
 - Teachers are not auto-assigned; one teacher per allocation; no precedence.
-- Historical week grids render with the active dataset's labels/time.
-- CLI Studio-to-engine conversion does not reproduce Studio priority weights.
 - One solve at a time; phone view is read-only; English only.
-- CP-SAT (optional `solver` extra) is used for feasibility first when the
-  policy is fully modelled. The hard gap-cap policy (`hard_gap_cap`) is not
-  modelled by CP-SAT; that problem always uses the custom search. Without the
-  extra the engine is custom-only and unchanged.
+- CP-SAT (optional `solver` extra) is used for feasibility first when every
+  mandatory rule is modelled. The hard gap-cap policy (`hard_gap_cap`) is
+  modelled with section-day occupancy windows, so the applicability gate is
+  open for every supported policy. At department scale CP-SAT starts from a
+  20 s limit and a custom-search reserve is kept back so a CP-SAT timeout
+  cannot starve the fallback. Without the extra the engine is custom-only and
+  unchanged.
 - The Assignment 3 experiments use the custom GA/SA code and the original
   custom solver; CP-SAT results are never presented as assignment evidence.
 
@@ -154,8 +156,9 @@ without an explicit request.** If a change is requested:
    sentence and a `tests/test_verifier_rules.py` case.
 4. Add a necessary-condition proof in `diagnostics.py` only if justified.
 5. If a mandatory rule affects *placement legality*, mirror it in `cpsat.py`
-   (cross-placement rules) or, if it cannot be modelled exactly (for example
-   the hard gap cap), keep the CP-SAT applicability gate closed for it.
+   (cross-placement rules or ordering constraints such as the section gap cap).
+   If an exact model is impossible, close the `cpsat.applicable()` gate for that
+   policy rather than letting CP-SAT return a candidate the verifier rejects.
    Extend `tests/test_cpsat.py` so the model and verifier still agree.
 6. Compile it in `frontend/js/engine.mjs` and expose a control in the Studio.
 7. Update `examples/studio_dataset_to_problem.py` and `docs/SCHEDULING.md`.

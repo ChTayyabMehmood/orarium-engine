@@ -101,6 +101,11 @@ def cmd_baseline(args) -> None:
 def cmd_export(args) -> None:
     problem = Problem.load(args.problem)
     schedule = Schedule.load(args.schedule)
+    summary = verify_summary(problem, schedule)
+    if summary["hard_violations"]:
+        print("Refusing to export a timetable that breaks mandatory rules. "
+              f"{summary['hard_violations']} finding(s); see `verify` for details.", file=sys.stderr)
+        raise SystemExit(1)
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     offering_map = {o.offering_id: o for o in problem.offerings}

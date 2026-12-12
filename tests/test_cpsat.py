@@ -56,6 +56,14 @@ def _single_slot_problem():
     return problem
 
 
+def test_cpsat_budget_keeps_a_custom_search_reserve():
+    from orarium_engine.search import _cpsat_budget, _custom_reserve
+
+    assert _custom_reserve(10.0) >= 2.0
+    assert _cpsat_budget(SolveOptions(time_limit_sec=10.0), 10.0) <= 10.0 - _custom_reserve(10.0)
+    assert _cpsat_budget(SolveOptions(time_limit_sec=60.0), 60.0) <= 45.0
+
+
 def test_hybrid_solve_uses_cpsat_and_passes_the_verifier():
     result = solve(make_problem(), SolveOptions(seed=42, use_sa=True, **FAST))
     assert _candidate_verified(result)
@@ -181,12 +189,90 @@ def test_use_cpsat_flag_off_uses_the_custom_search_only():
     assert not result.schedule.solver["algorithm"].startswith("cpsat-")
 
 
-def test_cpsat_is_skipped_when_the_gap_policy_is_not_modelled():
+def test_cpsat_models_the_hard_gap_cap():
+    problem = Problem(
+        "gap-cap",
+        TimeGrid(["Mon"], [
+            {"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"}
+            for i in range(4)
+        ], []),
+        [Room("R1", "R1", "lecture", capacity=40)],
+        [Teacher("T1", "T1", available_windows=[
+            SlotWindow("Mon", [0]), SlotWindow("Mon", [3])])],
+        [Section("S1", "BSCS", 1, "BSCS 1A", 30, 1)],
+        [Course("C1", "C1", "Course", 1, "theory", [1], "lecture",
+                required_weekly_slots=1)],
+        [Offering("A", "C1", ["S1"], "T1", [1]),
+         Offering("B", "C1", ["S1"], "T1", [1])],
+        rules={"hard_gap_cap": True, "gap_target_slots": 0, "hard_4day": False},
+    )
+    assert cpsat.applicable(problem)
+    ctx = EngineContext(problem)
+    # Both blocks can only use slots 0 or 3, which would leave one empty period
+    # between them: exactly the run the hard cap forbids.
+    outcome = cpsat.solve_feasibility(ctx, 5.0, seed=1)
+    assert outcome.status == cpsat.INFEASIBLE
+
+
+def test_cpsat_candidate_obeys_the_hard_gap_cap():
+    problem = Problem(
+        "gap-cap-feasible",
+        TimeGrid(["Mon"], [
+            {"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"}
+            for i in range(4)
+        ], []),
+        [Room("R1", "R1", "lecture", capacity=40)],
+        [Teacher("T1", "T1")],
+        [Section("S1", "BSCS", 1, "BSCS 1A", 30, 1)],
+        [Course("C1", "C1", "Course", 1, "theory", [1], "lecture",
+                required_weekly_slots=1)],
+        [Offering("A", "C1", ["S1"], "T1", [1]),
+         Offering("B", "C1", ["S1"], "T1", [1])],
+        rules={"hard_gap_cap": True, "gap_target_slots": 0, "hard_4day": False},
+    )
+    ctx = EngineContext(problem)
+    outcome = cpsat.solve_feasibility(ctx, 5.0, seed=1)
+    assert outcome.status in (cpsat.FEASIBLE, cpsat.OPTIMAL)
+    summary = verify_summary(problem, Schedule(problem.problem_id, sorted(
+        outcome.placements.values(), key=lambda p: (p.offering_id, p.block_index))))
+    assert summary["hard_violations"] == 0
+
+
+def test_cpsat_honours_a_nonzero_gap_target():
+    problem = Problem(
+        "gap-target-one",
+        TimeGrid(["Mon"], [
+            {"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"}
+            for i in range(5)
+        ], []),
+        [Room("R1", "R1", "lecture", capacity=40)],
+        [Teacher("T1", "T1", available_windows=[SlotWindow("Mon", [0])]),
+         Teacher("T2", "T2", available_windows=[SlotWindow("Mon", [1, 2, 3])])],
+        [Section("S1", "BSCS", 1, "BSCS 1A", 30, 1)],
+        [Course("C1", "C1", "Course 1", 1, "theory", [1], "lecture",
+                required_weekly_slots=1),
+         Course("C2", "C2", "Course 2", 1, "theory", [1], "lecture",
+                required_weekly_slots=1)],
+        [Offering("A", "C1", ["S1"], "T1", [1]),
+         Offering("B", "C2", ["S1"], "T2", [1])],
+        rules={"hard_gap_cap": True, "gap_target_slots": 1, "hard_4day": False},
+    )
+    ctx = EngineContext(problem)
+    outcome = cpsat.solve_feasibility(ctx, 5.0, seed=1)
+    assert outcome.status in (cpsat.FEASIBLE, cpsat.OPTIMAL)
+    summary = verify_summary(problem, Schedule(problem.problem_id, sorted(
+        outcome.placements.values(), key=lambda p: (p.offering_id, p.block_index))))
+    assert summary["hard_violations"] == 0
+    b = next(p for (oid, _), p in outcome.placements.items() if oid == "B")
+    assert b.start_slot != 3  # that would leave a two-period gap, above the cap
+
+
+def test_hybrid_uses_cpsat_with_the_hard_gap_cap():
     problem = make_problem()
     problem.rules["hard_gap_cap"] = True
-    assert not cpsat.applicable(problem)
     result = solve(problem, SolveOptions(seed=42, **FAST))
     assert _candidate_verified(result)
+    assert any("cpsat" in attempt for attempt in result.report["attempts"])
 
 
 def test_candidate_and_incumbent_never_lost_to_a_worse_polish():

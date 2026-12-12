@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import fields
+from math import isfinite
 
 from .models import (
     DEFAULT_RULES,
@@ -157,6 +158,36 @@ def convert(data: dict) -> Problem:
             teacher_map[o.teacher_id].qualified_courses.append(course.course_id)
 
     rules = dict(DEFAULT_RULES)
+    # Advisor-adjustable priorities multiply the same soft weights as the
+    # Studio compiler (frontend/js/priorities.mjs). Kept in one explicit table
+    # so CLI and Studio runs with non-default priorities score identically.
+    priority_items = {
+        "fourDay": {"s8_extra_day": 40, "s15_min_days": 20},
+        "gaps": {"s1_gap": 20, "s12_gap_excess": 150, "s13_fragmentation": 40},
+        "earlyStart": {"s19_early_start": 6},
+        "preferences": {"s3_teacher_pref": 10},
+        "idle": {"s17_teacher_idle": 6},
+        "visits": {"s18_teacher_visits": 10},
+        "balance": {"s2_consecutive": 8, "s6_teacher_balance": 12, "s9_fairness": 25},
+        "spread": {"s4_course_spread": 8},
+        "rooms": {"s5_room_switch": 12, "s11_room_fit": 1, "s14_room_stability": 8},
+        "lastSlot": {"s7_last_slot_theory": 6},
+        "lunch": {"s16_lunch": 40},
+    }
+    priorities = constraints.get("priorities") or {}
+
+    def priority_value(key):
+        try:
+            value = float(priorities.get(key, 1))
+        except (TypeError, ValueError):
+            return 1.0
+        return value if isfinite(value) and value >= 0 else 1.0
+
+    if any(priority_value(key) != 1 for key in priority_items):
+        rules["weights"] = {
+            name: round(base * priority_value(key))
+            for key, values in priority_items.items() for name, base in values.items()
+        }
     # Four days is a preference unless the department makes it mandatory with
     # hardFourDay; the older enforceFourDay flag is not treated as mandatory.
     rules["max_days_per_section"] = int(constraints.get("maxDaysPerSection", 4))
