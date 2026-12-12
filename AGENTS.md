@@ -20,7 +20,8 @@ under development.**
 ```
 orarium_engine/   Python engine: models, validation, diagnostics, patterns,
                   context, search, regeneration, editing, verifier, history,
-                  xlsx, studio_server, cli. No third-party runtime imports.
+                  xlsx, studio_server, cli, cpsat (optional OR-Tools backend).
+                  No third-party runtime imports except the optional ortools.
 frontend/         Browser Studio: plain ES modules, no build step, no framework.
 examples/         Studio dataset -> engine problem converter (command line).
 tests/            Python and browser tests; tests/fixtures/ holds synthetic data.
@@ -28,7 +29,7 @@ docs/             Developer and operator documentation (read the ones below).
 extra/            Archived research (GA/SA experiments), benchmarks, adapters,
                   historical datasets/docs/tests. NEVER imported by production.
 run_frontend.py   Starts the Studio and the local HTTP API.
-pyproject.toml    Package, optional test/browser/research/dev dependencies.
+pyproject.toml    Package, optional test/browser/research/dev/solver deps.
 ```
 
 ## Essential documentation
@@ -64,7 +65,9 @@ python3 run_frontend.py                            # Studio at http://127.0.0.1:
 Browser workflows need Playwright plus Chromium (`python -m playwright install
 --with-deps chromium`); without them they skip. CI sets
 `ORARIUM_REQUIRE_BROWSER=1` so a missing browser fails there. Research scripts
-need `pip install -e ".[research]"` (NumPy, Matplotlib, python-docx).
+need `pip install -e ".[research]"` (NumPy, Matplotlib, python-docx); the
+hybrid benchmark and CP-SAT tests need `".[solver]"` (OR-Tools) and skip without
+it.
 
 ## Architectural invariants
 
@@ -86,6 +89,17 @@ need `pip install -e ".[research]"` (NumPy, Matplotlib, python-docx).
    cross-origin posts. No authentication; never expose it.
 8. **Preserve data.** Partial imports and workbook updates must not silently
    drop room locks, equipment requirements or explicit attendance.
+9. **CP-SAT is an accelerator, never a second rulebook.** `cpsat.py` builds on
+   the same `EngineContext` placement domains and only adds cross-placement
+   mandatory rules. Every candidate still passes the independent verifier. A
+   new mandatory rule is not done until `verifier.py`, `context.py` AND
+   `cpsat.py` (or the CP-SAT applicability gate) cover it.
+10. **Partial drafts are never final.** An incomplete draft must have zero
+    `conflict_violations` (`verifier.verify_partial`), must list every omitted
+    block, must never be publishable or exportable as a complete timetable, and
+    must never replace a complete timetable without explicit operator
+    acceptance. `proven_infeasible` is set only by a real proof, never a
+    timeout; a suspected bottleneck is never presented as proven.
 
 ## Conventions
 
@@ -121,20 +135,30 @@ remote `audit/independent-review` branch. The main ones:
 - Historical week grids render with the active dataset's labels/time.
 - CLI Studio-to-engine conversion does not reproduce Studio priority weights.
 - One solve at a time; phone view is read-only; English only.
+- CP-SAT (optional `solver` extra) is used for feasibility first when the
+  policy is fully modelled. The hard gap-cap policy (`hard_gap_cap`) is not
+  modelled by CP-SAT; that problem always uses the custom search. Without the
+  extra the engine is custom-only and unchanged.
+- The Assignment 3 experiments use the custom GA/SA code and the original
+  custom solver; CP-SAT results are never presented as assignment evidence.
 
 ## Changing the scheduling logic
 
 The engine is tuned and the assignment is submitted. **Do not change
-`context.py`, `search.py`, `regeneration.py` or the rule defaults without an
-explicit request.** If a change is requested:
+`context.py`, `search.py`, `regeneration.py`, `cpsat.py` or the rule defaults
+without an explicit request.** If a change is requested:
 
 1. Add the data to `models.py`, validate it in `validation.py`.
 2. Restrict domains or count violations in `context.py` (full AND incremental).
 3. Re-check it independently in `verifier.py`; add an `editing.describe`
    sentence and a `tests/test_verifier_rules.py` case.
 4. Add a necessary-condition proof in `diagnostics.py` only if justified.
-5. Compile it in `frontend/js/engine.mjs` and expose a control in the Studio.
-6. Update `examples/studio_dataset_to_problem.py` and `docs/SCHEDULING.md`.
-7. Prove full/incremental parity and run the whole suite.
+5. If a mandatory rule affects *placement legality*, mirror it in `cpsat.py`
+   (cross-placement rules) or, if it cannot be modelled exactly (for example
+   the hard gap cap), keep the CP-SAT applicability gate closed for it.
+   Extend `tests/test_cpsat.py` so the model and verifier still agree.
+6. Compile it in `frontend/js/engine.mjs` and expose a control in the Studio.
+7. Update `examples/studio_dataset_to_problem.py` and `docs/SCHEDULING.md`.
+8. Prove full/incremental parity and run the whole suite.
 
 See `docs/ARCHITECTURE.md#extending` for the same checklist in prose.

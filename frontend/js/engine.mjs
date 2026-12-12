@@ -189,17 +189,21 @@ export const timeLimit = () => Number(state.settings.speed === 'thorough' ? stat
 
 export const preflight = (dataset) => api('/api/preflight', { problem: compileEngineProblem(dataset) }, { timeoutMs: 120000 });
 
-/* Solve the whole week. Locked classes keep their place. */
+/* Solve the whole week. Locked classes keep their place. Returns
+ * { sessions, partial, unresolved }: a partial draft is conflict-free but
+ * incomplete and can never be published as a final timetable. */
 export async function solve(dataset, { locked = [], seed = state.settings.seed, seconds = timeLimit(), firstValid = false } = {}) {
   const problem = compileEngineProblem(dataset);
   const data = await api('/api/solve', {
     schema: 'orarium.solve.request.v1', problem, locked: locked.map(toPlacement),
     options: { timeLimitSec: seconds, seed: Number(seed), firstValid },
   }, { timeoutMs: seconds * 1000 + 30000 });
-  if (data.report.verification.hard_violations) throw new ApiError('The result failed verification. Nothing was changed.', 'incomplete_result');
+  const partial = Boolean(data.partial || data.report?.partial);
+  if (!partial && data.report.verification.hard_violations) throw new ApiError('The result failed verification. Nothing was changed.', 'incomplete_result');
   const sessions = detailed(dataset, data.schedule.placements);
   assertKept(locked, sessions, locked.map(sessionKey));
-  return sessions;
+  return { sessions, partial, unresolved: data.report?.unresolved || [], coverage: data.report?.coverage || null,
+    provenInfeasible: Boolean(data.report?.proven_infeasible) };
 }
 
 /* Re-place only `selected` blocks (and place missing ones); everything else stays. */

@@ -141,5 +141,9 @@ def test_first_valid_generation_stops_polishing_and_keeps_locked_placement(serve
     assert status == 200 and answer["report"]["verification"]["hard_violations"] == 0
     assert answer["schedule"]["placements"] == [locked.to_dict()]
     attempt = answer["report"]["attempts"][0]
-    assert attempt["tabu"]["iterations"] == attempt["lns"]["iterations"] == 0
-    assert attempt["sa"] is None
+    if "cpsat" in attempt:
+        # The CP-SAT candidate was accepted immediately: no polishing ran.
+        assert "polish" not in attempt["cpsat"]
+    else:
+        assert attempt["tabu"]["iterations"] == attempt["lns"]["iterations"] == 0
+        assert attempt["sa"] is None

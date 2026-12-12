@@ -15,6 +15,11 @@ Orarium schedules one department and independently verifies every accepted timet
 
 The research CLI uses the same canonical rules and evaluates two implemented algorithms. The workflow requires no third-party optimization solver.
 
+The Assignment 3 experiments and the editable report use the **custom-only**
+solver and the custom GA/SA implementations exactly as submitted. The optional
+CP-SAT backend (`pip install -e ".[solver]"`) is a separate acceleration
+feature and is never presented as assignment evidence.
+
 ```sh
 python3 -m extra.research.assignment_benchmark --out evidence
 python3 -m orarium_engine verify --problem evidence/problem.json --schedule evidence/baseline-schedule.json

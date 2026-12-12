@@ -8,6 +8,7 @@ incomplete rather than infeasible.
 
 from __future__ import annotations
 
+import itertools
 from collections import defaultdict
 
 from .context import EngineContext
@@ -173,6 +174,157 @@ def proofs(ctx: EngineContext) -> list[dict]:
                     f"{oid} has {len(blocks)} blocks that must be on different days but only "
                     f"{len(days)} day(s) are usable.", offering=oid))
     return issues
+
+
+def explain_unresolved(problem: Problem, placements: dict, unresolved: list[tuple[str, int]],
+                       ctx: EngineContext | None = None) -> list[dict]:
+    """Evidence about each teaching block a draft could not place.
+
+    ``proven`` holds statements that follow from the data (an empty domain, or
+    a workload that exceeds a cap even with every block placed). ``suspected``
+    holds bottlenecks that depend on the current draft and could often be
+    removed by moving other classes. Nothing here is reported as a proof of
+    infeasibility unless it is one.
+    """
+    if not unresolved:
+        return []
+    if ctx is None:
+        ctx = EngineContext(problem, build_domains=True)
+    courses = problem.course_map
+    teachers = {t.teacher_id: t for t in problem.teachers}
+    sections = {s.section_id: s for s in problem.sections}
+    items = placements.values() if isinstance(placements, dict) else placements
+    placed = {(p.offering_id, p.block_index): p for p in items}
+    teacher_placed_hours: dict[str, int] = defaultdict(int)
+    section_day_slots: dict[tuple[str, str], set[int]] = defaultdict(set)
+    teacher_day_slots: dict[tuple[str, str], set[int]] = defaultdict(set)
+    for key, place in placed.items():
+        block = ctx.block_map.get(key)
+        if block is None:
+            continue
+        teacher_placed_hours[block.teacher_id] += len(place.slots)
+        for slot in place.slots:
+            teacher_day_slots[(block.teacher_id, place.day)].add(slot)
+            for sid in block.section_ids:
+                section_day_slots[(sid, place.day)].add(slot)
+
+    out = []
+    for key in unresolved:
+        block = ctx.block_map[key]
+        offering = ctx.offering_map.get(key[0])
+        course = courses.get(offering.course_id) if offering else None
+        domain = ctx.domains.get(key, [])
+        teacher = teachers.get(block.teacher_id)
+        room_ids = sorted({p.room_id for p in domain if p.room_id is not None})
+        days = sorted({p.day for p in domain}, key=ctx.days.index)
+
+        conflicts: dict[tuple, dict] = {}
+        for candidate in domain:
+            for other_key, other in placed.items():
+                if other_key == key or other.day != candidate.day or not set(other.slots) & set(candidate.slots):
+                    continue
+                peer = ctx.block_map.get(other_key)
+                if peer is None:
+                    continue
+                resources = []
+                if peer.teacher_id == block.teacher_id:
+                    resources.append("teacher")
+                if candidate.room_id is not None and candidate.room_id == other.room_id:
+                    resources.append("room")
+                if set(peer.section_ids) & set(block.section_ids):
+                    resources.append("section")
+                if resources:
+                    entry = conflicts.setdefault(other_key, {
+                        "offering": other_key[0], "block": other_key[1],
+                        "day": other.day, "start": other.start_slot,
+                        "resources": [], "hits": 0})
+                    entry["resources"] = sorted(set(entry["resources"]) | set(resources))
+                    entry["hits"] += 1
+
+        proven: list[str] = []
+        suspected: list[str] = []
+        actions: list[str] = []
+
+        if not domain:
+            proven.append(_empty_domain_reason(ctx, key) + ".")
+        else:
+            suspected.append(
+                f"{len(conflicts)} other class(es) in this draft share its teacher, section or room "
+                "at times it could otherwise use." if conflicts else
+                "No single placement is blocked alone; the limits or the combination of classes are.")
+
+        cap = teacher.max_weekly_hours if teacher else None
+        if cap is not None and ctx.hard_teacher_cap and teacher_placed_hours[block.teacher_id] + block.duration > cap:
+            proven.append(f"{teacher.name} already has {teacher_placed_hours[block.teacher_id]} placed hours "
+                          f"and this block needs {block.duration} more; the weekly cap is {cap}.")
+            actions.append(f"Raise {teacher.name}'s weekly cap or move one of their classes to another teacher.")
+        consecutive = ctx.consecutive_caps.get(block.teacher_id)
+        if consecutive is not None and block.duration > consecutive:
+            proven.append(f"This block lasts {block.duration} periods but {teacher.name if teacher else block.teacher_id} "
+                          f"may teach at most {consecutive} consecutive hours.")
+            actions.append("Shorten the block pattern or raise the consecutive-hour limit.")
+        elif consecutive is not None and domain:
+            runs = []
+            for candidate in domain:
+                taken = teacher_day_slots.get((block.teacher_id, candidate.day), set())
+                if set(candidate.slots) & taken:
+                    continue  # a direct overlap, reported with the conflicting classes
+                ordered = sorted(taken | set(candidate.slots))
+                longest, run = 1, 1
+                for a, b in itertools.pairwise(ordered):
+                    run = run + 1 if b == a + 1 else 1
+                    longest = max(longest, run)
+                runs.append(longest)
+            if runs and min(runs) > consecutive:
+                suspected.append(
+                    f"Wherever it can go without overlapping, {teacher.name if teacher else block.teacher_id} would teach "
+                    f"{min(runs)} consecutive hours (limit {consecutive}) because of classes already on that day.")
+                actions.append("Move one of that teacher's neighbouring classes to another day "
+                               "or raise the consecutive-hour limit.")
+
+        if ctx.max_section_daily is not None and days:
+            over = [day for day in days
+                    if any(len(section_day_slots.get((sid, day), set())) + block.duration > int(ctx.max_section_daily)
+                           for sid in block.section_ids)]
+            if len(over) == len(days):
+                suspected.append(f"On every candidate day, one of its sections would exceed the "
+                                 f"{int(ctx.max_section_daily)}-slot daily limit.")
+                actions.append("Reduce the section's classes on those days or raise the section daily limit.")
+
+        if block.course_type == "lab" and block.duration == 3 and not domain:
+            actions.append("Add an available lab room with the required equipment and an approved lab window.")
+        if teacher and teacher.available_windows and not days:
+            actions.append(f"Open more available periods for {teacher.name}.")
+        if not room_ids and domain:
+            suspected.append("No eligible room is free at any usable time.")
+            actions.append("Free a suitable room or widen its availability.")
+        if conflicts:
+            worst = sorted(conflicts.values(), key=lambda c: -c["hits"])[:3]
+            for item in worst:
+                actions.append(f"Move {item['offering']} block {item['block'] + 1} "
+                               f"({item['day']} {item['start']}) or unlock it for regeneration.")
+        if not actions and domain:
+            actions.append("Try more search time, another seed, or relax one preference.")
+
+        out.append({
+            "offering": key[0],
+            "block": key[1],
+            "course": course.code if course else "",
+            "course_title": course.title if course else "",
+            "sections": [sections[s].label if s in sections else s for s in block.section_ids],
+            "teacher": block.teacher_id,
+            "teacher_name": teacher.name if teacher else block.teacher_id,
+            "duration": block.duration,
+            "contact_hours": course.required_weekly_slots if course and course.required_weekly_slots is not None else None,
+            "domain_size": len(domain),
+            "days_available": days,
+            "rooms_eligible": room_ids,
+            "conflicting_blocks": sorted(conflicts.values(), key=lambda c: -c["hits"])[:5],
+            "proven": proven,
+            "suspected": suspected,
+            "actions": list(dict.fromkeys(actions))[:5],
+        })
+    return out
 
 
 def capacity_report(ctx: EngineContext) -> list[dict]:

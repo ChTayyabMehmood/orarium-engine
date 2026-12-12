@@ -6,6 +6,17 @@ A weekly timetable generator for one university department. A coordinator enters
 
 It runs on one trusted local computer. It is not a multi-user service, and it has not yet been accepted on real department data.
 
+## Optional CP-SAT acceleration
+
+With `pip install -e ".[solver]"` the engine uses Google OR-Tools CP-SAT as a
+feasibility finder before polishing with its own custom search — no settings,
+config or frontend changes are needed, and every candidate still passes the
+independent verifier. When a complete week cannot be found, the engine returns
+the best conflict-free incomplete draft with an explanation for every
+unplaced class instead of discarding the work; such a draft can never be
+published as a final timetable. Without the extra, the engine runs exactly as
+before with the custom algorithms only. See [SCHEDULING.md](docs/SCHEDULING.md).
+
 ## Quick start
 
 Requires Python 3.10 or newer. Node 20 or newer is needed only for tests.

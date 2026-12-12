@@ -8,7 +8,7 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 |---|---|---|
 | `GET /api/health` | — | `{"status": "ok"}` |
 | `POST /api/preflight` | `{"problem"}` | `{"status", "issues", "capacity", "blocks"}` |
-| `POST /api/solve` | `{"schema": "orarium.solve.request.v1", "problem", "options", "locked"?}` | `{"schedule", "report"}` |
+| `POST /api/solve` | `{"schema": "orarium.solve.request.v1", "problem", "options", "locked"?}` | `{"schedule", "report"}`; `{"schedule", "report", "partial": true}` for an incomplete draft |
 | `POST /api/regenerate` | `{"schema": "orarium.regenerate.request.v1", "problem", "schedule", "selected", "locked"?, "avoid"?, "options"}` | `{"schedule", "report"}` |
 | `POST /api/check` | `{"problem", "schedule", "baseline"?}` | `{"hard_violations", "violations", "broken", "introduced"?}` |
 | `POST /api/options` | `{"problem", "schedule", "block"}` | `{"duration", "current", "cells": [{"day","start","rooms","reasons"}]}` |
@@ -33,6 +33,26 @@ Details:
 - **check** accepts an invalid timetable. With `baseline`, `introduced` lists findings that are new or worse in `schedule`. Each finding has a plain-language `message`; `broken` lists `[offering_id, block_index]` that take part.
 - Optional workbook layout keys: `headerRows`, `styles` (cell to `title`, `head`, `time`, `lecture`, `lab`, `free` or `closed`), `widths`, `merges`, `pageBreaks`, `freeze`, `landscape`.
 - **publish** verifies the placements in `snapshot.schedule.sessions` against `problem`, whose offerings must match the snapshot's allocations.
+
+### Incomplete drafts
+
+`POST /api/solve` also succeeds (200) with `"partial": true` when the engine
+placed only part of the week but every placed class is conflict-free. Then:
+
+- `report.status` is `partial_draft` and `report.partial` is true.
+- `report.coverage` has `placed_blocks`, `total_blocks`, `placed_hours`,
+  `optimal` (the coverage was proven best) and `complete_problem_infeasible`.
+- `report.proven_infeasible` is true only when the complete problem is proven
+  impossible; a timeout never sets it.
+- `report.unresolved` lists each omitted teaching block with its course,
+  sections, teacher, duration, usable days, eligible rooms, conflicting placed
+  classes, `proven` facts, `suspected` bottlenecks and suggested `actions`.
+- The schedule is **not** a final timetable: it has missing blocks and the
+  Studio refuses to publish or export it as complete. It is loaded only after
+  the operator accepts it, and only with confirmation when a complete
+  timetable would be replaced.
+
+A response with actual conflicts among placed sessions is still a `422`.
 
 ### Errors
 

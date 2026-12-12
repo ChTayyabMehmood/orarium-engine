@@ -215,6 +215,14 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 updated, report = regenerate(problem, schedule, selected, locked, solver_options, avoid)
                 return self._json(HTTPStatus.OK, {"schedule": updated.to_dict(), "report": report})
             result = solve(problem, solver_options)
+            if result.report.get("status") == "partial_draft":
+                # A conflict-free incomplete draft: usable for correction and
+                # selective repair, never publishable as a final timetable.
+                return self._json(HTTPStatus.OK, {
+                    "schedule": result.schedule.to_dict(),
+                    "report": result.report,
+                    "partial": True,
+                })
             if result.report["verification"]["hard_violations"]:
                 return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {
                     "error": "No verified feasible timetable was found within the search budget. "

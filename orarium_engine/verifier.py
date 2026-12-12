@@ -224,3 +224,31 @@ def verify_summary(problem: Problem, schedule: Schedule) -> dict:
         "by_type": dict(sorted(by_type.items())),
         "violations": violations[:200],
     }
+
+
+def verify_partial(problem: Problem, schedule: Schedule) -> dict:
+    """Verify a draft separately from complete verification.
+
+    ``conflict_violations`` counts broken rules among the sessions that *are*
+    placed (overlaps, caps, availability, rooms, ...). ``missing_blocks`` counts
+    unplaced teaching blocks. A draft is usable only when no session conflicts,
+    even if coverage is incomplete.
+    """
+    violations = verify(problem, schedule)
+    missing_offerings = {v.get("offering") for v in violations if v["type"] == "MISSING_BLOCK"}
+
+    def is_coverage(finding: dict) -> bool:
+        # Under-delivered hours belong to coverage only when a block of that
+        # offering is actually missing; otherwise they are a real data conflict.
+        return (finding["type"] == "MISSING_BLOCK"
+                or (finding["type"] == "COURSE_HOURS" and finding.get("offering") in missing_offerings))
+
+    conflicts = [v for v in violations if not is_coverage(v)]
+    coverage = [v for v in violations if is_coverage(v)]
+    return {
+        "conflict_violations": len(conflicts),
+        "conflicts": conflicts[:200],
+        "missing_blocks": sum(1 for v in coverage if v["type"] == "MISSING_BLOCK"),
+        "coverage_violations": len(coverage),
+        "hard_violations": len(violations),
+    }

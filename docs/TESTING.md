@@ -1,7 +1,7 @@
 # Testing
 
 ```bash
-pip install -e ".[dev]"                # pytest, playwright, ruff, research extras
+pip install -e ".[dev]"                # pytest, playwright, ruff, research, ortools
 ruff check orarium_engine tests examples run_frontend.py extra
 pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
@@ -15,6 +15,11 @@ skipped. Node-dependent Python tests are skipped without Node. A full run takes
 a few minutes. Solver tests are time-bounded, so a very slow machine can make
 them fail. CI installs Chromium and sets `ORARIUM_REQUIRE_BROWSER=1` so a green
 run genuinely includes the browser suite.
+
+`tests/test_cpsat.py` covers the optional CP-SAT backend (model correctness,
+verifier parity, locks, availability, infeasibility proofs, timeout semantics
+and the custom-only fallback). It is skipped when the `solver` extra is not
+installed; the custom-only engine is covered by the rest of the suite.
 
 | File | Covers |
 |---|---|

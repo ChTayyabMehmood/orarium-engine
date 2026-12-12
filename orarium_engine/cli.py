@@ -61,6 +61,14 @@ def cmd_solve(args) -> None:
     print(f"Solved {result.schedule.problem_id}: hard={result.evaluation.hard} "
           f"soft={result.evaluation.soft} runtime={runtime:.1f}s")
     print(f"Wrote {out} and {report_path}")
+    if result.report.get("partial"):
+        coverage = result.report.get("coverage", {})
+        print(f"Incomplete draft: {coverage.get('placed_blocks')} of {coverage.get('total_blocks')} "
+              f"teaching blocks placed, {coverage.get('unresolved_blocks')} unresolved"
+              f"{' (best coverage proven)' if coverage.get('optimal') else ''}"
+              f"{' (complete timetable proven impossible)' if result.report.get('proven_infeasible') else ''}. "
+              "The draft breaks no rule among its placed classes, but it cannot be published "
+              "until the remaining classes are placed.", file=sys.stderr)
     if result.evaluation.hard or verified:
         # Keep the incumbent for inspection, but never let a script treat a
         # rejected timetable as a successful solve.

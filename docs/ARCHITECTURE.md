@@ -39,7 +39,8 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 | `search.py` | Tabu search, large neighbourhood search, simulated annealing, early-start polish |
 | `regeneration.py` | Scoped regeneration that minimises changed placements |
 | `editing.py` | Plain-language findings, affected classes, newly introduced violations, legal places |
-| `verifier.py` | Independent mandatory-rule audit |
+| `cpsat.py` | Optional OR-Tools CP-SAT feasibility and maximum-coverage backend |
+| `verifier.py` | Independent mandatory-rule audit; `verify_partial` separates conflicts from missing blocks |
 | `history.py` | Versions, backup and restore in SQLite |
 | `xlsx.py` | Standard-library `.xlsx` reader and writer |
 | `studio_server.py` | Local HTTP API and static files |
@@ -76,6 +77,10 @@ A view is `render(root, params, rerender)`. Every render receives a new root ele
 - **Never lose allocations.** Imports and restores reject input that would drop teaching assignments.
 - **No runtime dependencies**, and production code never imports `extra/`.
 - **Local only.** The server refuses non-localhost hosts and cross-origin posts.
+
+## Hybrid solver
+
+`search.solve()` can use CP-SAT (Google OR-Tools, optional `solver` extra) to find a feasible starting timetable quickly, then polish it with the custom Tabu/LNS/SA search. The CP-SAT model reuses the engine's placement domains and adds only cross-placement mandatory rules; every candidate is re-checked by the independent verifier, and a valid incumbent is never discarded. CP-SAT is skipped when OR-Tools is absent, when the hard gap-cap policy is enabled, or with `use_cpsat=False` / `ORARIUM_DISABLE_CPSAT=1`. If the whole week cannot be scheduled, the same CP-SAT model runs in maximum-coverage mode (or the custom incumbent is reduced to a conflict-free subset) to return an incomplete draft with per-block explanations; see [SCHEDULING.md](SCHEDULING.md#partial-scheduling). The benchmark in `extra/research/hybrid_benchmark.py` compares custom-only, CP-SAT-only and hybrid runs on identical datasets, budgets and seeds.
 
 ## Extending
 

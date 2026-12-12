@@ -21,6 +21,8 @@
 | Language | English only |
 | Duplication | The Studio-to-engine mapping is implemented in JavaScript and, for the command line, in Python |
 | Server | The library returns schedules with violations marked in the report; callers must check |
+| CP-SAT | Optional (`solver` extra) and used for feasibility only; it optimises no soft objective. It is skipped for the hard gap-cap policy (not modelled), and its infeasibility proof is only trusted with the soft four-day policy. Without OR-Tools the engine is custom-only. |
+| Partial drafts | When the whole week cannot be scheduled, the engine returns a conflict-free incomplete draft with per-block explanations. Its coverage is only proven optimal when the report says so; otherwise it is the best found within the budget, and the week may still be completable with more time or data changes. |
 
 ## Independent audit
 

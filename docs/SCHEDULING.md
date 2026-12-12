@@ -71,14 +71,19 @@ A section day with at most `short_day_hours` (4) teaching hours should begin by 
 `search.solve()`:
 
 1. Copies and validates the problem, builds domains, pins locked placements and runs the pre-flight proofs.
-2. For each restart and day-pattern variant:
+2. **CP-SAT acceleration (optional).** When the `solver` extra (`ortools`) is installed and the policy is fully modelled, the coordinator first asks the CP-SAT backend to find any feasible assignment. The model reuses the engine's legal placement domains and adds only cross-placement mandatory rules, so there is exactly one source of per-block rules. A CP-SAT candidate is accepted only after the independent verifier agrees. The coordinator then hands the remaining budget to the custom search to improve quality. CP-SAT is skipped when the hard gap-cap policy is enabled (its ordering rule is not modelled) or when OR-Tools is absent; set `use_cpsat=False` or `ORARIUM_DISABLE_CPSAT=1` to force a custom-only run. If CP-SAT proves infeasibility for a complete model (soft four-day policy), the solve reports *proven infeasible* instead of merely exhausting the budget.
+3. For each restart and day-pattern variant (custom search, unchanged):
    - **Greedy construction** places the hardest offerings first (locked, labs, shared, restricted rooms, small domains) with bounded backtracking; offerings that failed move earlier on the next restart.
    - **Tabu search** removes conflicts using relocations, swaps and Kempe chains.
    - **Large neighbourhood search** destroys and rebuilds section-days or offerings.
    - **Simulated annealing** (when `use_sa`) accepts some worse moves to escape local optima. The Studio server enables it; the library and command line do not unless asked.
-3. Keeps the best attempt by `(hard, soft)`, applies the early-start polish, rebuilds the metrics and verifies.
+4. Keeps the best attempt by `(hard, soft)`, applies the early-start polish, rebuilds the metrics and verifies.
 
-The library returns a result even if violations remain, with `report["status"] == "violations"`. The server rejects such a result. Callers of the library must check the status.
+Once a feasible timetable is found it is never discarded: the hybrid keeps the
+best verified incumbent and only replaces it with a strictly better one. The
+library returns a result even if violations remain, with
+`report["status"] == "violations"`. The server rejects such a result. Callers
+of the library must check the status.
 
 Runs use a seed, but the time limit also affects the result, so different machines can produce different timetables.
 
@@ -99,6 +104,41 @@ The input is never modified.
 
 `editing.py` accepts invalid timetables. `check` explains each finding and lists the classes involved; with a baseline it reports only what a change newly breaks. `placement_options` tests every day and start for one block and returns the rooms that introduce nothing new.
 
+## Partial scheduling
+
+When the whole week cannot be scheduled, the engine does not discard the work.
+It returns the best **conflict-free incomplete draft**:
+
+1. **Maximum coverage (CP-SAT).** Each block is either placed legally or
+   omitted. The objective is lexicographic: most placed contact hours, then
+   most placed blocks, then the lowest placement-local soft proxy (teacher
+   wishes, last-period theory, seat slack). Every placed session obeys the same
+   mandatory constraints as a complete timetable, and locked placements stay
+   fixed. With a correct model, a proven optimum below full coverage *proves*
+   that the complete problem is infeasible; a time-limited optimum is only the
+   best found.
+2. **Custom fallback.** Without OR-Tools, the best incumbent of the custom
+   search is reduced to a conflict-free subset by dropping the blocks that take
+   part in broken rules, so a usable draft still comes back.
+
+The draft is verified with `verifier.verify_partial()`, which separates
+`conflict_violations` (broken rules among placed sessions - must be zero) from
+`missing_blocks` (coverage). `diagnostics.explain_unresolved()` describes every
+omitted block: course, sections, teacher, duration, usable days, eligible rooms,
+conflicting placed classes, proven facts (for example an empty domain or a
+weekly cap that is already exceeded), *suspected* bottlenecks, and suggested
+actions. A suspected cause is never labelled as proven.
+
+An incomplete draft is never published or exported as final: the Studio's
+publish and export checks require every class to be placed, and the server's
+publish endpoint re-verifies the whole snapshot. It can be edited, repaired
+with selective regeneration, or filled in later.
+
+If pre-flight already proves the data impossible (for example an empty domain or
+a teacher whose hours cannot fit), `solve()` reports `proven_infeasible` with
+the exact reason instead of spending the budget on a draft: the Studio shows
+that reason with a Fix link and does not start generation until it is resolved.
+
 ## Pre-flight and failure reasons
 
 `diagnostics.proofs()` reports **necessary** conditions only: a block with no legal placement; a teacher or section needing more hours than whole blocks can fit into usable days; a set of rooms with too few room-hours; two blocks with a single, colliding option; a split course with too few usable days.
@@ -111,6 +151,11 @@ The input is never modified.
 | `timeout` | Time ran out |
 | `search_incomplete` | No verified result found; **not** proof of infeasibility |
 | `no_obstacle_found` | Pre-flight found nothing; **not** proof of feasibility |
+
+A solve can also succeed with `partial_draft`: a conflict-free but incomplete
+result (see Partial scheduling). Its `proven_infeasible` field distinguishes a
+proven-impossible week from an unfinished search. A timeout is never reported
+as proven infeasibility.
 
 ## Archived algorithms
 

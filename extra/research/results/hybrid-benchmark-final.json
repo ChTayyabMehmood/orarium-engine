@@ -1,0 +1,1060 @@
+{
+  "host": {
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "ortools": true
+  },
+  "runs": [
+    {
+      "dataset": "synthetic-22",
+      "sections": 22,
+      "blocks": 239,
+      "conditions": [
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 12253,
+            "elapsed": 10.728307981000398,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.902858856999956,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.337179551999725,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 12253,
+            "elapsed": 10.728307981000398,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.902858856999956,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.337179551999725,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 12253,
+            "elapsed": 10.728307981000398,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.902858856999956,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.337179551999725,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 14495,
+            "elapsed": 9.58956029300316,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.036086002997763,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.527776192000601,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 14495,
+            "elapsed": 9.58956029300316,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.036086002997763,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.527776192000601,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 14495,
+            "elapsed": 9.58956029300316,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.036086002997763,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.527776192000601,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 10882,
+            "elapsed": 26.35240274300304,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30771,
+            "elapsed": 14.284561669999675,
+            "first_feasible": 13.696303682001599,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11591,
+            "elapsed": 30.73317698300525,
+            "first_feasible": 13.709999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 10882,
+            "elapsed": 26.35240274300304,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30771,
+            "elapsed": 14.284561669999675,
+            "first_feasible": 13.696303682001599,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11591,
+            "elapsed": 30.73317698300525,
+            "first_feasible": 13.709999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 10882,
+            "elapsed": 26.35240274300304,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30771,
+            "elapsed": 14.284561669999675,
+            "first_feasible": 13.696303682001599,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11591,
+            "elapsed": 30.73317698300525,
+            "first_feasible": 13.709999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 16842,
+            "elapsed": 23.973569570996915,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 33040,
+            "elapsed": 16.65537637899979,
+            "first_feasible": 15.907388491999882,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11675,
+            "elapsed": 30.64524150500074,
+            "first_feasible": 13.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 16842,
+            "elapsed": 23.973569570996915,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 33040,
+            "elapsed": 16.65537637899979,
+            "first_feasible": 15.907388491999882,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11675,
+            "elapsed": 30.64524150500074,
+            "first_feasible": 13.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 2,
+            "soft": 16842,
+            "elapsed": 23.973569570996915,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 33040,
+            "elapsed": 16.65537637899979,
+            "first_feasible": 15.907388491999882,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 11675,
+            "elapsed": 30.64524150500074,
+            "first_feasible": 13.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "assignment-3",
+      "sections": 23,
+      "blocks": 258,
+      "conditions": [
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 22981,
+            "elapsed": 9.551946778003185,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.38370297000074,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.8195981079989,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 22981,
+            "elapsed": 9.551946778003185,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.38370297000074,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.8195981079989,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 22981,
+            "elapsed": 9.551946778003185,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 12.38370297000074,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.8195981079989,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 20740,
+            "elapsed": 9.558386543001689,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.658187702996656,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.056844724000257,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 20740,
+            "elapsed": 9.558386543001689,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.658187702996656,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.056844724000257,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 3,
+            "soft": 20740,
+            "elapsed": 9.558386543001689,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.658187702996656,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.056844724000257,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 17616,
+            "elapsed": 27.574224228003004,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 36626,
+            "elapsed": 11.431730101998255,
+            "first_feasible": 10.881901972003106,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 17727,
+            "elapsed": 30.00209530799475,
+            "first_feasible": 10.969999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 17616,
+            "elapsed": 27.574224228003004,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 36626,
+            "elapsed": 11.431730101998255,
+            "first_feasible": 10.881901972003106,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 17727,
+            "elapsed": 30.00209530799475,
+            "first_feasible": 10.969999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 17616,
+            "elapsed": 27.574224228003004,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 36626,
+            "elapsed": 11.431730101998255,
+            "first_feasible": 10.881901972003106,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 17727,
+            "elapsed": 30.00209530799475,
+            "first_feasible": 10.969999999999999,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 19417,
+            "elapsed": 26.46554408600059,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 35964,
+            "elapsed": 11.215761499996006,
+            "first_feasible": 10.6855226970074,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 18137,
+            "elapsed": 29.770406642004673,
+            "first_feasible": 10.77,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 19417,
+            "elapsed": 26.46554408600059,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 35964,
+            "elapsed": 11.215761499996006,
+            "first_feasible": 10.6855226970074,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 18137,
+            "elapsed": 29.770406642004673,
+            "first_feasible": 10.77,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 19417,
+            "elapsed": 26.46554408600059,
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 35964,
+            "elapsed": 11.215761499996006,
+            "first_feasible": 10.6855226970074,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 18137,
+            "elapsed": 29.770406642004673,
+            "first_feasible": 10.77,
+            "algorithm": "cpsat-then-polish"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "studio-27",
+      "sections": 27,
+      "blocks": 299,
+      "conditions": [
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 12,
+            "soft": 12963,
+            "elapsed": 9.886242791995755,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.363756999002362,
+            "first_feasible": 10.011164446994371,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.566635469003813,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 12,
+            "soft": 12963,
+            "elapsed": 9.886242791995755,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.363756999002362,
+            "first_feasible": 10.011164446994371,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.566635469003813,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 12,
+            "soft": 12963,
+            "elapsed": 9.886242791995755,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.363756999002362,
+            "first_feasible": 10.011164446994371,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.566635469003813,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 6,
+            "soft": 15982,
+            "elapsed": 9.683912214000884,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.920325216997298,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.588176473000203,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 6,
+            "soft": 15982,
+            "elapsed": 9.683912214000884,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.920325216997298,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.588176473000203,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 6,
+            "soft": 15982,
+            "elapsed": 9.683912214000884,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.920325216997298,
+            "status": "unknown"
+          },
+          "hybrid": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 10.588176473000203,
+            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 8,
+            "soft": 12557,
+            "elapsed": 24.672288933004893,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.634044467995409,
+            "first_feasible": 10.260082317996421,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14849,
+            "elapsed": 29.93049469000107,
+            "first_feasible": 9.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 8,
+            "soft": 12557,
+            "elapsed": 24.672288933004893,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.634044467995409,
+            "first_feasible": 10.260082317996421,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14849,
+            "elapsed": 29.93049469000107,
+            "first_feasible": 9.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": false,
+            "hard": 8,
+            "soft": 12557,
+            "elapsed": 24.672288933004893,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 30327,
+            "elapsed": 10.634044467995409,
+            "first_feasible": 10.260082317996421,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14849,
+            "elapsed": 29.93049469000107,
+            "first_feasible": 9.71,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 4,
+            "soft": 12324,
+            "elapsed": 24.461655005994544,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 27438,
+            "elapsed": 17.944381883004098,
+            "first_feasible": 17.661786046002817,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14377,
+            "elapsed": 31.296232242006226,
+            "first_feasible": 18.4,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 4,
+            "soft": 12324,
+            "elapsed": 24.461655005994544,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 27438,
+            "elapsed": 17.944381883004098,
+            "first_feasible": 17.661786046002817,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14377,
+            "elapsed": 31.296232242006226,
+            "first_feasible": 18.4,
+            "algorithm": "cpsat-then-polish"
+          }
+        },
+        {
+          "dataset": "studio-27",
+          "budget": 30.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "hard": 4,
+            "soft": 12324,
+            "elapsed": 24.461655005994544,
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "hard": 0,
+            "soft": 27438,
+            "elapsed": 17.944381883004098,
+            "first_feasible": 17.661786046002817,
+            "status": "optimal"
+          },
+          "hybrid": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "coverage": null,
+            "hard": 0,
+            "soft": 14377,
+            "elapsed": 31.296232242006226,
+            "first_feasible": 18.4,
+            "algorithm": "cpsat-then-polish"
+          }
+        }
+      ]
+    }
+  ],
+  "out_dir": "extra/research/results"
+}

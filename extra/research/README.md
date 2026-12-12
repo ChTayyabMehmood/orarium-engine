@@ -19,3 +19,28 @@ A second run with the same fixture and seeds, 500 evaluations, population 12 and
 For reproducible size and mutation sweeps, use `python -m extra.research.sweep problem.json --sizes 6 13 26 --rates 0 0.08 0.3 --runs 10 --evaluations 100 --out sweep.json`. Subsets retain only allocations whose complete section set is included; shared classes are never split. A synthetic sweep using those settings is recorded in `results/synthetic-sweep-2026-12-02.json`. All runs verified feasible; the 6-, 13-, and 26-section workloads contained 25, 54, and 105 blocks. At 26 sections, the three tested mutation rates produced identical best-score means and standard deviations, so this experiment did not show sensitivity to mutation. These sizes are nested subsets of one fixture, and 100 evaluations is a limited budget; the data does not establish scaling for arbitrary departments.
 
 The preceding experiments used the random-initial-population GA at commit `d3c072c`. A follow-up seeded the initial GA population with one-block variations of the constructed timetable, then repeated the 500-evaluation 26-section run with the same ten seeds. The GA mean soft score was 3341.1 (SD 150.36), with 10/10 independently verified feasible; SA remained at mean 3340.1 (SD 150.97), 10/10 feasible. Only seed 48 changed for GA (3462 to 3456). Mean runtimes were 0.674 s and 0.666 s. This small improvement on one seed is not evidence of a general advantage; more diverse fixtures and budgets are needed.
+
+## Hybrid CP-SAT benchmark
+
+`hybrid_benchmark.py` compares three solver modes on the same datasets,
+budgets and seeds: `custom` (the original custom-only search), `cpsat`
+(OR-Tools CP-SAT feasibility only) and `hybrid` (CP-SAT feasibility first,
+then custom polish). Datasets: `synthetic-22`
+(`extra/datasets/orarium-synthetic-dataset.json`), `assignment-3`
+(`extra/datasets/assignment-3.json`) and `studio-27`
+(`extra/datasets/sample-27-sections.json`, the 27-section Studio workload on
+which the custom-only search fails). Run it with:
+
+```sh
+pip install -e ".[solver]"
+python3 -m extra.research.hybrid_benchmark --budgets 10 30 60 --seeds 42 43 44 45 --out results.json
+```
+
+The JSON records per-seed feasibility, hard violations, soft penalty, elapsed
+time, time-to-first-feasible (CP-SAT solution callback), and failure reasons.
+Partial drafts are covered separately: at a small budget the engine returns a
+conflict-free incomplete draft (`partial_draft`) instead of failing, with its
+coverage statistics in the report. Results depend on the machine and OR-Tools
+version; report the `host` field with any comparison. CP-SAT numbers are
+acceleration evidence only and are never presented as Assignment 3 results,
+which use the custom GA/SA code.

@@ -27,10 +27,13 @@ The launcher and engine are cross-platform; the Studio opens in the default
 browser.
 
 Optional groups: `pip install -e ".[test]"` (pytest), `".[browser]"`
-(Playwright for browser tests), `".[research]"` (NumPy, Matplotlib and
+(Playwright for browser tests), `".[solver]"` (Google OR-Tools CP-SAT, which
+the engine uses automatically when installed to find feasibility faster and
+then polish with the custom search), `".[research]"` (NumPy, Matplotlib and
 python-docx for assignment figures and the editable report), or `".[dev]"`
 (all of the above plus ruff). The application itself has no third-party
-runtime dependencies.
+runtime dependencies; without `.[solver]` it runs exactly as before with the
+custom algorithms only.
 
 | Option | Effect |
 |---|---|

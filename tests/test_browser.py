@@ -272,6 +272,48 @@ def test_generate_from_home_then_lock_move_undo_and_rearrange(browser):
         context.close()
 
 
+def draft_dataset():
+    """No complete week exists (one teacher's consecutive cap), yet pre-flight
+    cannot prove it, so the engine must offer a conflict-free partial draft."""
+    return {
+        "schema": "orarium.dataset.v1",
+        "meta": {"name": "Draft check", "term": "Fall", "institution": "Synthetic"},
+        "timeGrid": {"days": ["Mon"], "slots": [
+            {"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"} for i in range(4)],
+            "labWindows": [[0, 1, 2]], "blocked": []},
+        "teachers": [{"id": "T1", "name": "Teacher One", "maxWeeklyHours": 10,
+                      "maxDailyHours": 5, "maxConsecutiveHours": 2}],
+        "rooms": [{"id": "R1", "name": "Room 1", "type": "lecture", "capacity": 80}],
+        "courses": [
+            {"id": "C1", "code": "CS 1", "contactHours": 2, "type": "lecture"},
+            {"id": "C2", "code": "CS 2", "contactHours": 2, "type": "lecture"}],
+        "sections": [{"id": "S1", "label": "A", "program": "CS", "strength": 30, "targetDays": 1}],
+        "assignments": [
+            {"id": "A1", "courseId": "C1", "teacherId": "T1", "sectionIds": ["S1"]},
+            {"id": "A2", "courseId": "C2", "teacherId": "T1", "sectionIds": ["S1"]}],
+        "constraints": {"maxDaysPerSection": 1, "minDaysPerSection": 1,
+                        "maxDailyHours": 4, "maxTeacherDailyHours": 5, "gapTarget": 1},
+    }
+
+
+def test_incomplete_draft_is_offered_but_never_publishable(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, draft_dataset())
+        page.click("[data-next=generate]")
+        page.get_by_text("no reason why a timetable would be impossible").wait_for()
+        page.click("#overlayPanel [data-run]")
+        page.get_by_text("An incomplete timetable was found.").wait_for(timeout=60000)
+        page.click("[data-use-draft]")
+        page.wait_for_selector(".week-grid", timeout=40000)
+        status(page, "problems")
+        # The unplaced class is listed and publishing is impossible.
+        assert page.locator("[data-do=publish]").count() == 0
+        goto(page, "timetable/problems")
+        page.get_by_text("not placed").first.wait_for()
+        assert not errors
+        context.close()
+
+
 def test_invalid_timetable_can_be_corrected_but_never_published(browser):
     with studio() as url:
         context, page, errors = open_page(browser, url, dataset(), clashing(), "timetable")

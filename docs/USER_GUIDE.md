@@ -49,6 +49,8 @@ On **Home** or **Timetable** press **Generate**. The panel lists data problems w
 
 Locked classes stay in place. A version of the previous work is saved first. If generation fails, the message says why and your timetable is unchanged.
 
+If the whole week cannot be scheduled, the panel offers an **incomplete draft**: the classes that were placed break no rule, but some could not be placed and the draft cannot be published until they are. The panel lists each unresolved class with why it could not be placed and what to try, and you choose whether to use it. If you already have a complete timetable, the Studio asks before replacing it.
+
 ## 5. Review
 
 **Timetable → Week** shows one section, teacher or room. **Quality** answers questions such as *Do short days start early?* with Good, Fair or Poor and lists who is affected; click a name to open that timetable.
