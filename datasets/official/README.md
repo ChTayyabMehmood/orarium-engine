@@ -8,6 +8,7 @@ conversion used for the before/after study.
 | File | Contents |
 |---|---|
 | `BS-CS-IT-Timetable-Fall-2026.xlsx` | Source workbook (BSCS, BSIT, BSAI, MSAI and PhD CS sheets) |
+| `BS-CS-Timetable-Fall-2026.xlsx` | Earlier BSCS-only copy supplied separately; the combined workbook is the conversion source |
 | `bs-cs-it-fall-2026.json` | Converted Studio dataset for the 23 day-programme sections |
 | `bs-cs-it-fall-2026-original.json` | The workbook timetable as an Orarium schedule |
 | `bs-cs-it-fall-2026-manifest.json` | Source SHA-256, counts and conversion assumptions |
