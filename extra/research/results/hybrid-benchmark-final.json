@@ -4,11 +4,40 @@
     "python": "3.12.3",
     "ortools": true
   },
+  "git": {
+    "commit": "a51a236730fb948fd309216273831a76f8432165",
+    "branch": "feature/hybrid-cpsat",
+    "dirty": false
+  },
+  "options": {
+    "datasets": [
+      "synthetic-22",
+      "assignment-3",
+      "studio-27"
+    ],
+    "budgets": [
+      10.0,
+      30.0
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "modes": [
+      "custom",
+      "cpsat",
+      "hybrid"
+    ],
+    "repair_budget": 20.0
+  },
   "runs": [
     {
       "dataset": "synthetic-22",
       "sections": 22,
       "blocks": 239,
+      "dataset_sha256": "38d7894cda5fa2fa4991ba0a0fe34d8567f17951b955d77ebacf98be3caf3201",
+      "problem_sha256": "c2396a7c515d257bb81e176c097200666728d085bab058c6954d9692542d9237",
       "conditions": [
         {
           "dataset": "synthetic-22",
@@ -16,277 +45,287 @@
           "seed": 42,
           "custom": {
             "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
             "hard": 0,
-            "soft": 12253,
-            "elapsed": 10.728307981000398,
+            "evaluation_hard": 0,
+            "soft": 13107,
+            "elapsed": 10.42,
+            "cpu_seconds": 10.407,
+            "peak_rss_mb": 129.5,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "hybrid-tabu-lns-sa"
           },
           "cpsat": {
             "feasible": false,
             "hard": null,
             "soft": null,
-            "elapsed": 11.902858856999956,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.337179551999725,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 12253,
-            "elapsed": 10.728307981000398,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.902858856999956,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.337179551999725,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 12253,
-            "elapsed": 10.728307981000398,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.902858856999956,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.337179551999725,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 2,
-            "soft": 14495,
-            "elapsed": 9.58956029300316,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.036086002997763,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.527776192000601,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 2,
-            "soft": 14495,
-            "elapsed": 9.58956029300316,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.036086002997763,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.527776192000601,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 2,
-            "soft": 14495,
-            "elapsed": 9.58956029300316,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.036086002997763,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.527776192000601,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 10882,
-            "elapsed": 26.35240274300304,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30771,
-            "elapsed": 14.284561669999675,
-            "first_feasible": 13.696303682001599,
-            "status": "optimal"
+            "elapsed": 12.526,
+            "cpu_seconds": 17.663,
+            "peak_rss_mb": 1161.8,
+            "status": "unknown",
+            "partial": false
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 11591,
-            "elapsed": 30.73317698300525,
-            "first_feasible": 13.709999999999999,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 10882,
-            "elapsed": 26.35240274300304,
+            "evaluation_hard": 0,
+            "soft": 13107,
+            "elapsed": 10.413,
+            "cpu_seconds": 10.407,
+            "peak_rss_mb": 1161.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30771,
-            "elapsed": 14.284561669999675,
-            "first_feasible": 13.696303682001599,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 11591,
-            "elapsed": 30.73317698300525,
-            "first_feasible": 13.709999999999999,
-            "algorithm": "cpsat-then-polish"
           }
         },
         {
           "dataset": "synthetic-22",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 10882,
-            "elapsed": 26.35240274300304,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30771,
-            "elapsed": 14.284561669999675,
-            "first_feasible": 13.696303682001599,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 11591,
-            "elapsed": 30.73317698300525,
-            "first_feasible": 13.709999999999999,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "synthetic-22",
-          "budget": 30.0,
+          "budget": 10.0,
           "seed": 43,
           "custom": {
             "feasible": false,
-            "hard": 2,
-            "soft": 16842,
-            "elapsed": 23.973569570996915,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 1,
+            "soft": 18874,
+            "elapsed": 9.391,
+            "cpu_seconds": 9.39,
+            "peak_rss_mb": 1161.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 1
+            },
+            "coverage": {
+              "placed_blocks": 238,
+              "total_blocks": 239,
+              "ratio": 0.9958,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 33040,
-            "elapsed": 16.65537637899979,
-            "first_feasible": 15.907388491999882,
-            "status": "optimal"
+            "elapsed": 11.234,
+            "cpu_seconds": 19.34,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": 10.777,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 1.237
+          },
+          "hybrid": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 3,
+            "soft": 13152,
+            "elapsed": 9.443,
+            "cpu_seconds": 9.441,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 3
+            },
+            "coverage": {
+              "placed_blocks": 236,
+              "total_blocks": 239,
+              "ratio": 0.9874,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 10.0,
+          "seed": 44,
+          "custom": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 4,
+            "soft": 15595,
+            "elapsed": 9.505,
+            "cpu_seconds": 9.504,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 4
+            },
+            "coverage": {
+              "placed_blocks": 235,
+              "total_blocks": 239,
+              "ratio": 0.9833,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": false,
+            "hard": null,
+            "soft": null,
+            "elapsed": 11.127,
+            "cpu_seconds": 17.157,
+            "peak_rss_mb": 1290.9,
+            "status": "unknown",
+            "partial": false
+          },
+          "hybrid": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 4,
+            "soft": 15595,
+            "elapsed": 9.494,
+            "cpu_seconds": 9.493,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 4
+            },
+            "coverage": {
+              "placed_blocks": 235,
+              "total_blocks": 239,
+              "ratio": 0.9833,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          }
+        },
+        {
+          "dataset": "synthetic-22",
+          "budget": 30.0,
+          "seed": 42,
+          "custom": {
+            "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
+            "hard": 0,
+            "evaluation_hard": 0,
+            "soft": 10818,
+            "elapsed": 23.456,
+            "cpu_seconds": 23.454,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": 16.9200691799997,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "hybrid-tabu-lns-sa"
+          },
+          "cpsat": {
+            "feasible": true,
+            "status": "optimal",
+            "partial": false,
+            "hard": 0,
+            "soft": 30771,
+            "elapsed": 11.511,
+            "cpu_seconds": 21.648,
+            "peak_rss_mb": 1290.9,
+            "first_feasible": 11.05,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 1.17
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 11675,
-            "elapsed": 30.64524150500074,
-            "first_feasible": 13.71,
+            "evaluation_hard": 0,
+            "soft": 11290,
+            "elapsed": 28.248,
+            "cpu_seconds": 39.764,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 11.27,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
@@ -296,68 +335,248 @@
           "seed": 43,
           "custom": {
             "feasible": false,
-            "hard": 2,
-            "soft": 16842,
-            "elapsed": 23.973569570996915,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 2,
+            "soft": 14702,
+            "elapsed": 21.945,
+            "cpu_seconds": 21.942,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 2
+            },
+            "coverage": {
+              "placed_blocks": 237,
+              "total_blocks": 239,
+              "ratio": 0.9916,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 33040,
-            "elapsed": 16.65537637899979,
-            "first_feasible": 15.907388491999882,
-            "status": "optimal"
+            "elapsed": 12.421,
+            "cpu_seconds": 21.192,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 11.861,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 1.201
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 11675,
-            "elapsed": 30.64524150500074,
-            "first_feasible": 13.71,
+            "evaluation_hard": 0,
+            "soft": 10647,
+            "elapsed": 28.723,
+            "cpu_seconds": 35.701,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 11.39,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
         {
           "dataset": "synthetic-22",
           "budget": 30.0,
-          "seed": 43,
+          "seed": 44,
           "custom": {
             "feasible": false,
-            "hard": 2,
-            "soft": 16842,
-            "elapsed": 23.973569570996915,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 1,
+            "soft": 14929,
+            "elapsed": 21.692,
+            "cpu_seconds": 21.689,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 1
+            },
+            "coverage": {
+              "placed_blocks": 238,
+              "total_blocks": 239,
+              "ratio": 0.9958,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
-            "soft": 33040,
-            "elapsed": 16.65537637899979,
-            "first_feasible": 15.907388491999882,
-            "status": "optimal"
+            "soft": 30872,
+            "elapsed": 11.452,
+            "cpu_seconds": 17.938,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 10.956,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 1.257
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 11675,
-            "elapsed": 30.64524150500074,
-            "first_feasible": 13.71,
+            "evaluation_hard": 0,
+            "soft": 12638,
+            "elapsed": 27.55,
+            "cpu_seconds": 32.852,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 11.58,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 239,
+              "total_blocks": 239,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         }
-      ]
+      ],
+      "repair": {
+        "custom": {
+          "absence": {
+            "teacher": "T-05",
+            "day": "Fri"
+          },
+          "selected": 3,
+          "narrow_selected": 3,
+          "widened": false,
+          "moved": 3,
+          "added": 0,
+          "elapsed": 5.663,
+          "cpu_seconds": 5.663,
+          "peak_rss_mb": 1333.8,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": true,
+              "moved": 3,
+              "elapsed": 5.663
+            }
+          ]
+        },
+        "cpsat": {
+          "absence": {
+            "teacher": "T-05",
+            "day": "Thu"
+          },
+          "selected": 4,
+          "narrow_selected": 4,
+          "widened": false,
+          "moved": 4,
+          "added": 0,
+          "elapsed": 7.684,
+          "cpu_seconds": 7.683,
+          "peak_rss_mb": 1333.8,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 4,
+              "ok": true,
+              "moved": 4,
+              "elapsed": 7.684
+            }
+          ]
+        },
+        "hybrid": {
+          "absence": {
+            "teacher": "T-01",
+            "day": "Mon"
+          },
+          "selected": 32,
+          "narrow_selected": 3,
+          "widened": true,
+          "moved": 12,
+          "added": 0,
+          "elapsed": 20.091,
+          "cpu_seconds": 20.089,
+          "peak_rss_mb": 1333.8,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": false,
+              "elapsed": 8.005,
+              "error": "SolveFailure: No verified timetable was found within the selected scope and time budget. This does not prove that none exists."
+            },
+            {
+              "selected": 32,
+              "ok": true,
+              "moved": 12,
+              "elapsed": 12.086
+            }
+          ]
+        }
+      }
     },
     {
       "dataset": "assignment-3",
       "sections": 23,
       "blocks": 258,
+      "dataset_sha256": "ec894a5bc7862177a02debdc3a13bf7fc36b5c8711f36e70a683dbd3217c9245",
+      "problem_sha256": "bb76e0f0f4ee028742366ca18bc4806e7194eeffc8d0999067ed241f8d4f6326",
       "conditions": [
         {
           "dataset": "assignment-3",
@@ -365,185 +584,238 @@
           "seed": 42,
           "custom": {
             "feasible": false,
-            "hard": 3,
-            "soft": 22981,
-            "elapsed": 9.551946778003185,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.38370297000074,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.8195981079989,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 3,
-            "soft": 22981,
-            "elapsed": 9.551946778003185,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.38370297000074,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.8195981079989,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 3,
-            "soft": 22981,
-            "elapsed": 9.551946778003185,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 12.38370297000074,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.8195981079989,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 3,
-            "soft": 20740,
-            "elapsed": 9.558386543001689,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.658187702996656,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.056844724000257,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 3,
-            "soft": 20740,
-            "elapsed": 9.558386543001689,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.658187702996656,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.056844724000257,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 3,
-            "soft": 20740,
-            "elapsed": 9.558386543001689,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 11.658187702996656,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.056844724000257,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
+            "status": "partial_draft",
+            "partial": true,
             "hard": 0,
-            "soft": 17616,
-            "elapsed": 27.574224228003004,
-            "algorithm": "hybrid-tabu-lns-sa"
+            "evaluation_hard": 1,
+            "soft": 20024,
+            "elapsed": 9.398,
+            "cpu_seconds": 9.397,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 1
+            },
+            "coverage": {
+              "placed_blocks": 257,
+              "total_blocks": 258,
+              "ratio": 0.9961,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 36626,
-            "elapsed": 11.431730101998255,
-            "first_feasible": 10.881901972003106,
-            "status": "optimal"
+            "elapsed": 8.813,
+            "cpu_seconds": 14.654,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.442,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.929
           },
           "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
             "hard": 0,
-            "soft": 17727,
-            "elapsed": 30.00209530799475,
-            "first_feasible": 10.969999999999999,
-            "algorithm": "cpsat-then-polish"
+            "evaluation_hard": 1,
+            "soft": 20024,
+            "elapsed": 9.399,
+            "cpu_seconds": 9.397,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 1
+            },
+            "coverage": {
+              "placed_blocks": 257,
+              "total_blocks": 258,
+              "ratio": 0.9961,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 43,
+          "custom": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 2,
+            "soft": 20889,
+            "elapsed": 9.416,
+            "cpu_seconds": 9.414,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 2
+            },
+            "coverage": {
+              "placed_blocks": 256,
+              "total_blocks": 258,
+              "ratio": 0.9922,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "status": "optimal",
+            "partial": false,
+            "hard": 0,
+            "soft": 35964,
+            "elapsed": 9.276,
+            "cpu_seconds": 14.749,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.902,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.986
+          },
+          "hybrid": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 2,
+            "soft": 20889,
+            "elapsed": 9.428,
+            "cpu_seconds": 9.427,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 2
+            },
+            "coverage": {
+              "placed_blocks": 256,
+              "total_blocks": 258,
+              "ratio": 0.9922,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          }
+        },
+        {
+          "dataset": "assignment-3",
+          "budget": 10.0,
+          "seed": 44,
+          "custom": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 2,
+            "soft": 20693,
+            "elapsed": 9.422,
+            "cpu_seconds": 9.421,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 2
+            },
+            "coverage": {
+              "placed_blocks": 256,
+              "total_blocks": 258,
+              "ratio": 0.9922,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
+          },
+          "cpsat": {
+            "feasible": true,
+            "status": "optimal",
+            "partial": false,
+            "hard": 0,
+            "soft": 29931,
+            "elapsed": 9.229,
+            "cpu_seconds": 14.909,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.825,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.947
+          },
+          "hybrid": {
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 2,
+            "soft": 18471,
+            "elapsed": 9.461,
+            "cpu_seconds": 9.46,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 2
+            },
+            "coverage": {
+              "placed_blocks": 256,
+              "total_blocks": 258,
+              "ratio": 0.9922,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
           }
         },
         {
@@ -552,90 +824,77 @@
           "seed": 42,
           "custom": {
             "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
             "hard": 0,
-            "soft": 17616,
-            "elapsed": 27.574224228003004,
+            "evaluation_hard": 0,
+            "soft": 17492,
+            "elapsed": 24.999,
+            "cpu_seconds": 24.996,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 17.628522118000546,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "hybrid-tabu-lns-sa"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 36626,
-            "elapsed": 11.431730101998255,
-            "first_feasible": 10.881901972003106,
-            "status": "optimal"
+            "elapsed": 8.927,
+            "cpu_seconds": 14.364,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.509,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.901
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 17727,
-            "elapsed": 30.00209530799475,
-            "first_feasible": 10.969999999999999,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 17616,
-            "elapsed": 27.574224228003004,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 36626,
-            "elapsed": 11.431730101998255,
-            "first_feasible": 10.881901972003106,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 17727,
-            "elapsed": 30.00209530799475,
-            "first_feasible": 10.969999999999999,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "assignment-3",
-          "budget": 30.0,
-          "seed": 43,
-          "custom": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 19417,
-            "elapsed": 26.46554408600059,
-            "algorithm": "hybrid-tabu-lns-sa"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 35964,
-            "elapsed": 11.215761499996006,
-            "first_feasible": 10.6855226970074,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 18137,
-            "elapsed": 29.770406642004673,
-            "first_feasible": 10.77,
+            "evaluation_hard": 0,
+            "soft": 17673,
+            "elapsed": 27.063,
+            "cpu_seconds": 32.932,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.88,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
@@ -645,68 +904,242 @@
           "seed": 43,
           "custom": {
             "feasible": true,
+            "status": "verified_feasible",
+            "partial": false,
             "hard": 0,
-            "soft": 19417,
-            "elapsed": 26.46554408600059,
+            "evaluation_hard": 0,
+            "soft": 18653,
+            "elapsed": 24.818,
+            "cpu_seconds": 24.814,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "hybrid-tabu-lns-sa"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 35964,
-            "elapsed": 11.215761499996006,
-            "first_feasible": 10.6855226970074,
-            "status": "optimal"
+            "elapsed": 9.354,
+            "cpu_seconds": 14.756,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.899,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.931
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 18137,
-            "elapsed": 29.770406642004673,
-            "first_feasible": 10.77,
+            "evaluation_hard": 0,
+            "soft": 17747,
+            "elapsed": 26.745,
+            "cpu_seconds": 32.22,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.47,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
         {
           "dataset": "assignment-3",
           "budget": 30.0,
-          "seed": 43,
+          "seed": 44,
           "custom": {
-            "feasible": true,
+            "feasible": false,
+            "status": "partial_draft",
+            "partial": true,
             "hard": 0,
-            "soft": 19417,
-            "elapsed": 26.46554408600059,
-            "algorithm": "hybrid-tabu-lns-sa"
+            "evaluation_hard": 1,
+            "soft": 17773,
+            "elapsed": 21.967,
+            "cpu_seconds": 21.964,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 1
+            },
+            "coverage": {
+              "placed_blocks": 257,
+              "total_blocks": 258,
+              "ratio": 0.9961,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
-            "soft": 35964,
-            "elapsed": 11.215761499996006,
-            "first_feasible": 10.6855226970074,
-            "status": "optimal"
+            "soft": 29931,
+            "elapsed": 8.699,
+            "cpu_seconds": 14.189,
+            "peak_rss_mb": 1333.8,
+            "first_feasible": 8.305,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.903
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 18137,
-            "elapsed": 29.770406642004673,
-            "first_feasible": 10.77,
+            "evaluation_hard": 0,
+            "soft": 18000,
+            "elapsed": 26.806,
+            "cpu_seconds": 32.36,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 8.48,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 258,
+              "total_blocks": 258,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         }
-      ]
+      ],
+      "repair": {
+        "custom": {
+          "absence": {
+            "teacher": "T11",
+            "day": "Tue"
+          },
+          "selected": 3,
+          "narrow_selected": 3,
+          "widened": false,
+          "moved": 3,
+          "added": 0,
+          "elapsed": 6.667,
+          "cpu_seconds": 6.666,
+          "peak_rss_mb": 1347.1,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": true,
+              "moved": 3,
+              "elapsed": 6.667
+            }
+          ]
+        },
+        "cpsat": {
+          "absence": {
+            "teacher": "T75",
+            "day": "Fri"
+          },
+          "selected": 4,
+          "narrow_selected": 4,
+          "widened": false,
+          "moved": 4,
+          "added": 0,
+          "elapsed": 5.798,
+          "cpu_seconds": 5.797,
+          "peak_rss_mb": 1347.1,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 4,
+              "ok": true,
+              "moved": 4,
+              "elapsed": 5.798
+            }
+          ]
+        },
+        "hybrid": {
+          "absence": {
+            "teacher": "T48",
+            "day": "Thu"
+          },
+          "selected": 3,
+          "narrow_selected": 3,
+          "widened": false,
+          "moved": 3,
+          "added": 0,
+          "elapsed": 7.458,
+          "cpu_seconds": 7.457,
+          "peak_rss_mb": 1347.1,
+          "verified": true,
+          "minimal_change_proven": false,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": true,
+              "moved": 3,
+              "elapsed": 7.458
+            }
+          ]
+        }
+      }
     },
     {
       "dataset": "studio-27",
       "sections": 27,
       "blocks": 299,
+      "dataset_sha256": "0fe9ee01eda9471d375bc13a027b7fbc722a447107a6960f66f0b3b801802258",
+      "problem_sha256": "293f3ecd7c42818e46e3b14474e1b268bf736766bf0eb2a355e2a6edea6611c6",
       "conditions": [
         {
           "dataset": "studio-27",
@@ -714,79 +1147,78 @@
           "seed": 42,
           "custom": {
             "feasible": false,
-            "hard": 12,
-            "soft": 12963,
-            "elapsed": 9.886242791995755,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 9,
+            "soft": 13775,
+            "elapsed": 9.544,
+            "cpu_seconds": 9.543,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 9
+            },
+            "coverage": {
+              "placed_blocks": 290,
+              "total_blocks": 299,
+              "ratio": 0.9699,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 30327,
-            "elapsed": 10.363756999002362,
-            "first_feasible": 10.011164446994371,
-            "status": "optimal"
+            "elapsed": 7.644,
+            "cpu_seconds": 13.971,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 7.384,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.481
           },
           "hybrid": {
             "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.566635469003813,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 12,
-            "soft": 12963,
-            "elapsed": 9.886242791995755,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 9,
+            "soft": 13775,
+            "elapsed": 9.536,
+            "cpu_seconds": 9.535,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 9
+            },
+            "coverage": {
+              "placed_blocks": 290,
+              "total_blocks": 299,
+              "ratio": 0.9699,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30327,
-            "elapsed": 10.363756999002362,
-            "first_feasible": 10.011164446994371,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.566635469003813,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 10.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 12,
-            "soft": 12963,
-            "elapsed": 9.886242791995755,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30327,
-            "elapsed": 10.363756999002362,
-            "first_feasible": 10.011164446994371,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.566635469003813,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
           }
         },
         {
@@ -795,76 +1227,128 @@
           "seed": 43,
           "custom": {
             "feasible": false,
-            "hard": 6,
-            "soft": 15982,
-            "elapsed": 9.683912214000884,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 6,
+            "soft": 13508,
+            "elapsed": 9.548,
+            "cpu_seconds": 9.546,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 6
+            },
+            "coverage": {
+              "placed_blocks": 293,
+              "total_blocks": 299,
+              "ratio": 0.9799,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": false,
             "hard": null,
             "soft": null,
-            "elapsed": 10.920325216997298,
-            "status": "unknown"
+            "elapsed": 10.681,
+            "cpu_seconds": 39.376,
+            "peak_rss_mb": 1347.1,
+            "status": "unknown",
+            "partial": false
           },
           "hybrid": {
             "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.588176473000203,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 6,
+            "soft": 13508,
+            "elapsed": 9.522,
+            "cpu_seconds": 9.521,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 6
+            },
+            "coverage": {
+              "placed_blocks": 293,
+              "total_blocks": 299,
+              "ratio": 0.9799,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "custom-partial"
           }
         },
         {
           "dataset": "studio-27",
           "budget": 10.0,
-          "seed": 43,
+          "seed": 44,
           "custom": {
             "feasible": false,
-            "hard": 6,
-            "soft": 15982,
-            "elapsed": 9.683912214000884,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 7,
+            "soft": 15731,
+            "elapsed": 9.535,
+            "cpu_seconds": 9.534,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 7
+            },
+            "coverage": {
+              "placed_blocks": 292,
+              "total_blocks": 299,
+              "ratio": 0.9766,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": false,
             "hard": null,
             "soft": null,
-            "elapsed": 10.920325216997298,
-            "status": "unknown"
+            "elapsed": 10.684,
+            "cpu_seconds": 38.2,
+            "peak_rss_mb": 1347.1,
+            "status": "unknown",
+            "partial": false
           },
           "hybrid": {
             "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.588176473000203,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 10.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 6,
-            "soft": 15982,
-            "elapsed": 9.683912214000884,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 7,
+            "soft": 15731,
+            "elapsed": 9.557,
+            "cpu_seconds": 9.556,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 7
+            },
+            "coverage": {
+              "placed_blocks": 292,
+              "total_blocks": 299,
+              "ratio": 0.9766,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.920325216997298,
-            "status": "unknown"
-          },
-          "hybrid": {
-            "feasible": false,
-            "hard": null,
-            "soft": null,
-            "elapsed": 10.588176473000203,
-            "error": "SolveFailure: No complete starting schedule was found within the available search. Check availability, capacity, and the time limit."
           }
         },
         {
@@ -873,188 +1357,300 @@
           "seed": 42,
           "custom": {
             "feasible": false,
-            "hard": 8,
-            "soft": 12557,
-            "elapsed": 24.672288933004893,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 6,
+            "soft": 12913,
+            "elapsed": 22.462,
+            "cpu_seconds": 22.459,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 6
+            },
+            "coverage": {
+              "placed_blocks": 293,
+              "total_blocks": 299,
+              "ratio": 0.9799,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 30327,
-            "elapsed": 10.634044467995409,
-            "first_feasible": 10.260082317996421,
-            "status": "optimal"
+            "elapsed": 7.696,
+            "cpu_seconds": 14.01,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 7.44,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.479
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 14849,
-            "elapsed": 29.93049469000107,
-            "first_feasible": 9.71,
+            "evaluation_hard": 0,
+            "soft": 14803,
+            "elapsed": 26.675,
+            "cpu_seconds": 32.938,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 7.41,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
         {
           "dataset": "studio-27",
           "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 8,
-            "soft": 12557,
-            "elapsed": 24.672288933004893,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30327,
-            "elapsed": 10.634044467995409,
-            "first_feasible": 10.260082317996421,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 14849,
-            "elapsed": 29.93049469000107,
-            "first_feasible": 9.71,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 30.0,
-          "seed": 42,
-          "custom": {
-            "feasible": false,
-            "hard": 8,
-            "soft": 12557,
-            "elapsed": 24.672288933004893,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 30327,
-            "elapsed": 10.634044467995409,
-            "first_feasible": 10.260082317996421,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 14849,
-            "elapsed": 29.93049469000107,
-            "first_feasible": 9.71,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 30.0,
           "seed": 43,
           "custom": {
             "feasible": false,
-            "hard": 4,
-            "soft": 12324,
-            "elapsed": 24.461655005994544,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 4,
+            "soft": 12236,
+            "elapsed": 22.476,
+            "cpu_seconds": 22.472,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 4
+            },
+            "coverage": {
+              "placed_blocks": 295,
+              "total_blocks": 299,
+              "ratio": 0.9866,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
             "soft": 27438,
-            "elapsed": 17.944381883004098,
-            "first_feasible": 17.661786046002817,
-            "status": "optimal"
+            "elapsed": 13.241,
+            "cpu_seconds": 53.974,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 13.014,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.504
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 14377,
-            "elapsed": 31.296232242006226,
-            "first_feasible": 18.4,
+            "evaluation_hard": 0,
+            "soft": 14138,
+            "elapsed": 29.877,
+            "cpu_seconds": 78.77,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 14.37,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         },
         {
           "dataset": "studio-27",
           "budget": 30.0,
-          "seed": 43,
+          "seed": 44,
           "custom": {
             "feasible": false,
-            "hard": 4,
-            "soft": 12324,
-            "elapsed": 24.461655005994544,
+            "status": "partial_draft",
+            "partial": true,
+            "hard": 0,
+            "evaluation_hard": 5,
+            "soft": 13540,
+            "elapsed": 22.77,
+            "cpu_seconds": 22.765,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": null,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 5
+            },
+            "coverage": {
+              "placed_blocks": 294,
+              "total_blocks": 299,
+              "ratio": 0.9833,
+              "optimal": false,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "custom-partial"
           },
           "cpsat": {
             "feasible": true,
+            "status": "optimal",
+            "partial": false,
             "hard": 0,
-            "soft": 27438,
-            "elapsed": 17.944381883004098,
-            "first_feasible": 17.661786046002817,
-            "status": "optimal"
+            "soft": 29306,
+            "elapsed": 12.122,
+            "cpu_seconds": 45.175,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 11.885,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": true,
+              "complete_problem_infeasible": false
+            },
+            "algorithm": "cpsat",
+            "model_seconds": 0.534
           },
           "hybrid": {
             "feasible": true,
             "status": "verified_feasible",
             "partial": false,
-            "coverage": null,
             "hard": 0,
-            "soft": 14377,
-            "elapsed": 31.296232242006226,
-            "first_feasible": 18.4,
-            "algorithm": "cpsat-then-polish"
-          }
-        },
-        {
-          "dataset": "studio-27",
-          "budget": 30.0,
-          "seed": 43,
-          "custom": {
-            "feasible": false,
-            "hard": 4,
-            "soft": 12324,
-            "elapsed": 24.461655005994544,
-            "algorithm": "custom-partial"
-          },
-          "cpsat": {
-            "feasible": true,
-            "hard": 0,
-            "soft": 27438,
-            "elapsed": 17.944381883004098,
-            "first_feasible": 17.661786046002817,
-            "status": "optimal"
-          },
-          "hybrid": {
-            "feasible": true,
-            "status": "verified_feasible",
-            "partial": false,
-            "coverage": null,
-            "hard": 0,
-            "soft": 14377,
-            "elapsed": 31.296232242006226,
-            "first_feasible": 18.4,
+            "evaluation_hard": 0,
+            "soft": 13515,
+            "elapsed": 29.003,
+            "cpu_seconds": 58.032,
+            "peak_rss_mb": 1347.1,
+            "first_feasible": 11.13,
+            "verification": {
+              "hard": 0,
+              "by_type": {},
+              "missing_blocks": 0
+            },
+            "coverage": {
+              "placed_blocks": 299,
+              "total_blocks": 299,
+              "ratio": 1.0,
+              "optimal": null,
+              "complete_problem_infeasible": false
+            },
             "algorithm": "cpsat-then-polish"
           }
         }
-      ]
+      ],
+      "repair": {
+        "custom": {
+          "error": "no complete timetable at the largest budget"
+        },
+        "cpsat": {
+          "absence": {
+            "teacher": "T-021",
+            "day": "Tue"
+          },
+          "selected": 24,
+          "narrow_selected": 3,
+          "widened": true,
+          "elapsed": 20.118,
+          "cpu_seconds": 20.115,
+          "peak_rss_mb": 1347.1,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": false,
+              "elapsed": 0.117,
+              "error": "SolveFailure: No time or room is free for A-BSCS-5A-CSC315 block 1 without moving a protected session. Expand the scope or unlock sessions."
+            },
+            {
+              "selected": 24,
+              "ok": false,
+              "elapsed": 20.0,
+              "error": "SolveFailure: No verified timetable was found within the selected scope and time budget. This does not prove that none exists."
+            }
+          ],
+          "error": "SolveFailure: No verified timetable was found within the selected scope and time budget. This does not prove that none exists."
+        },
+        "hybrid": {
+          "absence": {
+            "teacher": "T-049",
+            "day": "Fri"
+          },
+          "selected": 34,
+          "narrow_selected": 3,
+          "widened": true,
+          "elapsed": 20.163,
+          "cpu_seconds": 20.161,
+          "peak_rss_mb": 1347.1,
+          "attempts": [
+            {
+              "selected": 3,
+              "ok": false,
+              "elapsed": 0.126,
+              "error": "SolveFailure: No time or room is free for A-BSIT-7A-ITC327 block 1 without moving a protected session. Expand the scope or unlock sessions."
+            },
+            {
+              "selected": 34,
+              "ok": false,
+              "elapsed": 20.036,
+              "error": "SolveFailure: No verified timetable was found within the selected scope and time budget. This does not prove that none exists."
+            }
+          ],
+          "error": "SolveFailure: No verified timetable was found within the selected scope and time budget. This does not prove that none exists."
+        }
+      }
     }
-  ],
-  "out_dir": "extra/research/results"
+  ]
 }
