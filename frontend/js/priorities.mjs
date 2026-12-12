@@ -3,9 +3,10 @@
  * Mandatory rules are never affected. */
 export const PRIORITY_ITEMS = [
   { key: 'fourDay', label: 'Four-day weeks for students', weights: { s8_extra_day: 40, s15_min_days: 20 } },
-  { key: 'gaps', label: 'Compact student days', weights: { s1_gap: 20, s12_gap_excess: 150, s13_fragmentation: 40 } },
+  { key: 'gaps', label: 'Compact student days', weights: { s1_gap: 20, s12_gap_excess: 150, s13_fragmentation: 40, s20_weekly_gap_excess: 300 } },
   { key: 'earlyStart', label: 'Early start on short days', weights: { s19_early_start: 6 } },
   { key: 'preferences', label: 'Teacher time and day wishes', weights: { s3_teacher_pref: 10 } },
+  { key: 'visiting', label: 'Visiting teacher wishes (protected)', weights: { s3_visiting_pref: 500 } },
   { key: 'idle', label: 'Fewer idle periods for teachers', weights: { s17_teacher_idle: 6 } },
   { key: 'visits', label: 'Fewer campus visits for teachers', weights: { s18_teacher_visits: 10 } },
   { key: 'balance', label: 'Balanced days, no long runs', weights: { s2_consecutive: 8, s6_teacher_balance: 12, s9_fairness: 25 } },

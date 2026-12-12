@@ -1,0 +1,5387 @@
+{
+  "schema": "orarium.dataset.v1",
+  "meta": {
+    "name": "Department of Computing \u2014 Fall 2026 official timetable",
+    "institution": "Department of Computing",
+    "term": "Fall 2026",
+    "source": "BS-CS-IT-Timetable-Fall-2026.xlsx",
+    "notes": "Converted from the official BS(CS&IT) workbook. Room capacities, section strengths and non-teaching availability were not supplied; visiting teachers are given their current days/times as preferences."
+  },
+  "timeGrid": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "slots": [
+      {
+        "slot_id": 0,
+        "start": "08:30",
+        "end": "09:30"
+      },
+      {
+        "slot_id": 1,
+        "start": "09:30",
+        "end": "10:30"
+      },
+      {
+        "slot_id": 2,
+        "start": "10:30",
+        "end": "11:30"
+      },
+      {
+        "slot_id": 3,
+        "start": "11:30",
+        "end": "12:30"
+      },
+      {
+        "slot_id": 4,
+        "start": "12:30",
+        "end": "13:30"
+      },
+      {
+        "slot_id": 5,
+        "start": "13:30",
+        "end": "14:30"
+      },
+      {
+        "slot_id": 6,
+        "start": "14:30",
+        "end": "15:30"
+      },
+      {
+        "slot_id": 7,
+        "start": "15:30",
+        "end": "16:30"
+      },
+      {
+        "slot_id": 8,
+        "start": "16:30",
+        "end": "17:30"
+      }
+    ],
+    "labWindows": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7,
+        8
+      ]
+    ],
+    "blocked": []
+  },
+  "teachers": [
+    {
+      "id": "T-dryasiriftihar",
+      "name": "Dr Yasir Iftihar",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-drabdulhafeez",
+      "name": "Dr. Abdul Hafeez",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-draminullah",
+      "name": "Dr. Amin Ullah",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-dransarsiddique",
+      "name": "Dr. Ansar Siddique",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-draroosa",
+      "name": "Dr. Aroosa",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              2,
+              3
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-drasifmasood",
+      "name": "Dr. Asif Masood",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drfatimasiddiqui",
+      "name": "Dr. Fatima Siddiqui",
+      "role": "regular",
+      "maxWeeklyHours": 12,
+      "maxDailyHours": 7,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drhafsafaiz",
+      "name": "Dr. Hafsa Faiz",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Thu",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-driqrashahid",
+      "name": "Dr. Iqra Shahid",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-driramnoreen",
+      "name": "Dr. Iram Noreen",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drjunaidnasir",
+      "name": "Dr. Junaid Nasir",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drkhawajaqasim",
+      "name": "Dr. Khawaja Qasim",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drkhurramjaffry",
+      "name": "Dr. Khurram Jaffry",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drmsaqibsohail",
+      "name": "Dr. M Saqib Sohail",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drnadeemsarwar",
+      "name": "Dr. Nadeem Sarwar",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drrabiaabrar",
+      "name": "Dr. Rabia Abrar",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drsadiaakhter",
+      "name": "Dr. Sadia Akhter",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 7,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-drshahidmehmood",
+      "name": "Dr. Shahid Mehmood",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-dryasiriftikhar",
+      "name": "Dr. Yasir Iftikhar",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              4,
+              5
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-drazeem",
+      "name": "Dr.Azeem",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-faizanmalik",
+      "name": "FAIZAN MALIK",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Thu",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-fatimaaslam",
+      "name": "Fatima Aslam",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-humaidatif",
+      "name": "Humaid Atif",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mhasan",
+      "name": "M Hasan",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue",
+          "Wed",
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          {
+            "day": "Wed",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mmoavianadeem",
+      "name": "M. Moavia Nadeem",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Fri",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mauvianadeem",
+      "name": "Mauvia Nadeem",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              3,
+              4
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrabdulqadir",
+      "name": "Mr. Abdul Qadir",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Thu",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              1,
+              2
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              1
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mraqibzeeshan",
+      "name": "Mr. Aqib Zeeshan",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrasisjamal",
+      "name": "Mr. Asis Jamal",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue",
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              3,
+              4
+            ]
+          },
+          {
+            "day": "Wed",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrdawoodakram",
+      "name": "Mr. Dawood Akram",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrfaranaslam",
+      "name": "Mr. Faran Aslam",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrhumaidatif",
+      "name": "Mr. Humaid Atif",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrhusnainiqbal",
+      "name": "Mr. Husnain Iqbal",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrjunaidasghar",
+      "name": "Mr. Junaid Asghar",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrmsauood",
+      "name": "Mr. M. Sauood",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrmudassar",
+      "name": "Mr. Mudassar",
+      "role": "regular",
+      "maxWeeklyHours": 14,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrmudassarrafiq",
+      "name": "Mr. Mudassar Rafiq",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "day": "Wed",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrnomansarwar",
+      "name": "Mr. Noman Sarwar",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrrizwankahlid",
+      "name": "Mr. Rizwan Kahlid",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrrizwankhalid",
+      "name": "Mr. Rizwan Khalid",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrsauood",
+      "name": "Mr. Sauood",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrtahiriqbal",
+      "name": "Mr. Tahir Iqbal",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrumairshafique",
+      "name": "Mr. Umair Shafique",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Tue"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "day": "Tue",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrumarhameed",
+      "name": "Mr. Umar Hameed",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrusmananwar",
+      "name": "Mr. Usman Anwar",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Fri",
+            "slots": [
+              2,
+              3
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrwaqasjamil",
+      "name": "Mr. Waqas Jamil",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrzafaralikhan",
+      "name": "Mr. Zafar Ali Khan",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              6,
+              7
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mrzahid",
+      "name": "Mr. Zahid",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrzahidbashir",
+      "name": "Mr. Zahid Bashir",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mrzunnurainhussain",
+      "name": "Mr. Zunnurain Hussain",
+      "role": "visiting",
+      "maxWeeklyHours": 9,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Tue",
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              3,
+              4
+            ]
+          },
+          {
+            "day": "Tue",
+            "slots": [
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mshuryia",
+      "name": "Ms Huryia",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msammaraabdullah",
+      "name": "Ms. Ammara Abdullah",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msaneeqanaeem",
+      "name": "Ms. Aneeqa Naeem",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Thu",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msannabashir",
+      "name": "Ms. Anna Bashir",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msaqsa",
+      "name": "Ms. Aqsa",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              3
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msaqsajaved",
+      "name": "Ms. Aqsa Javed",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              4,
+              5
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msayeshasherali",
+      "name": "Ms. Ayesha Sher Ali",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Wed",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          {
+            "day": "Wed",
+            "slots": [
+              0
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msfarwakhalid",
+      "name": "Ms. Farwa Khalid",
+      "role": "regular",
+      "maxWeeklyHours": 12,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mshoorfatimayousaf",
+      "name": "Ms. Hoor Fatima Yousaf",
+      "role": "regular",
+      "maxWeeklyHours": 14,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mshooria",
+      "name": "Ms. Hooria",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              6,
+              7,
+              8
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msiqranazir",
+      "name": "MS. Iqra Nazir",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              0,
+              1,
+              3
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msmaryamshabbir",
+      "name": "Ms. Maryam Shabbir",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msmehakyaseen",
+      "name": "Ms. Mehak Yaseen",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              4,
+              5,
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msmehreen",
+      "name": "Ms. Mehreen",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msmehreentariq",
+      "name": "Ms. Mehreen Tariq",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msmunazzasher",
+      "name": "Ms. Munazza Sher",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msnadiashakir",
+      "name": "Ms. Nadia Shakir",
+      "role": "regular",
+      "maxWeeklyHours": 12,
+      "maxDailyHours": 6,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msnoorfatima",
+      "name": "Ms. Noor Fatima",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msnosheenhussain",
+      "name": "Ms. Nosheen Hussain",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Wed"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "day": "Wed",
+            "slots": [
+              5,
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-msrabiamasood",
+      "name": "Ms. Rabia Masood",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msramshah",
+      "name": "Ms. Ramshah",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msridafatima",
+      "name": "Ms. Rida Fatima",
+      "role": "regular",
+      "maxWeeklyHours": 10,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mssarahchaudhry",
+      "name": "Ms. Sarah Chaudhry",
+      "role": "regular",
+      "maxWeeklyHours": 13,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mssidraarshadkhan",
+      "name": "Ms. Sidra Arshad Khan",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Thu",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mssidraramzan",
+      "name": "Ms. Sidra Ramzan",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Fri"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "day": "Fri",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mssobiakanwal",
+      "name": "Ms. Sobia Kanwal",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Mon",
+          "Tue"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Mon",
+            "slots": [
+              7
+            ]
+          },
+          {
+            "day": "Tue",
+            "slots": [
+              6,
+              7
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mssomiasaif",
+      "name": "Ms. Somia Saif",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Wed",
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Wed",
+            "slots": [
+              4,
+              5
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-mssummairanosheen",
+      "name": "Ms. Summaira Nosheen",
+      "role": "regular",
+      "maxWeeklyHours": 11,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mssundas",
+      "name": "Ms. Sundas",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mssundasasghar",
+      "name": "Ms. Sundas Asghar",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mswardamazhar",
+      "name": "Ms. Warda Mazhar",
+      "role": "regular",
+      "maxWeeklyHours": 12,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-mszoobiafatima",
+      "name": "Ms. Zoobia Fatima",
+      "role": "regular",
+      "maxWeeklyHours": 14,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-msasmariffat",
+      "name": "Ms.Asma Riffat",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Tue",
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Tue",
+            "slots": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              2
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    },
+    {
+      "id": "T-odl",
+      "name": "ODL",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-osamaniazi",
+      "name": "Osama Niazi",
+      "role": "regular",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {}
+    },
+    {
+      "id": "T-umerhameed",
+      "name": "Umer Hameed",
+      "role": "visiting",
+      "maxWeeklyHours": 8,
+      "maxDailyHours": 5,
+      "maxConsecutiveHours": null,
+      "availableWindows": [],
+      "hardUnavailable": [],
+      "soft": {
+        "preferDays": [
+          "Thu"
+        ],
+        "preferredSlots": [
+          {
+            "day": "Thu",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        ],
+        "minimizeVisits": true
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "R-B1",
+      "name": "B1",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-B2",
+      "name": "B2",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-ElectronicsLab",
+      "name": "Electronics Lab",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-F2",
+      "name": "F2",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-F3",
+      "name": "F3",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-F4",
+      "name": "F4",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-F5",
+      "name": "F5",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-FT4",
+      "name": "FT4",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-FT5",
+      "name": "FT5",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-FT7",
+      "name": "FT7",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-NetworksLab",
+      "name": "Networks Lab",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-PL1",
+      "name": "PL1",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-PL2",
+      "name": "PL2",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-SL1",
+      "name": "SL1",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-SL2",
+      "name": "SL2",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-T4",
+      "name": "T4",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    },
+    {
+      "id": "R-T6",
+      "name": "T6",
+      "type": "lecture",
+      "capacity": 120,
+      "features": []
+    }
+  ],
+  "courses": [
+    {
+      "id": "C-AIC202-2",
+      "code": "AIC 202",
+      "title": "Programming for Artificial Intelligence",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-AIC301-2",
+      "code": "AIC 301",
+      "title": "Elective 2 (ML)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-AIC401-2",
+      "code": "AIC 401",
+      "title": "Elective 5 (DL)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-AIL202-3L",
+      "code": "AIL 202",
+      "title": "Programming for Artificial Intelligence Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-AIL301-3L",
+      "code": "AIL 301",
+      "title": "Elective 2 (ML-Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-AIL401-3L",
+      "code": "AIL 401",
+      "title": "Elective 5 (DL Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-BES103-3",
+      "code": "BES 103",
+      "title": "Social Sciences Elective (Citical Thinking)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEL223-3L",
+      "code": "CEL 223",
+      "title": "Computer Communication & Networks (Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEL323-3L",
+      "code": "CEL 323",
+      "title": "Computer Organization and Assembly Language-Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEL122-3L",
+      "code": "CEL-122",
+      "title": "Digital Design Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEN223-3",
+      "code": "CEN 223",
+      "title": "Computer Communication & Networks",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEN323-2",
+      "code": "CEN 323",
+      "title": "Computer Organization and Assembly Language",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CEN122-2",
+      "code": "CEN-122",
+      "title": "Digital Design",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC113-3",
+      "code": "CSC 113",
+      "title": "Computer Programming",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC114-2",
+      "code": "CSC 114",
+      "title": "Introduction to Information & Communication Technology",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC210-3",
+      "code": "CSC 210",
+      "title": "Object Oriented Programming",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC220-3",
+      "code": "CSC 220",
+      "title": "Database Management Systems",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC221-3",
+      "code": "CSC 221",
+      "title": "Data Structures & Algorithm",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC308-2",
+      "code": "CSC 308",
+      "title": "Professional Practices and Ethics",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC315-3",
+      "code": "CSC 315",
+      "title": "Theory of Automata",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC320-3",
+      "code": "CSC 320",
+      "title": "Operating System",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC321-3",
+      "code": "CSC 321",
+      "title": "Design and Analysis of Algorithms",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC323-2",
+      "code": "CSC 323",
+      "title": "Compiler Contruction",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC327-2",
+      "code": "CSC 327",
+      "title": "Computer Architecture",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC341-2",
+      "code": "CSC 341",
+      "title": "Elective 4 (MAD)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC407-3",
+      "code": "CSC 407",
+      "title": "Information Security",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC411-2",
+      "code": "CSC 411",
+      "title": "Artificial Intelligence",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC412-3",
+      "code": "CSC 412",
+      "title": "Artificial Intelligence",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC413-2",
+      "code": "CSC 413",
+      "title": "Elective 4 Introduction to Machine Learning",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC452-3",
+      "code": "CSC 452",
+      "title": "Elective 7 (Data mining)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC454-3",
+      "code": "CSC 454",
+      "title": "Elective 6 Data Warehousing (3+0 or 2+1)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC464-3",
+      "code": "CSC 464",
+      "title": "Elective 7 (Computer Vision)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC470-2",
+      "code": "CSC 470",
+      "title": "Advanced Databases",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC484-2",
+      "code": "CSC 484",
+      "title": "Elective 3 Content Management (OPTION 2*)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC487-2",
+      "code": "CSC 487",
+      "title": "Elective 1 (IDS)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC488-2",
+      "code": "CSC 488",
+      "title": "Elective 4 (Big Data Analystics)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSC490-3",
+      "code": "CSC 490",
+      "title": "Elective 3 (ICC)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL113-3L",
+      "code": "CSL 113",
+      "title": "Computer Programming Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL114-3L",
+      "code": "CSL 114",
+      "title": "Introduction to Information & Communication Technology Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL210-3L",
+      "code": "CSL 210",
+      "title": "Object Oriented Programming Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL220-3L",
+      "code": "CSL 220",
+      "title": "Database Management Systems Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL221-3L",
+      "code": "CSL 221",
+      "title": "Data Structures & Algorithm Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL320-3L",
+      "code": "CSL 320",
+      "title": "Operating System Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL323-3L",
+      "code": "CSL 323",
+      "title": "Compiler Contruction Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL327-3L",
+      "code": "CSL 327",
+      "title": "Computer Architecture Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL341-3L",
+      "code": "CSL 341",
+      "title": "Elective 4 (MAD-Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL411-3L",
+      "code": "CSL 411",
+      "title": "Artificial Intelligence Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL413-3L",
+      "code": "CSL 413",
+      "title": "Elective 4 Introduction to Machine Learning Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL470-3L",
+      "code": "CSL 470",
+      "title": "Advanced Databases Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL484-3L",
+      "code": "CSL 484",
+      "title": "Elective 3Content Management Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL487-3L",
+      "code": "CSL 487",
+      "title": "Elective 1 (IDS Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-CSL488-3L",
+      "code": "CSL 488",
+      "title": "Elective 4 (Big Data Analystics-Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ENG101-3",
+      "code": "ENG 101",
+      "title": "Functional English",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ENG123-3",
+      "code": "ENG 123",
+      "title": "Expository Writing",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ENG134-2",
+      "code": "ENG 134",
+      "title": "Communication Skills",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC110-3",
+      "code": "GSC 110",
+      "title": "Applied Calculus & Analytical Geometery",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC114-2",
+      "code": "GSC 114",
+      "title": "Applied Physics",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC122-3",
+      "code": "GSC 122",
+      "title": "Probability & Statistics",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC211-3",
+      "code": "GSC 211",
+      "title": "Multivariable Calculus",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC221-3",
+      "code": "GSC 221",
+      "title": "Discrete Mathematics",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSC121-3",
+      "code": "GSC-121",
+      "title": "Linear Algebra",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-GSL113-3L",
+      "code": "GSL 113",
+      "title": "Applied physics Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-HSS219-2",
+      "code": "HSS 219",
+      "title": "Civic and Community Engagement",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-HSS423-2",
+      "code": "HSS 423",
+      "title": "Entrepreneurship",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ISL101-2",
+      "code": "ISL 101",
+      "title": "Islamic Studies/Ethics",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ISL101HSS116-2",
+      "code": "ISL 101 / HSS 116",
+      "title": "Islamic studies / Ethics",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ISL203-3O",
+      "code": "ISL 203",
+      "title": "Fehmul Quran - I",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lecture",
+      "mode": "online",
+      "requiredRoomType": "none"
+    },
+    {
+      "id": "C-ITB471-3",
+      "code": "ITB 471",
+      "title": "Elective 5 E Commerce (Option1) *",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC226-2",
+      "code": "ITC 226",
+      "title": "Web Systems and Technologies",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC312-3",
+      "code": "ITC 312",
+      "title": "System and Network Administration",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC324-3",
+      "code": "ITC 324",
+      "title": "Information Technology Infrastructure",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC327-2",
+      "code": "ITC 327",
+      "title": "Database Administration and Management",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC411-1",
+      "code": "ITC 411",
+      "title": "Cyber Security",
+      "contactHours": 1,
+      "creditHours": 1,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITC422-3",
+      "code": "ITC 422",
+      "title": "Virtual Systems & Services",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITL226-3L",
+      "code": "ITL 226",
+      "title": "Web Systems and Technologies Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITL312-3L",
+      "code": "ITL 312",
+      "title": "System and Network Administration Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITL327-3L",
+      "code": "ITL 327",
+      "title": "Database Administration and Management Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-ITL422-3L",
+      "code": "ITL 422",
+      "title": "Virtual Systems & Services Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-MGT242-3",
+      "code": "MGT 242",
+      "title": "Elective Supporting Course (OTB)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-MKT110-3",
+      "code": "MKT 110",
+      "title": "University Elective \u2013 IV Principles of Mkt",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-PAK103-2",
+      "code": "PAK 103",
+      "title": "Pakistan Studies & Global Perspective",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEL320-3L",
+      "code": "SEL 320",
+      "title": "Elective 6 (HCI Lab)",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEN220-3",
+      "code": "SEN 220",
+      "title": "Software Engineering",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEN320-3L",
+      "code": "SEN 320",
+      "title": "Human Computer Interaction Lab",
+      "contactHours": 3,
+      "creditHours": 1.0,
+      "type": "lab",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEN320-2",
+      "code": "SEN 320",
+      "title": "Elective 6 (HCI)",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEN320-3",
+      "code": "SEN 320",
+      "title": "Elective 1 (Human Computer Interaction) (3+0 or 2+1)",
+      "contactHours": 3,
+      "creditHours": 3.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    },
+    {
+      "id": "C-SEN321-2",
+      "code": "SEN 321",
+      "title": "Human Computer Interaction",
+      "contactHours": 2,
+      "creditHours": 2.0,
+      "type": "lecture",
+      "mode": "physical",
+      "requiredRoomType": "lecture"
+    }
+  ],
+  "sections": [
+    {
+      "id": "S-BSAI1A",
+      "label": "BSAI 1A",
+      "program": "BSAI",
+      "semester": 1,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 6
+    },
+    {
+      "id": "S-BSAI3A",
+      "label": "BSAI 3A",
+      "program": "BSAI",
+      "semester": 3,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSCS0S",
+      "label": "BSCS 0S",
+      "program": "BSCS",
+      "semester": 0,
+      "strength": 50,
+      "targetDays": 2,
+      "maxDaily": 3
+    },
+    {
+      "id": "S-BSCS1A",
+      "label": "BSCS 1A",
+      "program": "BSCS",
+      "semester": 1,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSCS1B",
+      "label": "BSCS 1B",
+      "program": "BSCS",
+      "semester": 1,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 9
+    },
+    {
+      "id": "S-BSCS2A",
+      "label": "BSCS 2A",
+      "program": "BSCS",
+      "semester": 2,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 5
+    },
+    {
+      "id": "S-BSCS3A",
+      "label": "BSCS 3A",
+      "program": "BSCS",
+      "semester": 3,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSCS3B",
+      "label": "BSCS 3B",
+      "program": "BSCS",
+      "semester": 3,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSCS4A",
+      "label": "BSCS 4A",
+      "program": "BSCS",
+      "semester": 4,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSCS5A",
+      "label": "BSCS 5A",
+      "program": "BSCS",
+      "semester": 5,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSCS5B",
+      "label": "BSCS 5B",
+      "program": "BSCS",
+      "semester": 5,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSCS6A",
+      "label": "BSCS 6A",
+      "program": "BSCS",
+      "semester": 6,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSCS7A",
+      "label": "BSCS 7A",
+      "program": "BSCS",
+      "semester": 7,
+      "strength": 50,
+      "targetDays": 3,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSCS7B",
+      "label": "BSCS 7B",
+      "program": "BSCS",
+      "semester": 7,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSCS8A",
+      "label": "BSCS 8A",
+      "program": "BSCS",
+      "semester": 8,
+      "strength": 50,
+      "targetDays": 3,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSIT1A",
+      "label": "BSIT 1A",
+      "program": "BSIT",
+      "semester": 1,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 6
+    },
+    {
+      "id": "S-BSIT2A",
+      "label": "BSIT 2A",
+      "program": "BSIT",
+      "semester": 2,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 6
+    },
+    {
+      "id": "S-BSIT3A",
+      "label": "BSIT 3A",
+      "program": "BSIT",
+      "semester": 3,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSIT4A",
+      "label": "BSIT 4A",
+      "program": "BSIT",
+      "semester": 4,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 5
+    },
+    {
+      "id": "S-BSIT5A",
+      "label": "BSIT 5A",
+      "program": "BSIT",
+      "semester": 5,
+      "strength": 50,
+      "targetDays": 5,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSIT6A",
+      "label": "BSIT 6A",
+      "program": "BSIT",
+      "semester": 6,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 8
+    },
+    {
+      "id": "S-BSIT7A",
+      "label": "BSIT 7A",
+      "program": "BSIT",
+      "semester": 7,
+      "strength": 50,
+      "targetDays": 4,
+      "maxDaily": 7
+    },
+    {
+      "id": "S-BSIT8A",
+      "label": "BSIT 8A",
+      "program": "BSIT",
+      "semester": 8,
+      "strength": 50,
+      "targetDays": 3,
+      "maxDaily": 6
+    }
+  ],
+  "assignments": [
+    {
+      "id": "A-BSCS1A-CSC114",
+      "offeringId": "A-BSCS1A-CSC114",
+      "courseId": "C-CSC114-2",
+      "teacherId": "T-mrhusnainiqbal",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1A-CSL114",
+      "offeringId": "A-BSCS1A-CSL114",
+      "courseId": "C-CSL114-3L",
+      "teacherId": "T-mrhusnainiqbal",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1A-CSC113",
+      "offeringId": "A-BSCS1A-CSC113",
+      "courseId": "C-CSC113-3",
+      "teacherId": "T-msmehreentariq",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1A-CSL113",
+      "offeringId": "A-BSCS1A-CSL113",
+      "courseId": "C-CSL113-3L",
+      "teacherId": "T-msmehreentariq",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1A-ISL101",
+      "offeringId": "A-BSCS1A-ISL101",
+      "courseId": "C-ISL101-2",
+      "teacherId": "T-mrhumaidatif",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1A-GSC221",
+      "offeringId": "A-BSCS1A-GSC221",
+      "courseId": "C-GSC221-3",
+      "teacherId": "T-drsadiaakhter",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1A-GSC114",
+      "offeringId": "A-BSCS1A-GSC114",
+      "courseId": "C-GSC114-2",
+      "teacherId": "T-drfatimasiddiqui",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1A-GSL113",
+      "offeringId": "A-BSCS1A-GSL113",
+      "courseId": "C-GSL113-3L",
+      "teacherId": "T-drfatimasiddiqui",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1A-ENG101",
+      "offeringId": "A-BSCS1A-ENG101",
+      "courseId": "C-ENG101-3",
+      "teacherId": "T-msnosheenhussain",
+      "sectionIds": [
+        "S-BSCS1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-CSC114",
+      "offeringId": "A-BSCS1B-CSC114",
+      "courseId": "C-CSC114-2",
+      "teacherId": "T-mrrizwankahlid",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-CSL114",
+      "offeringId": "A-BSCS1B-CSL114",
+      "courseId": "C-CSL114-3L",
+      "teacherId": "T-mrrizwankahlid",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1B-CSC113",
+      "offeringId": "A-BSCS1B-CSC113",
+      "courseId": "C-CSC113-3",
+      "teacherId": "T-mrhusnainiqbal",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-CSL113",
+      "offeringId": "A-BSCS1B-CSL113",
+      "courseId": "C-CSL113-3L",
+      "teacherId": "T-msmehreentariq",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1B-ISL101",
+      "offeringId": "A-BSCS1B-ISL101",
+      "courseId": "C-ISL101-2",
+      "teacherId": "T-mrhumaidatif",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-GSC221",
+      "offeringId": "A-BSCS1B-GSC221",
+      "courseId": "C-GSC221-3",
+      "teacherId": "T-drsadiaakhter",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-GSC114",
+      "offeringId": "A-BSCS1B-GSC114",
+      "courseId": "C-GSC114-2",
+      "teacherId": "T-drfatimasiddiqui",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS1B-GSL113",
+      "offeringId": "A-BSCS1B-GSL113",
+      "courseId": "C-GSL113-3L",
+      "teacherId": "T-drfatimasiddiqui",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS1B-ENG101",
+      "offeringId": "A-BSCS1B-ENG101",
+      "courseId": "C-ENG101-3",
+      "teacherId": "T-msnosheenhussain",
+      "sectionIds": [
+        "S-BSCS1B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS2A-CSC210",
+      "offeringId": "A-BSCS2A-CSC210",
+      "courseId": "C-CSC210-3",
+      "teacherId": "T-mrrizwankhalid",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS2A-CSL210",
+      "offeringId": "A-BSCS2A-CSL210",
+      "courseId": "C-CSL210-3L",
+      "teacherId": "T-mrrizwankhalid",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS2A-ENG101",
+      "offeringId": "A-BSCS2A-ENG101",
+      "courseId": "C-ENG101-3",
+      "teacherId": "T-mssomiasaif",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS2A-GSC110",
+      "offeringId": "A-BSCS2A-GSC110",
+      "courseId": "C-GSC110-3",
+      "teacherId": "T-driqrashahid",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS2A-PAK103",
+      "offeringId": "A-BSCS2A-PAK103",
+      "courseId": "C-PAK103-2",
+      "teacherId": "T-mrzafaralikhan",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS2A-CEN122",
+      "offeringId": "A-BSCS2A-CEN122",
+      "courseId": "C-CEN122-2",
+      "teacherId": "T-msmunazzasher",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS2A-CEL122",
+      "offeringId": "A-BSCS2A-CEL122",
+      "courseId": "C-CEL122-3L",
+      "teacherId": "T-msmunazzasher",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS2A-GSC122",
+      "offeringId": "A-BSCS2A-GSC122",
+      "courseId": "C-GSC122-3",
+      "teacherId": "T-drsadiaakhter",
+      "sectionIds": [
+        "S-BSCS2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3A-CSC221",
+      "offeringId": "A-BSCS3A-CSC221",
+      "courseId": "C-CSC221-3",
+      "teacherId": "T-mszoobiafatima",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3A-CSL221",
+      "offeringId": "A-BSCS3A-CSL221",
+      "courseId": "C-CSL221-3L",
+      "teacherId": "T-mszoobiafatima",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS3A-GSC121",
+      "offeringId": "A-BSCS3A-GSC121",
+      "courseId": "C-GSC121-3",
+      "teacherId": "T-driqrashahid",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3A-HSS423",
+      "offeringId": "A-BSCS3A-HSS423",
+      "courseId": "C-HSS423-2",
+      "teacherId": "T-drkhurramjaffry",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3A-HSS219",
+      "offeringId": "A-BSCS3A-HSS219",
+      "courseId": "C-HSS219-2",
+      "teacherId": "T-msmehakyaseen",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3A-CEN223",
+      "offeringId": "A-BSCS3A-CEN223",
+      "courseId": "C-CEN223-3",
+      "teacherId": "T-mrdawoodakram",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS3A-CEL223",
+      "offeringId": "A-BSCS3A-CEL223",
+      "courseId": "C-CEL223-3L",
+      "teacherId": "T-mrzahidbashir",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS3A-ENG134",
+      "offeringId": "A-BSCS3A-ENG134",
+      "courseId": "C-ENG134-2",
+      "teacherId": "T-mssomiasaif",
+      "sectionIds": [
+        "S-BSCS3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3B-CSC221",
+      "offeringId": "A-BSCS3B-CSC221",
+      "courseId": "C-CSC221-3",
+      "teacherId": "T-mszoobiafatima",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS3B-CSL221",
+      "offeringId": "A-BSCS3B-CSL221",
+      "courseId": "C-CSL221-3L",
+      "teacherId": "T-mszoobiafatima",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS3B-GSC121",
+      "offeringId": "A-BSCS3B-GSC121",
+      "courseId": "C-GSC121-3",
+      "teacherId": "T-driqrashahid",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3B-HSS423",
+      "offeringId": "A-BSCS3B-HSS423",
+      "courseId": "C-HSS423-2",
+      "teacherId": "T-drkhurramjaffry",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3B-HSS219",
+      "offeringId": "A-BSCS3B-HSS219",
+      "courseId": "C-HSS219-2",
+      "teacherId": "T-msmehakyaseen",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3B-CEN223",
+      "offeringId": "A-BSCS3B-CEN223",
+      "courseId": "C-CEN223-3",
+      "teacherId": "T-mrdawoodakram",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS3B-CEL223",
+      "offeringId": "A-BSCS3B-CEL223",
+      "courseId": "C-CEL223-3L",
+      "teacherId": "T-mrzahidbashir",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS3B-ENG134",
+      "offeringId": "A-BSCS3B-ENG134",
+      "courseId": "C-ENG134-2",
+      "teacherId": "T-msaqsajaved",
+      "sectionIds": [
+        "S-BSCS3B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS4A-BES103",
+      "offeringId": "A-BSCS4A-BES103",
+      "courseId": "C-BES103-3",
+      "teacherId": "T-mrabdulqadir",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS4A-CSC220",
+      "offeringId": "A-BSCS4A-CSC220",
+      "courseId": "C-CSC220-3",
+      "teacherId": "T-mrmsauood",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS4A-CSL220",
+      "offeringId": "A-BSCS4A-CSL220",
+      "courseId": "C-CSL220-3L",
+      "teacherId": "T-mrmsauood",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS4A-CEN323",
+      "offeringId": "A-BSCS4A-CEN323",
+      "courseId": "C-CEN323-2",
+      "teacherId": "T-mrzahid",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS4A-CEL323",
+      "offeringId": "A-BSCS4A-CEL323",
+      "courseId": "C-CEL323-3L",
+      "teacherId": "T-mrzahid",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS4A-ENG123",
+      "offeringId": "A-BSCS4A-ENG123",
+      "courseId": "C-ENG123-3",
+      "teacherId": "T-msaqsa",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS4A-HSS423",
+      "offeringId": "A-BSCS4A-HSS423",
+      "courseId": "C-HSS423-2",
+      "teacherId": "T-drkhurramjaffry",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS4A-SEN220",
+      "offeringId": "A-BSCS4A-SEN220",
+      "courseId": "C-SEN220-3",
+      "teacherId": "T-msayeshasherali",
+      "sectionIds": [
+        "S-BSCS4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSC315",
+      "offeringId": "A-BSCS5A-CSC315",
+      "courseId": "C-CSC315-3",
+      "teacherId": "T-mrtahiriqbal",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSC321",
+      "offeringId": "A-BSCS5A-CSC321",
+      "courseId": "C-CSC321-3",
+      "teacherId": "T-mssundas",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSC412",
+      "offeringId": "A-BSCS5A-CSC412",
+      "courseId": "C-CSC412-3",
+      "teacherId": "T-driramnoreen",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSL411",
+      "offeringId": "A-BSCS5A-CSL411",
+      "courseId": "C-CSL411-3L",
+      "teacherId": "T-msnoorfatima",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSC327",
+      "offeringId": "A-BSCS5A-CSC327",
+      "courseId": "C-CSC327-2",
+      "teacherId": "T-drasifmasood",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSL327",
+      "offeringId": "A-BSCS5A-CSL327",
+      "courseId": "C-CSL327-3L",
+      "teacherId": "T-msmunazzasher",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSC320",
+      "offeringId": "A-BSCS5A-CSC320",
+      "courseId": "C-CSC320-3",
+      "teacherId": "T-msrabiamasood",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS5A-CSL320",
+      "offeringId": "A-BSCS5A-CSL320",
+      "courseId": "C-CSL320-3L",
+      "teacherId": "T-msrabiamasood",
+      "sectionIds": [
+        "S-BSCS5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSC315",
+      "offeringId": "A-BSCS5B-CSC315",
+      "courseId": "C-CSC315-3",
+      "teacherId": "T-mrsauood",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSC321",
+      "offeringId": "A-BSCS5B-CSC321",
+      "courseId": "C-CSC321-3",
+      "teacherId": "T-mssundas",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSC412",
+      "offeringId": "A-BSCS5B-CSC412",
+      "courseId": "C-CSC412-3",
+      "teacherId": "T-driramnoreen",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSL411",
+      "offeringId": "A-BSCS5B-CSL411",
+      "courseId": "C-CSL411-3L",
+      "teacherId": "T-msnoorfatima",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSC327",
+      "offeringId": "A-BSCS5B-CSC327",
+      "courseId": "C-CSC327-2",
+      "teacherId": "T-drasifmasood",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSL327",
+      "offeringId": "A-BSCS5B-CSL327",
+      "courseId": "C-CSL327-3L",
+      "teacherId": "T-msmunazzasher",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSC320",
+      "offeringId": "A-BSCS5B-CSC320",
+      "courseId": "C-CSC320-3",
+      "teacherId": "T-mrmudassar",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS5B-CSL320",
+      "offeringId": "A-BSCS5B-CSL320",
+      "courseId": "C-CSL320-3L",
+      "teacherId": "T-mrmudassar",
+      "sectionIds": [
+        "S-BSCS5B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS6A-CSC323",
+      "offeringId": "A-BSCS6A-CSC323",
+      "courseId": "C-CSC323-2",
+      "teacherId": "T-msnoorfatima",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS6A-CSL323",
+      "offeringId": "A-BSCS6A-CSL323",
+      "courseId": "C-CSL323-3L",
+      "teacherId": "T-msnoorfatima",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS6A-SEN321",
+      "offeringId": "A-BSCS6A-SEN321",
+      "courseId": "C-SEN321-2",
+      "teacherId": "T-mssundasasghar",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS6A-SEN320",
+      "offeringId": "A-BSCS6A-SEN320",
+      "courseId": "C-SEN320-3L",
+      "teacherId": "T-mrmudassar",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS6A-CSC487",
+      "offeringId": "A-BSCS6A-CSC487",
+      "courseId": "C-CSC487-2",
+      "teacherId": "T-drkhawajaqasim",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS6A-CSL487",
+      "offeringId": "A-BSCS6A-CSL487",
+      "courseId": "C-CSL487-3L",
+      "teacherId": "T-mraqibzeeshan",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS6A-AIC301",
+      "offeringId": "A-BSCS6A-AIC301",
+      "courseId": "C-AIC301-2",
+      "teacherId": "T-mrusmananwar",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS6A-AIL301",
+      "offeringId": "A-BSCS6A-AIL301",
+      "courseId": "C-AIL301-3L",
+      "teacherId": "T-mraqibzeeshan",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS6A-CSC490",
+      "offeringId": "A-BSCS6A-CSC490",
+      "courseId": "C-CSC490-3",
+      "teacherId": "T-drnadeemsarwar",
+      "sectionIds": [
+        "S-BSCS6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7A-CSC470",
+      "offeringId": "A-BSCS7A-CSC470",
+      "courseId": "C-CSC470-2",
+      "teacherId": "T-msnadiashakir",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7A-CSL470",
+      "offeringId": "A-BSCS7A-CSL470",
+      "courseId": "C-CSL470-3L",
+      "teacherId": "T-msnadiashakir",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7A-MGT242",
+      "offeringId": "A-BSCS7A-MGT242",
+      "courseId": "C-MGT242-3",
+      "teacherId": "T-drrabiaabrar",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7A-CSC488",
+      "offeringId": "A-BSCS7A-CSC488",
+      "courseId": "C-CSC488-2",
+      "teacherId": "T-mrumairshafique",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7A-CSL488",
+      "offeringId": "A-BSCS7A-CSL488",
+      "courseId": "C-CSL488-3L",
+      "teacherId": "T-mrumarhameed",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7A-AIC401",
+      "offeringId": "A-BSCS7A-AIC401",
+      "courseId": "C-AIC401-2",
+      "teacherId": "T-drmsaqibsohail",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7A-AIL401",
+      "offeringId": "A-BSCS7A-AIL401",
+      "courseId": "C-AIL401-3L",
+      "teacherId": "T-msmehreen",
+      "sectionIds": [
+        "S-BSCS7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSC470",
+      "offeringId": "A-BSCS7B-CSC470",
+      "courseId": "C-CSC470-2",
+      "teacherId": "T-msnadiashakir",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSL470",
+      "offeringId": "A-BSCS7B-CSL470",
+      "courseId": "C-CSL470-3L",
+      "teacherId": "T-msnadiashakir",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7B-MGT242",
+      "offeringId": "A-BSCS7B-MGT242",
+      "courseId": "C-MGT242-3",
+      "teacherId": "T-drrabiaabrar",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSC341",
+      "offeringId": "A-BSCS7B-CSC341",
+      "courseId": "C-CSC341-2",
+      "teacherId": "T-msrabiamasood",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSL341",
+      "offeringId": "A-BSCS7B-CSL341",
+      "courseId": "C-CSL341-3L",
+      "teacherId": "T-msrabiamasood",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7B-AIC301",
+      "offeringId": "A-BSCS7B-AIC301",
+      "courseId": "C-AIC301-2",
+      "teacherId": "T-drkhawajaqasim",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7B-AIL301",
+      "offeringId": "A-BSCS7B-AIL301",
+      "courseId": "C-AIL301-3L",
+      "teacherId": "T-mrhusnainiqbal",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSC488",
+      "offeringId": "A-BSCS7B-CSC488",
+      "courseId": "C-CSC488-2",
+      "teacherId": "T-msayeshasherali",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS7B-CSL488",
+      "offeringId": "A-BSCS7B-CSL488",
+      "courseId": "C-CSL488-3L",
+      "teacherId": "T-mshooria",
+      "sectionIds": [
+        "S-BSCS7B"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS8A-CSC407",
+      "offeringId": "A-BSCS8A-CSC407",
+      "courseId": "C-CSC407-3",
+      "teacherId": "T-drnadeemsarwar",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS8A-MKT110",
+      "offeringId": "A-BSCS8A-MKT110",
+      "courseId": "C-MKT110-3",
+      "teacherId": "T-msramshah",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS8A-SEN320",
+      "offeringId": "A-BSCS8A-SEN320",
+      "courseId": "C-SEN320-2",
+      "teacherId": "T-mrasisjamal",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS8A-SEL320",
+      "offeringId": "A-BSCS8A-SEL320",
+      "courseId": "C-SEL320-3L",
+      "teacherId": "T-mrasisjamal",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSCS8A-CSC452",
+      "offeringId": "A-BSCS8A-CSC452",
+      "courseId": "C-CSC452-3",
+      "teacherId": "T-mrmudassar",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS8A-CSC464",
+      "offeringId": "A-BSCS8A-CSC464",
+      "courseId": "C-CSC464-3",
+      "teacherId": "T-mrumairshafique",
+      "sectionIds": [
+        "S-BSCS8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS0S-CSC323",
+      "offeringId": "A-BSCS0S-CSC323",
+      "courseId": "C-CSC323-2",
+      "teacherId": "T-mssidraramzan",
+      "sectionIds": [
+        "S-BSCS0S"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSCS0S-CSL323",
+      "offeringId": "A-BSCS0S-CSL323",
+      "courseId": "C-CSL323-3L",
+      "teacherId": "T-mssidraramzan",
+      "sectionIds": [
+        "S-BSCS0S"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT1A-CSC114",
+      "offeringId": "A-BSIT1A-CSC114",
+      "courseId": "C-CSC114-2",
+      "teacherId": "T-mssarahchaudhry",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT1A-CSL114",
+      "offeringId": "A-BSIT1A-CSL114",
+      "courseId": "C-CSL114-3L",
+      "teacherId": "T-mssarahchaudhry",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT1A-CSC113",
+      "offeringId": "A-BSIT1A-CSC113",
+      "courseId": "C-CSC113-3",
+      "teacherId": "T-mrjunaidasghar",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT1A-CSL113",
+      "offeringId": "A-BSIT1A-CSL113",
+      "courseId": "C-CSL113-3L",
+      "teacherId": "T-mrjunaidasghar",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT1A-CSC308",
+      "offeringId": "A-BSIT1A-CSC308",
+      "courseId": "C-CSC308-2",
+      "teacherId": "T-dryasiriftikhar",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT1A-GSC221",
+      "offeringId": "A-BSIT1A-GSC221",
+      "courseId": "C-GSC221-3",
+      "teacherId": "T-mssummairanosheen",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT1A-GSC114",
+      "offeringId": "A-BSIT1A-GSC114",
+      "courseId": "C-GSC114-2",
+      "teacherId": "T-drhafsafaiz",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT1A-GSL113",
+      "offeringId": "A-BSIT1A-GSL113",
+      "courseId": "C-GSL113-3L",
+      "teacherId": "T-drhafsafaiz",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT1A-ISL101HSS116",
+      "offeringId": "A-BSIT1A-ISL101HSS116",
+      "courseId": "C-ISL101HSS116-2",
+      "teacherId": "T-odl",
+      "sectionIds": [
+        "S-BSIT1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT2A-CSC210",
+      "offeringId": "A-BSIT2A-CSC210",
+      "courseId": "C-CSC210-3",
+      "teacherId": "T-mssarahchaudhry",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT2A-CSL210",
+      "offeringId": "A-BSIT2A-CSL210",
+      "courseId": "C-CSL210-3L",
+      "teacherId": "T-mssarahchaudhry",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT2A-GSC122",
+      "offeringId": "A-BSIT2A-GSC122",
+      "courseId": "C-GSC122-3",
+      "teacherId": "T-msasmariffat",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT2A-CEN122",
+      "offeringId": "A-BSIT2A-CEN122",
+      "courseId": "C-CEN122-2",
+      "teacherId": "T-draminullah",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT2A-CEL122",
+      "offeringId": "A-BSIT2A-CEL122",
+      "courseId": "C-CEL122-3L",
+      "teacherId": "T-draminullah",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT2A-GSC110",
+      "offeringId": "A-BSIT2A-GSC110",
+      "courseId": "C-GSC110-3",
+      "teacherId": "T-msaneeqanaeem",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT2A-ENG101",
+      "offeringId": "A-BSIT2A-ENG101",
+      "courseId": "C-ENG101-3",
+      "teacherId": "T-drazeem",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT2A-PAK103",
+      "offeringId": "A-BSIT2A-PAK103",
+      "courseId": "C-PAK103-2",
+      "teacherId": "T-draroosa",
+      "sectionIds": [
+        "S-BSIT2A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT3A-CSC221",
+      "offeringId": "A-BSIT3A-CSC221",
+      "courseId": "C-CSC221-3",
+      "teacherId": "T-msmaryamshabbir",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT3A-CSL221",
+      "offeringId": "A-BSIT3A-CSL221",
+      "courseId": "C-CSL221-3L",
+      "teacherId": "T-msmaryamshabbir",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT3A-SEN220",
+      "offeringId": "A-BSIT3A-SEN220",
+      "courseId": "C-SEN220-3",
+      "teacherId": "T-dransarsiddique",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT3A-CEN223",
+      "offeringId": "A-BSIT3A-CEN223",
+      "courseId": "C-CEN223-3",
+      "teacherId": "T-draminullah",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT3A-CEL223",
+      "offeringId": "A-BSIT3A-CEL223",
+      "courseId": "C-CEL223-3L",
+      "teacherId": "T-draminullah",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT3A-GSC121",
+      "offeringId": "A-BSIT3A-GSC121",
+      "courseId": "C-GSC121-3",
+      "teacherId": "T-msaneeqanaeem",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT3A-HSS219",
+      "offeringId": "A-BSIT3A-HSS219",
+      "courseId": "C-HSS219-2",
+      "teacherId": "T-dryasiriftihar",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT3A-ENG134",
+      "offeringId": "A-BSIT3A-ENG134",
+      "courseId": "C-ENG134-2",
+      "teacherId": "T-mssidraarshadkhan",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT3A-ISL203",
+      "offeringId": "A-BSIT3A-ISL203",
+      "courseId": "C-ISL203-3O",
+      "teacherId": "T-mmoavianadeem",
+      "sectionIds": [
+        "S-BSIT3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT4A-ITC226",
+      "offeringId": "A-BSIT4A-ITC226",
+      "courseId": "C-ITC226-2",
+      "teacherId": "T-msfarwakhalid",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT4A-ITL226",
+      "offeringId": "A-BSIT4A-ITL226",
+      "courseId": "C-ITL226-3L",
+      "teacherId": "T-msfarwakhalid",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT4A-CSC321",
+      "offeringId": "A-BSIT4A-CSC321",
+      "courseId": "C-CSC321-3",
+      "teacherId": "T-mssummairanosheen",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT4A-HSS423",
+      "offeringId": "A-BSIT4A-HSS423",
+      "courseId": "C-HSS423-2",
+      "teacherId": "T-osamaniazi",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT4A-ENG123",
+      "offeringId": "A-BSIT4A-ENG123",
+      "courseId": "C-ENG123-3",
+      "teacherId": "T-mssobiakanwal",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT4A-GSC211",
+      "offeringId": "A-BSIT4A-GSC211",
+      "courseId": "C-GSC211-3",
+      "teacherId": "T-msasmariffat",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT4A-BES103",
+      "offeringId": "A-BSIT4A-BES103",
+      "courseId": "C-BES103-3",
+      "teacherId": "T-mrabdulqadir",
+      "sectionIds": [
+        "S-BSIT4A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT5A-CSC220",
+      "offeringId": "A-BSIT5A-CSC220",
+      "courseId": "C-CSC220-3",
+      "teacherId": "T-mshoorfatimayousaf",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT5A-CSL220",
+      "offeringId": "A-BSIT5A-CSL220",
+      "courseId": "C-CSL220-3L",
+      "teacherId": "T-mshoorfatimayousaf",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT5A-CSC320",
+      "offeringId": "A-BSIT5A-CSC320",
+      "courseId": "C-CSC320-3",
+      "teacherId": "T-msammaraabdullah",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT5A-CSL320",
+      "offeringId": "A-BSIT5A-CSL320",
+      "courseId": "C-CSL320-3L",
+      "teacherId": "T-msammaraabdullah",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT5A-ITC312",
+      "offeringId": "A-BSIT5A-ITC312",
+      "courseId": "C-ITC312-3",
+      "teacherId": "T-drshahidmehmood",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT5A-ITL312",
+      "offeringId": "A-BSIT5A-ITL312",
+      "courseId": "C-ITL312-3L",
+      "teacherId": "T-drshahidmehmood",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT5A-CSC407",
+      "offeringId": "A-BSIT5A-CSC407",
+      "courseId": "C-CSC407-3",
+      "teacherId": "T-mrjunaidasghar",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT5A-SEN320",
+      "offeringId": "A-BSIT5A-SEN320",
+      "courseId": "C-SEN320-3",
+      "teacherId": "T-msridafatima",
+      "sectionIds": [
+        "S-BSIT5A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CEN323",
+      "offeringId": "A-BSIT6A-CEN323",
+      "courseId": "C-CEN323-2",
+      "teacherId": "T-msfarwakhalid",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CEL323",
+      "offeringId": "A-BSIT6A-CEL323",
+      "courseId": "C-CEL323-3L",
+      "teacherId": "T-msfarwakhalid",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSC411",
+      "offeringId": "A-BSIT6A-CSC411",
+      "courseId": "C-CSC411-2",
+      "teacherId": "T-drjunaidnasir",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSL411",
+      "offeringId": "A-BSIT6A-CSL411",
+      "courseId": "C-CSL411-3L",
+      "teacherId": "T-mssummairanosheen",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT6A-ITC324",
+      "offeringId": "A-BSIT6A-ITC324",
+      "courseId": "C-ITC324-3",
+      "teacherId": "T-msammaraabdullah",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSC487",
+      "offeringId": "A-BSIT6A-CSC487",
+      "courseId": "C-CSC487-2",
+      "teacherId": "T-drabdulhafeez",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSL487",
+      "offeringId": "A-BSIT6A-CSL487",
+      "courseId": "C-CSL487-3L",
+      "teacherId": "T-mshoorfatimayousaf",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSC341",
+      "offeringId": "A-BSIT6A-CSC341",
+      "courseId": "C-CSC341-2",
+      "teacherId": "T-mrfaranaslam",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSL341",
+      "offeringId": "A-BSIT6A-CSL341",
+      "courseId": "C-CSL341-3L",
+      "teacherId": "T-mrfaranaslam",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSC484",
+      "offeringId": "A-BSIT6A-CSC484",
+      "courseId": "C-CSC484-2",
+      "teacherId": "T-faizanmalik",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT6A-CSL484",
+      "offeringId": "A-BSIT6A-CSL484",
+      "courseId": "C-CSL484-3L",
+      "teacherId": "T-mshuryia",
+      "sectionIds": [
+        "S-BSIT6A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT7A-ITC411",
+      "offeringId": "A-BSIT7A-ITC411",
+      "courseId": "C-ITC411-1",
+      "teacherId": "T-mrzunnurainhussain",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT7A-ITC327",
+      "offeringId": "A-BSIT7A-ITC327",
+      "courseId": "C-ITC327-2",
+      "teacherId": "T-msridafatima",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT7A-ITL327",
+      "offeringId": "A-BSIT7A-ITL327",
+      "courseId": "C-ITL327-3L",
+      "teacherId": "T-msridafatima",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT7A-CSC413",
+      "offeringId": "A-BSIT7A-CSC413",
+      "courseId": "C-CSC413-2",
+      "teacherId": "T-msmaryamshabbir",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT7A-CSL413",
+      "offeringId": "A-BSIT7A-CSL413",
+      "courseId": "C-CSL413-3L",
+      "teacherId": "T-msmaryamshabbir",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT7A-ITB471",
+      "offeringId": "A-BSIT7A-ITB471",
+      "courseId": "C-ITB471-3",
+      "teacherId": "T-mhasan",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT7A-CSC452",
+      "offeringId": "A-BSIT7A-CSC452",
+      "courseId": "C-CSC452-3",
+      "teacherId": "T-mshoorfatimayousaf",
+      "sectionIds": [
+        "S-BSIT7A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT8A-ITC422",
+      "offeringId": "A-BSIT8A-ITC422",
+      "courseId": "C-ITC422-3",
+      "teacherId": "T-mrzunnurainhussain",
+      "sectionIds": [
+        "S-BSIT8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT8A-ITL422",
+      "offeringId": "A-BSIT8A-ITL422",
+      "courseId": "C-ITL422-3L",
+      "teacherId": "T-mrzunnurainhussain",
+      "sectionIds": [
+        "S-BSIT8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSIT8A-ISL101",
+      "offeringId": "A-BSIT8A-ISL101",
+      "courseId": "C-ISL101-2",
+      "teacherId": "T-mauvianadeem",
+      "sectionIds": [
+        "S-BSIT8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSIT8A-CSC452",
+      "offeringId": "A-BSIT8A-CSC452",
+      "courseId": "C-CSC452-3",
+      "teacherId": "T-mhasan",
+      "sectionIds": [
+        "S-BSIT8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSIT8A-CSC454",
+      "offeringId": "A-BSIT8A-CSC454",
+      "courseId": "C-CSC454-3",
+      "teacherId": "T-drjunaidnasir",
+      "sectionIds": [
+        "S-BSIT8A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI1A-CSC114",
+      "offeringId": "A-BSAI1A-CSC114",
+      "courseId": "C-CSC114-2",
+      "teacherId": "T-umerhameed",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI1A-CSL114",
+      "offeringId": "A-BSAI1A-CSL114",
+      "courseId": "C-CSL114-3L",
+      "teacherId": "T-mrmudassarrafiq",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI1A-CSC113",
+      "offeringId": "A-BSAI1A-CSC113",
+      "courseId": "C-CSC113-3",
+      "teacherId": "T-mrnomansarwar",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI1A-CSL113",
+      "offeringId": "A-BSAI1A-CSL113",
+      "courseId": "C-CSL113-3L",
+      "teacherId": "T-mswardamazhar",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI1A-CSC308",
+      "offeringId": "A-BSAI1A-CSC308",
+      "courseId": "C-CSC308-2",
+      "teacherId": "T-msannabashir",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI1A-GSC221",
+      "offeringId": "A-BSAI1A-GSC221",
+      "courseId": "C-GSC221-3",
+      "teacherId": "T-msiqranazir",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "A-BSAI1A-GSC114",
+      "offeringId": "A-BSAI1A-GSC114",
+      "courseId": "C-GSC114-2",
+      "teacherId": "T-fatimaaslam",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI1A-GSL113",
+      "offeringId": "A-BSAI1A-GSL113",
+      "courseId": "C-GSL113-3L",
+      "teacherId": "T-fatimaaslam",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI1A-ISL101HSS116",
+      "offeringId": "A-BSAI1A-ISL101HSS116",
+      "courseId": "C-ISL101HSS116-2",
+      "teacherId": "T-humaidatif",
+      "sectionIds": [
+        "S-BSAI1A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-CEN323",
+      "offeringId": "A-BSAI3A-CEN323",
+      "courseId": "C-CEN323-2",
+      "teacherId": "T-mswardamazhar",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-CEL323",
+      "offeringId": "A-BSAI3A-CEL323",
+      "courseId": "C-CEL323-3L",
+      "teacherId": "T-mrmudassarrafiq",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI3A-CSC221",
+      "offeringId": "A-BSAI3A-CSC221",
+      "courseId": "C-CSC221-3",
+      "teacherId": "T-mrnomansarwar",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-CSL221",
+      "offeringId": "A-BSAI3A-CSL221",
+      "courseId": "C-CSL221-3L",
+      "teacherId": "T-mrnomansarwar",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI3A-AIC202",
+      "offeringId": "A-BSAI3A-AIC202",
+      "courseId": "C-AIC202-2",
+      "teacherId": "T-mswardamazhar",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-AIL202",
+      "offeringId": "A-BSAI3A-AIL202",
+      "courseId": "C-AIL202-3L",
+      "teacherId": "T-mswardamazhar",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    },
+    {
+      "id": "A-BSAI3A-GSC221",
+      "offeringId": "A-BSAI3A-GSC221",
+      "courseId": "C-GSC221-3",
+      "teacherId": "T-msiqranazir",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-ENG134",
+      "offeringId": "A-BSAI3A-ENG134",
+      "courseId": "C-ENG134-2",
+      "teacherId": "T-drazeem",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-HSS219",
+      "offeringId": "A-BSAI3A-HSS219",
+      "courseId": "C-HSS219-2",
+      "teacherId": "T-mrzafaralikhan",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        2
+      ]
+    },
+    {
+      "id": "A-BSAI3A-ISL203",
+      "offeringId": "A-BSAI3A-ISL203",
+      "courseId": "C-ISL203-3O",
+      "teacherId": "T-mrwaqasjamil",
+      "sectionIds": [
+        "S-BSAI3A"
+      ],
+      "studentCount": 50,
+      "blockPattern": [
+        3
+      ]
+    }
+  ],
+  "constraints": {
+    "maxDaysPerSection": 5,
+    "minDaysPerSection": 1,
+    "maxDailyHours": 9,
+    "maxTeacherDailyHours": 7,
+    "gapTarget": 1,
+    "studentGapTarget": 2,
+    "hardWeeklyCap": true,
+    "hardDailyCap": false,
+    "hardCourseSpread": false,
+    "hardFourDay": false,
+    "hardGapCap": false,
+    "allowLastSlotTheory": true,
+    "protectLunch": false,
+    "lunchSlot": null,
+    "shortDayHours": 4,
+    "earlyStartSlot": 1,
+    "priorities": {
+      "gaps": 3,
+      "visiting": 3
+    },
+    "targets": {
+      "fiveDay": 20,
+      "longGaps": 0,
+      "lateShort": 25,
+      "wishes": 10,
+      "idle": 2,
+      "lastPeriod": 10
+    }
+  }
+}

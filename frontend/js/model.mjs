@@ -26,6 +26,7 @@ export const DEFAULT_CONSTRAINTS = {
   maxDailyHours: 7,
   maxTeacherDailyHours: 5,
   gapTarget: 1,
+  studentGapTarget: 2,
   hardWeeklyCap: true,
   hardDailyCap: true,
   hardCourseSpread: false,

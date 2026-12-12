@@ -107,7 +107,7 @@ def main():
                         help="retain every per-seed schedule and finding in the evidence files")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    dataset_path = ROOT / "extra" / "datasets" / "assignment-3.json"
+    dataset_path = ROOT / "datasets" / "assignment-3.json"
     dataset_bytes = dataset_path.read_bytes()
     dataset = json.loads(dataset_bytes.decode("utf-8"))["dataset"]
     problem = convert(dataset)

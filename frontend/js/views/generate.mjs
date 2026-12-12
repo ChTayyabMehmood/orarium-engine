@@ -35,6 +35,10 @@ function comparisonHTML(options, data = ds()) {
 export function openGenerate() {
   const { errors, warnings } = dataIssues();
   const locked = () => { const t = timetable(); return t.sessions.filter((s) => t.locked.has(s.id)); };
+  const visiting = () => {
+    const ids = new Set(ds().teachers.filter((t) => t.role === 'visiting').map((t) => t.id));
+    return timetable().sessions.filter((s) => ids.has(s.teacherId));
+  };
   const preset = activePreset(ds().constraints.priorities);
   let running = false, clock = null;
   openModal({
@@ -50,6 +54,7 @@ export function openGenerate() {
         <label class="choice"><input type="radio" name="speed" value="quick" ${!['first', 'thorough'].includes(state.settings.speed) ? 'checked' : ''} /> <b>Quick</b><small>Search and improve within about ${state.settings.quickSec} seconds.</small></label>
         <label class="choice"><input type="radio" name="speed" value="thorough" ${state.settings.speed === 'thorough' ? 'checked' : ''} /> <b>Thorough</b><small>About ${state.settings.thoroughSec} seconds, usually better</small></label></div></fieldset>
       ${locked().length ? `<label class="check"><input type="checkbox" id="keepLocks" checked /> Keep the ${plural(locked().length, 'locked class', 'locked classes')} in place</label>` : ''}
+      ${visiting().length ? `<label class="check"><input type="checkbox" id="keepVisiting" checked /> Keep the ${plural(visiting().length, 'class', 'classes')} taught by visiting teachers in place</label>` : ''}
       <details><summary>More options</summary><label class="check"><input type="checkbox" id="threeOptions" /> Generate 3 options for comparison</label></details>
       <div id="genOutput" aria-live="polite"></div></div>`,
     footer: `<button class="btn btn-ghost" data-close-overlay>Close</button><button class="btn btn-primary" data-run ${errors.length ? 'disabled' : ''}>${icon('magic-wand')} Generate</button>`,
@@ -107,7 +112,10 @@ export function openGenerate() {
           speed,
           priorities: chosen && chosen !== 'custom' ? { ...PRIORITY_PRESETS[chosen].values } : null,
         };
-        const keep = $('#keepLocks', panel)?.checked ? locked() : [];
+        const keepLocked = $('#keepLocks', panel)?.checked ? locked() : [];
+        const keepVisiting = $('#keepVisiting', panel)?.checked ? visiting() : [];
+        const keep = [...new Map([...keepLocked, ...keepVisiting]
+          .map((s) => [s.id, s])).values()];
         const count = $('#threeOptions', panel).checked ? 3 : 1;
         // Preview and search with the chosen policy, but keep the saved dataset
         // untouched until the operator accepts a timetable.

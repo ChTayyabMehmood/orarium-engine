@@ -47,7 +47,11 @@ On **Home** or **Timetable** press **Generate**. The panel lists data problems w
 - **Time:** First valid, Quick or Thorough.
 - Optionally **3 options** to compare side by side.
 
-Locked classes stay in place. A version of the previous work is saved first. If generation fails, the message says why and your timetable is unchanged.
+Locked classes stay in place. Visiting teachers' current classes are kept in
+place by default; uncheck that option only if they may be moved (their wishes
+still carry a much higher soft weight than regular teachers' wishes). A version
+of the previous work is saved first. If generation fails, the message says why
+and your timetable is unchanged.
 
 If the whole week cannot be scheduled, the panel offers an **incomplete draft**: the classes that were placed break no rule, but some could not be placed and the draft cannot be published until they are. The panel lists each unresolved class with why it could not be placed and what to try, and you choose whether to use it. If you already have a complete timetable, the Studio asks before replacing it.
 

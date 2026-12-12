@@ -26,9 +26,9 @@ The preceding experiments used the random-initial-population GA at commit `d3c07
 budgets and seeds: `custom` (the original custom-only search), `cpsat`
 (OR-Tools CP-SAT feasibility only) and `hybrid` (CP-SAT feasibility first,
 then custom polish). Datasets: `synthetic-22`
-(`extra/datasets/orarium-synthetic-dataset.json`), `assignment-3`
-(`extra/datasets/assignment-3.json`) and `studio-27`
-(`extra/datasets/sample-27-sections.json`, the 27-section Studio workload on
+(`datasets/orarium-synthetic-dataset.json`), `assignment-3`
+(`datasets/assignment-3.json`) and `studio-27`
+(`datasets/sample-27-sections.json`, the 27-section Studio workload on
 which the custom-only search fails). Run it with:
 
 ```sh

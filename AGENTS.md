@@ -128,7 +128,8 @@ it.
 Full list: `docs/LIMITATIONS.md` and the independent `ORARIUM_AUDIT.md` on the
 remote `audit/independent-review` branch. The main ones:
 
-- Verified on fictional/synthetic data only; no official department dataset.
+- One real official Fall 2026 workbook has a before/after study; there is still no
+  signed departmental acceptance or complete real availability data.
 - Search results depend on seed, time limit and machine speed; "search
   incomplete" is not proof of infeasibility. A *proven infeasible* report
   requires an optimal maximum-coverage CP-SAT model below full coverage.

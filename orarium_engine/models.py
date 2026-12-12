@@ -282,6 +282,7 @@ DEFAULT_RULES: dict[str, Any] = {
     "slot8_theory_allowed": True,
     "avoid_slot8_theory": True,
     "gap_target_slots": 1,          # maximum acceptable idle gap between classes
+    "student_gap_target": 2,        # target total student gaps per section per week
     "hard_gap_cap": False,          # if true, gaps above target are hard violations
     "fairness_weight": 1.0,
     "short_day_hours": 4,           # a section day this short should start early
@@ -290,6 +291,7 @@ DEFAULT_RULES: dict[str, Any] = {
         "s1_gap": 20,
         "s2_consecutive": 8,        # acknowledged, but compact grouping has priority
         "s3_teacher_pref": 10,
+        "s3_visiting_pref": 500,    # visiting teachers' wishes are protected 50x
         "s4_course_spread": 8,
         "s5_room_switch": 12,
         "s6_teacher_balance": 12,
@@ -306,5 +308,6 @@ DEFAULT_RULES: dict[str, Any] = {
         "s16_lunch": 40,            # classes across the lunch period, when enabled
         "s18_teacher_visits": 10,   # campus days beyond the fewest possible
         "s19_early_start": 6,       # late start of a short section day (per hour)
+        "s20_weekly_gap_excess": 300,  # student gaps above student_gap_target per week
     },
 }

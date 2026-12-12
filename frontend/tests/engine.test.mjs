@@ -152,12 +152,15 @@ test('the engine problem keeps allocations, restrictions, pins and attendance', 
   const offering = problem.offerings.find((o) => o.offering_id === a.id);
   assert.deepEqual([offering.required_room_ids, offering.student_count, offering.fixed_time], [['R-101'], 31, ['Mon', 0]]);
   assert.deepEqual([problem.rules.short_day_hours, problem.rules.early_start_slot], [4, 1]);
+  assert.equal(problem.rules.student_gap_target, 2);
 });
 
 test('priorities become engine weights and teacher fields reach the engine', () => {
   assert.equal(priorityWeights({}), null);
   assert.equal(activePreset(PRIORITY_PRESETS.students.values), 'students');
   assert.equal(priorityWeights({ gaps: 0 }).s1_gap, 0);
+  assert.equal(priorityWeights({ gaps: 0.5 }).s20_weekly_gap_excess, 150);
+  assert.equal(priorityWeights({ visiting: 2 }).s3_visiting_pref, 1000);
   assert.equal(priorityWeights({ earlyStart: 3 }).s19_early_start, 18);
   const copy = structuredClone(ds);
   copy.constraints.priorities = { idle: 3 };
@@ -245,7 +248,10 @@ test('workbook problems name the sheet and row and import nothing', () => {
 test('quality report names who is affected', () => {
   const { sessions } = sample();
   const report = qualityReport(ds, sessions);
-  assert.deepEqual(report.map((l) => l.key), ['fiveDay', 'longGaps', 'lateShort', 'wishes', 'idle', 'lastPeriod']);
+  assert.deepEqual(report.map((l) => l.key), ['fiveDay', 'longGaps', 'weeklyGaps', 'lateShort', 'wishes', 'idle', 'lastPeriod']);
+  assert.ok(qualityMetrics(ds, sessions).weeklyGaps >= 0);
+  const gapLine = report.find((l) => l.key === 'weeklyGaps');
+  assert.equal(gapLine.target, Number(ds.constraints.studentGapTarget));
   const bad = structuredClone(sessions);
   const target = bad[0];
   const section = target.sectionIds[0];

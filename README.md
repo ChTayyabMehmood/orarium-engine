@@ -29,9 +29,23 @@ python3 run_frontend.py
 
 The Studio opens at <http://127.0.0.1:8000/frontend/> with a fictional sample department and its timetable. To use your own data, follow the [user guide](docs/USER_GUIDE.md).
 
+## Student gaps and visiting teachers
+
+The generator treats 1–2 student gaps per section per week as the target
+(`student_gap_target`, default 2) and penalises every gap above it. The
+Timetable header shows the selected section's weekly gap count, and the Quality
+report lists every section above the target. Visiting teachers' wishes carry a
+50× higher soft weight than regular teachers' wishes, and the Generate panel
+keeps their current classes in place by default.
+
+The official BS(CS&IT) Fall 2026 workbook in
+[`datasets/official/`](datasets/official/README.md) is the real-data study: the
+original timetable had 77 student gaps; the generated week had 2, with zero
+hard violations and zero visiting-teacher wish misses.
+
 ## Assignment 3 handover
 
-Load `extra/datasets/assignment-3.json` through **Import → JSON dataset or updates**. Follow the [Assignment 3 guide](docs/ASSIGNMENT_3.md) for the recorded workflow, evidence reproduction, and the dataset assumptions. Use **University timetable workbook** to import department sheets locally. The workbook review identifies source rows that require coordinator confirmation before publication.
+Load `datasets/assignment-3.json` through **Import → JSON dataset or updates**. Follow the [Assignment 3 guide](docs/ASSIGNMENT_3.md) for the recorded workflow, evidence reproduction, and the dataset assumptions. Use **University timetable workbook** to import department sheets locally. The workbook review identifies source rows that require coordinator confirmation before publication.
 
 ## Quick add
 

@@ -2,7 +2,7 @@
 
 ```bash
 pip install -e ".[dev]"                # pytest, playwright, ruff, research, ortools
-ruff check orarium_engine tests examples run_frontend.py extra
+ruff check orarium_engine tests examples run_frontend.py extra tools
 pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
 node frontend/tests/persistence.test.mjs # autosave on page exit
@@ -31,6 +31,7 @@ installed; the custom-only engine is covered by the rest of the suite.
 | `tests/test_cli.py` | Command-line `verify` and verify-before-`export` exit codes |
 | `tests/test_studio_server.py`, `test_history.py` | HTTP service, `/api/diagnose`, version storage |
 | `tests/test_allocation_integrity.py`, `test_studio_dataset.py` | Allocations survive compilation, conversion and solving |
+| `tests/test_official_dataset.py`, `test_official_workbook.py` | Official-workbook conversion, original verification and before/after evidence |
 | `tests/test_browser.py` | Generate, lock, move, undo, rearrange, correct and publish, absence and closure, data editing, availability painting, settings, workbook import, export, print, history, recovery, phone layout, incomplete-draft evidence across reload, and staged Generate settings |
 | `frontend/tests/engine.test.mjs` | Normalisation, sample data, availability, imports, quality, exports, undo |
 | `extra/tests/` | Archived research and adapters |

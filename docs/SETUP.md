@@ -30,11 +30,12 @@ Optional groups: `pip install -e ".[test]"` (pytest), `".[browser]"`
 (Playwright for browser tests), `".[solver]"` (Google OR-Tools CP-SAT, which
 the engine uses automatically when installed to find feasibility faster and
 then polish with the custom search), `".[research]"` (NumPy, Matplotlib and
-python-docx for assignment figures and the editable report), or `".[dev]"`
-(all of the above plus ruff). The application itself has no third-party
-runtime dependencies; without `.[solver]` it runs exactly as before with the
-custom algorithms only. The launcher prints the active mode, the Generate
-panel shows it, and `GET /api/health` returns `"solver": "cpsat-hybrid"` or
+python-docx for assignment figures and the editable report), or
+`".[dev]"` (all of the above plus ruff). The official workbook converter needs
+`".[workbook]"` (openpyxl). The application itself has no third-party runtime
+dependencies; without `.[solver]` it runs exactly as before with the custom
+algorithms only. The launcher prints the active mode, the Generate panel shows
+it, and `GET /api/health` returns `"solver": "cpsat-hybrid"` or
 `"solver": "custom-only"` with an `ortools` boolean.
 
 | Option | Effect |

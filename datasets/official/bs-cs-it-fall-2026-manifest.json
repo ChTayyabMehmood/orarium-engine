@@ -1,0 +1,61 @@
+{
+  "source": "BS-CS-IT-Timetable-Fall-2026.xlsx",
+  "source_sha256": "5511f29af49d3ca77a12fb06c99b1c454e9142023098a4bc8f28ef3528685867",
+  "sections": 23,
+  "teachers": 86,
+  "rooms": 17,
+  "courses": 87,
+  "allocations": 182,
+  "blocks": 247,
+  "visiting_teachers": 35,
+  "assumptions": [
+    "room capacities and section strengths were not in the workbook",
+    "teacher availability outside the timetable is unknown",
+    "visiting teachers' current days/times are used as their preferences",
+    "MSAI and PhD evening sheets are outside the nine-period day grid"
+  ],
+  "ignored_rows": [
+    {
+      "sheet": "BSCS",
+      "row": 88,
+      "code": "FYP 400",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSCS",
+      "row": 97,
+      "code": "FYP 400",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSCS",
+      "row": 108,
+      "code": "ESC 499",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSCS",
+      "row": 116,
+      "code": "GSC 103",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSCS",
+      "row": 117,
+      "code": "GSC 104",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSIT",
+      "row": 78,
+      "code": "FYP 400",
+      "reason": "no usable day/time cell"
+    },
+    {
+      "sheet": "BSIT",
+      "row": 81,
+      "code": "ESC 499",
+      "reason": "no usable day/time cell"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { teacherPaint, cellKey } from './availability.mjs';
 
 export const QUALITY_LABELS = {
   sectionsOverTarget: 'Sections above preferred days',
+  weeklyGaps: 'Worst student gaps in a week',
   studentIdle: 'Student idle periods',
   longGaps: 'Long student gaps',
   lateShortDays: 'Short days starting late',
@@ -75,11 +76,13 @@ export function analyse(dataset, sessions = []) {
     return runs;
   };
   let studentIdle = 0, teacherIdle = 0, shortDays = 0;
-  const longGaps = [], lateShort = [], idleByTeacher = new Map();
+  const longGaps = [], lateShort = [], idleByTeacher = new Map(), weeklyGaps = new Map();
   sectionDay.forEach((set, key) => {
     const [sid, day] = JSON.parse(key);
     const runs = idleRuns(day, set);
-    studentIdle += runs.reduce((a, b) => a + b, 0);
+    const gaps = runs.reduce((a, b) => a + b, 0);
+    studentIdle += gaps;
+    weeklyGaps.set(sid, (weeklyGaps.get(sid) || 0) + gaps);
     if (runs.some((r) => r > gapTarget)) longGaps.push({ sectionId: sid, day, gap: Math.max(...runs) });
     if (set.size <= shortHours) {
       shortDays++;
@@ -107,10 +110,11 @@ export function analyse(dataset, sessions = []) {
   return {
     totals: {
       sectionsOverTarget: overTarget.length, studentIdle, longGaps: longGaps.length, lateShortDays: lateShort.length,
+      weeklyGaps: Math.max(0, ...weeklyGaps.values()),
       preferenceMisses, teacherIdle, teacherDays: teacherDay.size,
       roomChanges: [...sectionRooms.values()].reduce((n, set) => n + set.size - 1, 0), lastPeriodTheory,
     },
-    overTarget, longGaps, lateShort, shortDays, misses, idleByTeacher, rooms, lastPeriodTheory,
+    overTarget, longGaps, lateShort, shortDays, misses, idleByTeacher, rooms, lastPeriodTheory, weeklyGaps,
     teachingTeachers: new Set([...teacherDay.keys()].map((k) => JSON.parse(k)[0])).size,
   };
 }
@@ -134,6 +138,10 @@ export function qualityReport(dataset, sessions) {
   const late = percent(a.lateShort.length, a.shortDays);
   const wishes = percent(a.totals.preferenceMisses, sessions.length);
   const idle = a.teachingTeachers ? Math.round((a.totals.teacherIdle / a.teachingTeachers) * 10) / 10 : 0;
+  const gapTarget = Number(dataset.constraints?.studentGapTarget ?? 2);
+  const weekly = [...a.weeklyGaps].sort((x, y) => y[1] - x[1]);
+  const overWeekly = weekly.filter(([, n]) => n > gapTarget);
+  const worstWeekly = weekly.length ? weekly[0][1] : 0;
   return [
     line('fiveDay', 'Do students keep their preferred number of days?', over, targets.fiveDay ?? 20, 10,
       `${a.overTarget.length} of ${dataset.sections.length} sections need more days than preferred (${over}%).`,
@@ -141,6 +149,9 @@ export function qualityReport(dataset, sessions) {
     line('longGaps', 'Are student days compact?', a.longGaps.length, targets.longGaps ?? 0, 3,
       `${a.longGaps.length} section days have a long gap; ${a.totals.studentIdle} idle periods in all.`,
       a.longGaps.map((g) => ({ view: 'section', id: g.sectionId, label: section(g.sectionId), detail: `${g.day}: ${g.gap} idle periods in a row` }))),
+    line('weeklyGaps', `Does each student week stay near ${gapTarget} gap${gapTarget === 1 ? '' : 's'}?`, worstWeekly, gapTarget, 2,
+      `${overWeekly.length} of ${dataset.sections.length} sections are above the ${gapTarget}-gap weekly target; ${weekly.reduce((n, [, gaps]) => n + gaps, 0)} gaps in all.`,
+      overWeekly.map(([sid, n]) => ({ view: 'section', id: sid, label: section(sid), detail: `${n} gaps this week, target ${gapTarget}` }))),
     line('lateShort', 'Do short days start early?', late, targets.lateShort ?? 25, 10,
       a.shortDays ? `${a.shortDays - a.lateShort.length} of ${a.shortDays} short days start early; ${a.lateShort.length} start late (${late}%).` : 'There are no short days.',
       a.lateShort.map((d) => ({ view: 'section', id: d.sectionId, label: section(d.sectionId), detail: `${d.day}: ${d.hours} h starting ${time(d.start)}` }))),

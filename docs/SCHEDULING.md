@@ -44,10 +44,12 @@ The score is `100000 × hard + Σ weight × units`. Lower is better. Studio prio
 | `s1_gap` | Idle periods in a section's day | 20 | Compact student days |
 | `s12_gap_excess` | Gaps longer than the target | 150 | Compact student days |
 | `s13_fragmentation` | Separate class groups in a day | 40 | Compact student days |
+| `s20_weekly_gap_excess` | Total weekly gaps above `student_gap_target` (default 2) per section | 300 | Compact student days |
 | `s8_extra_day` | Days beyond the section target (four) | 40 | Four-day weeks |
 | `s15_min_days` | Days short of `min_days_per_section` | 20 | Four-day weeks |
 | `s19_early_start` | A short section day starting after the early-start period | 6 | Early start on short days |
 | `s3_teacher_pref` | Avoided or non-preferred teacher times | 10 | Teacher wishes |
+| `s3_visiting_pref` | The same wishes for visiting (`VFM`) teachers | 500 | Visiting teacher wishes |
 | `s17_teacher_idle` | Idle periods in a teacher's day | 6 | Fewer idle periods |
 | `s18_teacher_visits` | Extra campus days (visiting faculty, or "minimise visits") | 10 | Fewer campus visits |
 | `s2_consecutive` | More than three periods in a row | 8 | Balanced days |

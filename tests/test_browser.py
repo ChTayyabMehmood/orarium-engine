@@ -260,6 +260,8 @@ def test_generate_from_home_then_lock_move_undo_and_rearrange(browser):
         kept = placements(saved(page)["schedule"])
         stamp = saved(page)["schedule"]["generatedAt"]
         page.click("[data-do=generate]")
+        if page.locator("#keepVisiting").count():
+            page.uncheck("#keepVisiting")
         page.click("#overlayPanel [data-run]")
         page.wait_for_function(f"JSON.parse(localStorage.getItem('{KEY}')).schedule.generatedAt !== '{stamp}'",
                                timeout=40000)
@@ -373,6 +375,29 @@ def test_generation_choices_are_staged_until_a_timetable_is_used(browser):
         state = saved(page)
         assert state["settings"]["speed"] == "first"
         assert state["dataset"]["constraints"]["priorities"]["gaps"] == 3
+        assert not errors
+        context.close()
+
+
+def visiting_dataset():
+    data = dataset()
+    data["teachers"][2]["role"] = "visiting"
+    return data
+
+
+def test_generation_keeps_visiting_teachers_in_place(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, visiting_dataset(), timetable(), "timetable")
+        before = placements(saved(page)["schedule"])["A4::0"]
+        stamp = saved(page)["schedule"]["generatedAt"]
+        page.click("[data-do=generate]")
+        page.check("#keepVisiting")
+        page.click("#overlayPanel [data-run]")
+        page.wait_for_function(f"JSON.parse(localStorage.getItem('{KEY}')).schedule.generatedAt !== '{stamp}'",
+                               timeout=60000)
+        after = saved(page)["schedule"]
+        assert "A4::0" in after["lockedSessions"]
+        assert placements(after)["A4::0"] == before
         assert not errors
         context.close()
 

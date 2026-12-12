@@ -19,7 +19,7 @@ from orarium_engine.studio_server import StudioHandler
 from orarium_engine.xlsx import read_workbook
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "extra/datasets/assignment-3.json"
+DATA = ROOT / "datasets/assignment-3.json"
 KEY = "orarium.studio.v1"
 
 

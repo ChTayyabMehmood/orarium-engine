@@ -4,7 +4,7 @@
 
 | Area | Limitation |
 |---|---|
-| Acceptance | Verified on fictional and synthetic data only |
+| Acceptance | One real official Fall 2026 workbook was converted and improved in a before/after study; no signed departmental acceptance yet |
 | Deployment | One local coordinator; no accounts or concurrent editing; one solve at a time |
 | Teaching | Teachers are not assigned automatically: allocations are input. One teacher per allocation; no course precedence |
 | Pre-flight | Checks necessary conditions only; some impossible data is reported just as incomplete search |

@@ -98,6 +98,55 @@ def test_full_and_incremental_scores_ignore_unscheduled_offerings():
     assert (full.hard, full.soft) == (incremental.hard, incremental.soft)
 
 
+def test_visiting_teacher_preferences_cost_more_than_regular():
+    p = make_problem()
+    ctx = EngineContext(p)
+    place = Placement("O1", 0, "Mon", 2, [2], "R1", 1)
+    regular = ctx.evaluate({("O1", 0): place})
+    assert regular.components["s3_teacher_pref"] > 0
+
+    p.teachers[0].role = "VFM"
+    visiting_ctx = EngineContext(p)
+    visiting = visiting_ctx.evaluate({("O1", 0): place})
+    assert visiting.components["s3_teacher_pref"] == 0
+    assert visiting.components["s3_visiting_pref"] > regular.components["s3_teacher_pref"] * 5
+
+    state = visiting_ctx.build_state({("O1", 0): place})
+    incremental = visiting_ctx._score_state(state, 1)
+    assert (visiting.hard, visiting.soft) == (incremental.hard, incremental.soft)
+    assert visiting.components["s3_visiting_pref"] == incremental.components["s3_visiting_pref"]
+
+
+def test_weekly_student_gap_excess_is_scored_and_matches_incremental():
+    grid = TimeGrid(
+        ["Mon"],
+        [{"slot_id": i, "start": f"{8 + i:02d}:00", "end": f"{9 + i:02d}:00"} for i in range(6)],
+        [],
+        [],
+    )
+    sections = [Section("S1", "BSCS", 1, "BSCS-1A", 30, 1)]
+    courses = [Course(f"C{i}", f"C{i}", f"Course {i}", 1, "theory", [1], "lecture",
+                      required_weekly_slots=1) for i in range(1, 4)]
+    offerings = [Offering(f"O{i}", f"C{i}", ["S1"], "T1", [1]) for i in range(1, 4)]
+    problem = Problem(
+        "weekly-gaps", grid, [Room("R1", "R1", "lecture", capacity=40)],
+        [Teacher("T1", "T1")], sections, courses, offerings,
+        rules={"student_gap_target": 1},
+    )
+    placements = {
+        ("O1", 0): Placement("O1", 0, "Mon", 0, [0], "R1", 1),
+        ("O2", 0): Placement("O2", 0, "Mon", 2, [2], "R1", 1),
+        ("O3", 0): Placement("O3", 0, "Mon", 4, [4], "R1", 1),
+    }
+    ctx = EngineContext(problem)
+    full = ctx.evaluate(placements)
+    assert full.compactness["total_gaps"] == 2
+    assert full.components["s20_weekly_gap_excess"] == 300
+    incremental = ctx._score_state(ctx.build_state(placements), len(placements))
+    assert full.soft == incremental.soft
+    assert full.components["s20_weekly_gap_excess"] == incremental.components["s20_weekly_gap_excess"]
+
+
 def test_type_specific_teacher_preference_changes_only_the_matching_soft_score():
     problem = make_problem()
     problem.teachers[0].preferences = {"type_prefer": {"theory": [{"day": "Tue", "slots": [0]}]}}

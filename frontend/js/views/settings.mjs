@@ -102,6 +102,7 @@ export function render(root, params, rerender) {
         <section class="panel"><h2>Additional scheduling rules</h2>
           <div class="field-grid three">${num('minDaysPerSection', 'Preferred minimum teaching days', c.minDaysPerSection, 1, 7)}
           ${num('gapTarget', 'Acceptable gap (periods)', c.gapTarget, 0, 6)}
+          ${num('studentGapTarget', 'Target student gaps per section each week', c.studentGapTarget, 0, 30)}
           ${num('shortDayHours', 'A short day has at most this many hours', c.shortDayHours, 1, 10)}
           <div class="field"><label for="s-early">A short day should start by</label><select id="s-early" name="earlyStartSlot">${options(grid.slots, c.earlyStartSlot, slotId, (s) => s.start)}</select></div></div>
           ${check('hardCourseSpread', 'Weekly classes of one course on different days', c.hardCourseSpread)}
@@ -180,6 +181,7 @@ export function render(root, params, rerender) {
           maxDaysPerSection: maxDays,
           minDaysPerSection: value('minDaysPerSection'),
           gapTarget: value('gapTarget'),
+          studentGapTarget: value('studentGapTarget'),
           shortDayHours: value('shortDayHours'),
           earlyStartSlot: chosenSlot('earlyStartSlot'),
           hardDailyCap: f.has('hardDailyCap'),

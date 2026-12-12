@@ -81,6 +81,7 @@ export function compileEngineProblem(ds) {
       slot8_theory_allowed: rules.allowLastSlotTheory !== false,
       avoid_slot8_theory: true,
       gap_target_slots: Number(rules.gapTarget ?? 1),
+      student_gap_target: Number(rules.studentGapTarget ?? 2),
       hard_gap_cap: Boolean(rules.hardGapCap),
       hard_distinct_course_days: rules.hardCourseSpread !== false,
       lunch_preference_slot: rules.protectLunch && grid.slots.length ? lunch : null,

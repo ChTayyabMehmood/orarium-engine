@@ -5,7 +5,7 @@ Orarium schedules one department and independently verifies every accepted timet
 ## Run the Studio
 
 1. From the extracted source folder, run `python3 run_frontend.py`. Python 3.10 or later is required. Open the loopback URL printed by the launcher.
-2. Select **Import → JSON dataset or updates**. Choose `extra/datasets/assignment-3.json`, select **Check JSON**, then **Apply changes**.
+2. Select **Import → JSON dataset or updates**. Choose `datasets/assignment-3.json`, select **Check JSON**, then **Apply changes**.
 3. Choose **Generate timetable**. Use **Thorough** on the full dataset, or set a 90–120 second budget under **Settings → Generation**.
 4. Inspect **Timetable → Problems** and **Quality**. Use the section, teacher, or room selector to review the schedule.
 5. To reproduce a scoped repair, lock an unaffected class, clear the selection, and choose **Teacher absent / room closed**. Select a single occupied room period, preview the repair, and accept it if the proposed change is suitable.

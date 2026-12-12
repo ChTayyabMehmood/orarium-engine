@@ -58,9 +58,9 @@ DEFAULT_GRID = {
 }
 
 DATASETS = {
-    "synthetic-22": ROOT / "extra/datasets/orarium-synthetic-dataset.json",
-    "assignment-3": ROOT / "extra/datasets/assignment-3.json",
-    "studio-27": ROOT / "extra/datasets/sample-27-sections.json",
+    "synthetic-22": ROOT / "datasets/orarium-synthetic-dataset.json",
+    "assignment-3": ROOT / "datasets/assignment-3.json",
+    "studio-27": ROOT / "datasets/sample-27-sections.json",
 }
 
 

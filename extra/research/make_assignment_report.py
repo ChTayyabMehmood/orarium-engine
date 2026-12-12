@@ -250,7 +250,7 @@ def main():
     p("A compact student week can shift inconvenient hours onto instructors. The quality review should compare late and early assignments, idle hours, and campus visits across permanent and visiting faculty. Where the department can lawfully supply rank information, use it to audit whether junior faculty receive fewer preferred slots. Record policy weights and review objections before the coordinator approves a version.")
     p("Department staff should verify room capacities, closures, and faculty availability. The coordinator owns the timetable decision. The engine publishes only a verified result under its input rules. The experimental dataset uses assigned aliases and synthetic restrictions, and the web demo uses those same anonymous records.")
     h("Reproduction")
-    p("Run python3 run_frontend.py from the source folder. Import extra/datasets/assignment-3.json or generate the experiment data with python3 -m extra.research.assignment_benchmark --out evidence. The included README lists verification commands, the evaluation budgets, and the captured results. The experiments use Python with no external optimization solver.")
+    p("Run python3 run_frontend.py from the source folder. Import datasets/assignment-3.json or generate the experiment data with python3 -m extra.research.assignment_benchmark --out evidence. The included README lists verification commands, the evaluation budgets, and the captured results. The experiments use Python with no external optimization solver.")
     if args.demo_url:
         para = p("Web demonstration  ")
         link = OxmlElement("w:hyperlink")

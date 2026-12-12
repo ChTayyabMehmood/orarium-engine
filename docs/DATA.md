@@ -105,11 +105,13 @@ Excel timetable export is always available for sharing.
 |---|---|---|
 | `frontend/data/seed.json` | Fictional sample department: 12 sections, 28 teachers, 13 rooms, 71 allocations | Schedules successfully |
 | `frontend/data/seed-schedule.json` | Engine timetable for the sample | Zero violations |
-| `extra/datasets/orarium-synthetic-dataset.json` | New synthetic department: 22 sections, 42 teachers, 20 rooms, 54 courses, 154 allocations, 239 blocks | Verified feasible on seeds 42, 1 and 7 |
+| `datasets/orarium-synthetic-dataset.json` | New synthetic department: 22 sections, 42 teachers, 20 rooms, 54 courses, 154 allocations, 239 blocks | Verified feasible on seeds 42, 1 and 7 |
+| `datasets/official/bs-cs-it-fall-2026.json` | Official BS(CS&IT) Fall 2026 workbook, 23 day-programme sections, 247 blocks | Original timetable and optimized week both verify with zero hard violations; see [official study](../datasets/official/README.md) |
 | `tests/fixtures/studio-26-sections.json` | Synthetic Studio dataset, 105 blocks | Infeasible as stored (one teacher's daily cap) |
 | `tests/fixtures/synthetic-18-sections.json` | Older synthetic format | Infeasible as stored (visiting-faculty windows) |
 
-Details are in [ACCEPTANCE.md](ACCEPTANCE.md). None of these is real department data.
+Details are in [ACCEPTANCE.md](ACCEPTANCE.md). The official workbook is real department data;
+the other datasets are synthetic or fictional.
 
 ## Privacy
 

@@ -163,9 +163,10 @@ def convert(data: dict) -> Problem:
     # so CLI and Studio runs with non-default priorities score identically.
     priority_items = {
         "fourDay": {"s8_extra_day": 40, "s15_min_days": 20},
-        "gaps": {"s1_gap": 20, "s12_gap_excess": 150, "s13_fragmentation": 40},
+        "gaps": {"s1_gap": 20, "s12_gap_excess": 150, "s13_fragmentation": 40, "s20_weekly_gap_excess": 300},
         "earlyStart": {"s19_early_start": 6},
         "preferences": {"s3_teacher_pref": 10},
+        "visiting": {"s3_visiting_pref": 500},
         "idle": {"s17_teacher_idle": 6},
         "visits": {"s18_teacher_visits": 10},
         "balance": {"s2_consecutive": 8, "s6_teacher_balance": 12, "s9_fairness": 25},
@@ -197,6 +198,7 @@ def convert(data: dict) -> Problem:
     rules["max_section_daily_slots"] = int(constraints.get("maxDailyHours", 7))
     rules["hard_distinct_course_days"] = bool(constraints.get("hardCourseSpread", False))
     rules["gap_target_slots"] = int(constraints.get("gapTarget", 1))
+    rules["student_gap_target"] = int(constraints.get("studentGapTarget", 2))
     rules["hard_teacher_weekly_cap"] = constraints.get("hardWeeklyCap") is not False
     rules["hard_teacher_daily_cap"] = constraints.get("hardDailyCap") is not False
     rules["hard_4day"] = bool(constraints.get("hardFourDay"))

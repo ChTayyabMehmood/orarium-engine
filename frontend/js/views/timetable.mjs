@@ -2,7 +2,7 @@
 import { ds, state, timetable } from '../store.mjs';
 import { timetableStatus, refreshCheck, setLocks, placementOptions, diagnose } from '../engine.mjs';
 import { cellKey } from '../availability.mjs';
-import { qualityReport, roomUsage } from '../quality.mjs';
+import { qualityReport, roomUsage, analyse } from '../quality.mjs';
 import { $, esc, attr, icon, on, options, plural, pageHeader, tabs, emptyState, toast } from '../ui.mjs';
 import { labelOf, classTitle, when, where, readable, statusChip, placedSummary, failureText, issueList, startOf, diagnosticList } from './common.mjs';
 import { MODES, weekGrid, agenda } from './week-grid.mjs';
@@ -152,6 +152,7 @@ export function render(root, params, rerender) {
   const entity = chosenEntity(sessions);
   const { list, has, label } = MODES[view.mode];
   const shown = sessions.filter((s) => has(s, entity));
+  const weekGaps = view.mode === 'section' ? (analyse(ds(), sessions).weeklyGaps.get(entity) || 0) : null;
   const known = new Set(sessions.map((s) => s.id));
   [...view.selected].filter((id) => !known.has(id)).forEach((id) => view.selected.delete(id));
   if (view.moving && !known.has(view.moving.id) && !view.moving.session) view.moving = null;
@@ -168,7 +169,7 @@ export function render(root, params, rerender) {
         <button type="button" class="icon-btn" data-step="-1" aria-label="Previous ${label.toLowerCase()}" ${at <= 0 ? 'disabled' : ''}>${icon('caret-left')}</button>
         <select id="entity" data-focus="entity" aria-label="${label}">${options(items, entity, (x) => x.id, (x) => x.label || x.name)}</select>
         <button type="button" class="icon-btn" data-step="1" aria-label="Next ${label.toLowerCase()}" ${at >= items.length - 1 ? 'disabled' : ''}>${icon('caret-right')}</button>
-        <span class="muted">${shown.reduce((n, s) => n + s.duration, 0)} hours · ${new Set(shown.map((s) => s.day)).size} days${elsewhere ? ` · ${elsewhere} selected elsewhere` : ''}</span></div>
+        <span class="muted">${shown.reduce((n, s) => n + s.duration, 0)} hours · ${new Set(shown.map((s) => s.day)).size} days${weekGaps != null ? ` · ${plural(weekGaps, 'gap')} this week` : ''}${elsewhere ? ` · ${elsewhere} selected elsewhere` : ''}</span></div>
       ${missing.length ? `<div class="alert is-warn"><b>${plural(missing.length, 'class is', 'classes are')} not placed.</b> <button type="button" class="btn btn-primary btn-sm" data-do="place">Place them</button></div>` : ''}
       <div class="timetable-layout"><div class="timetable-main">
         ${weekGrid({ sessions: shown, mode: view.mode, locked, broken: state.check?.broken || new Set(), selected: view.moving ? new Set([view.moving.id]) : view.selected, targets: view.moving?.targets || null })}

@@ -24,8 +24,10 @@ browser = ["playwright>=1.40"]
 solver = ["ortools>=9.8"]
 # Assignment figures and the editable report generator.
 research = ["numpy>=1.24", "matplotlib>=3.7", "python-docx>=1.1"]
+# Tooling that reads the official department workbook.
+workbook = ["openpyxl>=3.1"]
 # Everything needed for the full local verification suite and linting.
-dev = ["pytest>=7", "playwright>=1.40", "ortools>=9.8", "ruff==0.17.6"]
+dev = ["pytest>=7", "playwright>=1.40", "ortools>=9.8", "openpyxl>=3.1", "ruff==0.17.6"]
 
 [project.urls]
 Homepage = "https://github.com/ChTayyabMehmood/orarium-engine"

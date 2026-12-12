@@ -730,6 +730,7 @@ class EngineContext:
         soft_hot: set[tuple] = set()
         hot_section_days: set[tuple[str, str]] = set()
         section_gap_stats: dict[tuple[str, str], dict] = {}
+        section_week_gaps: dict[str, int] = defaultdict(int)
         for (sid, day), slots in section_day_slots.items():
             ordered = sorted(slots)
             if not ordered:
@@ -756,6 +757,7 @@ class EngineContext:
                     groups += 1
             frag = groups - 1
             s1 += gaps
+            section_week_gaps[sid] += gaps
             gap_excess += excess
             fragmentation += frag
             key = (sid, day)
@@ -780,10 +782,25 @@ class EngineContext:
         s2 = sum(self._consecutive(slots) for slots in section_day_slots.values())
         s2 += sum(self._consecutive(slots) for slots in teacher_day_slots.values())
 
+        weekly_gap_target = max(0, int(self.rules.get("student_gap_target", 2)))
+        weekly_gap_excess = sum(max(0, total - weekly_gap_target)
+                                for total in section_week_gaps.values())
+        if weekly_gap_excess and w.get("s20_weekly_gap_excess", 300):
+            for (sid, _day) in section_day_slots:
+                if section_week_gaps.get(sid, 0) > weekly_gap_target:
+                    hot_section_days.add((sid, _day))
+                    soft_hot.update(blocks_by_section_day.get((sid, _day), ()))
+
         s3 = 0
+        s3_visiting = 0
         for key, place in placements.items():
             block = self.block_map[key]
-            s3 += self._preference_units(block.teacher_id, place.day, place.slots, block.course_type)
+            units = self._preference_units(block.teacher_id, place.day, place.slots, block.course_type)
+            teacher = self.teachers.get(block.teacher_id)
+            if teacher is not None and teacher.role == "VFM":
+                s3_visiting += units
+            else:
+                s3 += units
 
         s5 = sum(max(0, len(rooms) - 1) for rooms in section_day_rooms.values())
 
@@ -888,6 +905,7 @@ class EngineContext:
             "s1_gap": s1 * w.get("s1_gap", 15),
             "s2_consecutive": s2 * w.get("s2_consecutive", 20),
             "s3_teacher_pref": s3 * w.get("s3_teacher_pref", 10),
+            "s3_visiting_pref": s3_visiting * w.get("s3_visiting_pref", 500),
             "s4_course_spread": s4 * w.get("s4_course_spread", 8),
             "s5_room_switch": s5 * w.get("s5_room_switch", 8),
             "s6_teacher_balance": s6 * w.get("s6_teacher_balance", 12),
@@ -903,6 +921,7 @@ class EngineContext:
             "s17_teacher_idle": s17 * w.get("s17_teacher_idle", 6),
             "s18_teacher_visits": s18 * w.get("s18_teacher_visits", 10),
             "s19_early_start": self._early_cost(early_units),
+            "s20_weekly_gap_excess": weekly_gap_excess * w.get("s20_weekly_gap_excess", 300),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
@@ -924,6 +943,9 @@ class EngineContext:
             "max_gap": max((v["max_run"] for v in section_gap_stats.values()), default=0),
             "hot_section_days": len(hot_section_days),
             "avg_gaps_per_section": round(s1 / max(len(self.sections), 1), 2),
+            "weekly_gap_excess": weekly_gap_excess,
+            "student_gap_target": weekly_gap_target,
+            "section_week_gaps": dict(section_week_gaps),
             "section_days": dict(section_gap_stats),
         }
 
@@ -981,6 +1003,7 @@ class EngineContext:
             "hard_overlap": 0,
             "course_unavailable": 0,
             "s3": 0,
+            "s3_visiting": 0,
             "s7": 0,
             "s11": 0,
             "s16": 0,
@@ -1137,7 +1160,12 @@ class EngineContext:
             else:
                 st["offering_day_count"][offering_day] = count - 1
 
-        st["s3"] += sign * self._preference_units(tid, day, slots, block.course_type)
+        units = self._preference_units(tid, day, slots, block.course_type)
+        teacher = self.teachers.get(tid)
+        if teacher is not None and teacher.role == "VFM":
+            st["s3_visiting"] += sign * units
+        else:
+            st["s3"] += sign * units
         if block.course_type == "theory" and self.last_slot_id in slots:
             st["s7"] += sign
         if self.rules.get("lunch_preference_slot") is not None and self.rules["lunch_preference_slot"] in slots:
@@ -1234,6 +1262,7 @@ class EngineContext:
         fragmentation = st["total_frag"]
         s2 = st["total_s2_sec"] + st["total_s2_teacher"]
         s3 = st["s3"]
+        s3_visiting = st["s3_visiting"]
 
         day_index = {d: i for i, d in enumerate(self.days)}
         s4 = 0
@@ -1291,10 +1320,14 @@ class EngineContext:
         s11 = st["s11"]
         min_days = int(self.rules.get("min_days_per_section", 0))
         s15 = sum(max(0, min_days - count) for count in st["sec_days"].values() if count > 0)
+        weekly_gap_target = max(0, int(self.rules.get("student_gap_target", 2)))
+        weekly_gap_excess = sum(max(0, count - weekly_gap_target)
+                                for count in st["sec_gaps"].values())
         components = {
             "s1_gap": s1 * w.get("s1_gap", 15),
             "s2_consecutive": s2 * w.get("s2_consecutive", 20),
             "s3_teacher_pref": s3 * w.get("s3_teacher_pref", 10),
+            "s3_visiting_pref": s3_visiting * w.get("s3_visiting_pref", 500),
             "s4_course_spread": s4 * w.get("s4_course_spread", 8),
             "s5_room_switch": s5 * w.get("s5_room_switch", 8),
             "s6_teacher_balance": s6 * w.get("s6_teacher_balance", 12),
@@ -1310,6 +1343,7 @@ class EngineContext:
             "s17_teacher_idle": st["total_idle"] * w.get("s17_teacher_idle", 6),
             "s18_teacher_visits": self._visit_units(teacher_daily) * w.get("s18_teacher_visits", 10),
             "s19_early_start": self._early_cost(st["sec_early"]),
+            "s20_weekly_gap_excess": weekly_gap_excess * w.get("s20_weekly_gap_excess", 300),
         }
         soft = sum(components.values())
         total = hard * w.get("hard", 100_000) + soft
