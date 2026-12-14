@@ -51,6 +51,11 @@ ENTRY = re.compile(
 )
 HEADER = re.compile(r"Semester[\s-]*(\d+)\s*([A-Za-z])?", re.IGNORECASE)
 ROOM_ALIASES = {"FT-5": "FT5", "FT-7": "FT7", "NW-L": "Networks Lab", "E-L": "Electronics Lab"}
+# Named computing/electronics labs in the workbook. PL1 and SL2 also host
+# theory classes in the original week (mixed-use), so they carry the extra
+# "theory" feature; PL2 and SL1 remain lab-only.
+LAB_ROOM_CODES = {"PL1", "PL2", "SL1", "SL2"}
+MIXED_USE_LAB_CODES = {"PL1", "SL2"}
 
 
 @dataclass
@@ -267,10 +272,10 @@ def build(rows: list[Row], source: Path) -> tuple[dict, dict, dict]:
             "creditHours": credit_hours,
             "type": kind,
             "mode": "online" if online else "physical",
-            # The official timetable uses programming/electronics labs for
-            # lectures too. Room type is therefore not enforced in this real
-            # dataset; the room name still records the actual venue.
-            "requiredRoomType": "none" if online else "lecture",
+            # Preserve the real lab requirement instead of normalising every
+            # lab course to a lecture room. Mixed-use labs still host theory
+            # through their explicit "theory" feature.
+            "requiredRoomType": "none" if online else ("lab" if lab_candidate else "lecture"),
         })
         base = f"A-{room_key(row.section)}-{room_key(row.code)}"
         counts[base] += 1
@@ -328,9 +333,17 @@ def build(rows: list[Row], source: Path) -> tuple[dict, dict, dict]:
             if not entry["room"]:
                 continue
             rid = room_id(entry["room"])
+            name = entry["room"]
+            code = name.upper()
+            lab_room = "lab" in name.lower() or code in LAB_ROOM_CODES
+            features = ["computing"] if lab_room else []
+            if lab_room and code in MIXED_USE_LAB_CODES:
+                features.append("theory")
             rooms.setdefault(rid, {
-                "id": rid, "name": entry["room"],
-                "type": "lecture", "capacity": 120, "features": [],
+                "id": rid, "name": name,
+                "type": "lab" if lab_room else "lecture",
+                "category": "computing" if lab_room else "standard",
+                "capacity": 120, "features": features,
             })
     room_list = sorted(rooms.values(), key=lambda r: r["name"])
 

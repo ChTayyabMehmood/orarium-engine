@@ -652,6 +652,43 @@ def test_availability_painting_settings_and_priorities(browser):
         context.close()
 
 
+def test_scheduling_engine_toggles_select_and_persist_a_mode(browser):
+    with studio() as url:
+        context, page, errors = open_page(browser, url, dataset(), route="settings")
+        page.locator("#solverSummary").wait_for()
+        # Default: both engines on -> Hybrid.
+        assert page.is_checked("input[name=cpsatEnabled]")
+        assert page.is_checked("input[name=customEnabled]")
+        assert "Hybrid" in page.text_content("#solverModeName")
+        # CP-SAT off, custom on -> Orarium custom engine only.
+        page.uncheck("input[name=cpsatEnabled]")
+        page.wait_for_function(
+            "document.querySelector('#solverModeName').textContent.includes('custom engine only')")
+        page.locator("#settingsForm button[type=submit]").click()
+        toast(page, "Settings saved")
+        settings = saved(page)["settings"]
+        assert settings["mode"] == "custom"
+        assert settings["cpsatEnabled"] is False and settings["customEnabled"] is True
+        # Switching both engines off is refused and nothing new is saved.
+        page.uncheck("input[name=customEnabled]")
+        page.wait_for_function(
+            "document.querySelector('#solverModeName').textContent === 'Invalid selection'")
+        page.locator("#settingsForm button[type=submit]").click()
+        page.wait_for_function("document.querySelector('#formError').textContent.length > 0")
+        assert "at least one scheduling engine" in page.text_content("#formError")
+        assert saved(page)["settings"]["customEnabled"] is True
+        # CP-SAT on, custom off -> CP-SAT only, when OR-Tools is installed.
+        health = page.evaluate("fetch('/api/health').then((r) => r.json())")
+        if health["ortools"]:
+            page.check("input[name=cpsatEnabled]")
+            page.uncheck("input[name=customEnabled]")
+            page.locator("#settingsForm button[type=submit]").click()
+            toast(page, "Settings saved")
+            assert saved(page)["settings"]["mode"] == "cpsat"
+        assert not errors
+        context.close()
+
+
 def test_dialogs_respond_before_the_next_frame(browser, tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text('{"teachers": [{"id": "T1", "hardUnavailable": [{"day": "Bad", "slots": [0]}]}]}')

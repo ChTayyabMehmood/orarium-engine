@@ -6,16 +6,26 @@ A weekly timetable generator for one university department. A coordinator enters
 
 It runs on one trusted local computer. It is not a multi-user service, and it has not yet been accepted on real department data.
 
-## Optional CP-SAT acceleration
+## Scheduling engine modes
 
-With `pip install -e ".[solver]"` the engine uses Google OR-Tools CP-SAT as a
-feasibility finder before polishing with its own custom search — no settings,
-config or frontend changes are needed, and every candidate still passes the
-independent verifier. When a complete week cannot be found, the engine returns
-the best conflict-free incomplete draft with an explanation for every
-unplaced class instead of discarding the work; such a draft can never be
-published as a final timetable. Without the extra, the engine runs exactly as
-before with the custom algorithms only. See [SCHEDULING.md](docs/SCHEDULING.md).
+Settings → **Scheduling Engine** has two toggles that select how the week is
+built:
+
+- **Hybrid** (default) — Google OR-Tools CP-SAT optimizes a complete timetable,
+  then the Orarium custom engine polishes it with the remaining budget. The best
+  independently verified result is kept.
+- **CP-SAT only** — CP-SAT alone; no custom search. It optimizes the engine's
+  own weighted score and reports `optimal` only with a real proof.
+- **Orarium custom engine only** — greedy construction, Tabu, LNS, simulated
+  annealing and Kempe chains. This mode works with no OR-Tools installed.
+
+The CP-SAT toggle needs `pip install -e ".[solver]"`; it is disabled when the
+extra is missing. The active mode, OR-Tools availability and a cloud/local
+resource profile are shown in Settings and travel with every solve. Manual
+editing, selective repair, locks, undo, exports and publishing work in all
+three modes because every candidate still passes the same independent verifier.
+See [SCHEDULING.md](docs/SCHEDULING.md) and the evidence in
+[`tools/benchmark_solver_modes/`](tools/benchmark_solver_modes/).
 
 ## Quick start
 
@@ -40,8 +50,9 @@ keeps their current classes in place by default.
 
 The official BS(CS&IT) Fall 2026 workbook in
 [`datasets/official/`](datasets/official/README.md) is the real-data study: the
-original timetable had 77 student gaps; the generated week had 2, with zero
-hard violations and zero visiting-teacher wish misses.
+original timetable had 77 student gaps; the generated week had 7, with no
+section above the 2-gap target, zero hard violations and zero visiting-teacher
+wish misses.
 
 ## Assignment 3 handover
 

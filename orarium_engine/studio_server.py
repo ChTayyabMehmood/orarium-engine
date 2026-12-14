@@ -10,15 +10,17 @@ import binascii
 import hashlib
 import json
 import threading
+import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from . import cpsat
+from . import cpsat, solver_config
 from .context import EngineContext
 from .diagnostics import (
     INVALID_INPUT,
+    SOLVER_UNAVAILABLE,
     TIMEOUT,
     SolveFailure,
     explain_unresolved,
@@ -41,12 +43,43 @@ from .validation import validate_problem
 from .verifier import verify_summary
 from .xlsx import read_workbook, write_workbook
 
-_solve_lock = threading.Lock()
+# Only one solve may run at a time. The owner is a lease rather than a bare
+# lock: if a worker outlives its requested time limit (for example because its
+# client disconnected and the thread hung), the next request can take over
+# instead of being blocked forever by a stale "already running" state. The old
+# worker's release is ignored because its token no longer matches.
+_SOLVE_LEASE_GRACE_SEC = 45.0
+_solve_gate = threading.Lock()
+_solve_owner: object | None = None
+_solve_lease_until = 0.0
 MAX_BODY = 8 * 1024 * 1024
 MAX_BACKUP_BODY = 64 * 1024 * 1024
 DATA_ROUTES = {"/api/versions", "/api/backup", "/api/xlsx/read", "/api/xlsx/write"}
-POST_ROUTES = DATA_ROUTES | {"/api/solve", "/api/regenerate", "/api/verify", "/api/preflight",
-                             "/api/check", "/api/options", "/api/publish", "/api/diagnose"}
+POST_ROUTES = DATA_ROUTES | {"/api/settings", "/api/solve", "/api/regenerate", "/api/verify",
+                             "/api/preflight", "/api/check", "/api/options", "/api/publish",
+                             "/api/diagnose"}
+
+
+def _acquire_solve_slot(seconds: float, *, now: float | None = None) -> object | None:
+    """Claim the single solve slot, or return None while a live solve runs."""
+    global _solve_owner, _solve_lease_until
+    token = object()
+    current = time.monotonic() if now is None else now
+    with _solve_gate:
+        if _solve_owner is not None and current < _solve_lease_until:
+            return None
+        # No active owner, or the previous worker outlived its lease.
+        _solve_owner = token
+        _solve_lease_until = current + seconds + _SOLVE_LEASE_GRACE_SEC
+        return token
+
+
+def _release_solve_slot(token: object) -> None:
+    global _solve_owner, _solve_lease_until
+    with _solve_gate:
+        if _solve_owner is token:
+            _solve_owner = None
+            _solve_lease_until = 0.0
 
 
 def studio_identity(directory):
@@ -133,12 +166,24 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if not self._local_host():
             return self.send_error(HTTPStatus.FORBIDDEN)
         if path == "/api/health":
+            settings = solver_config.public_settings(
+                ortools_available=cpsat.available())
             return self._json(HTTPStatus.OK, {
                 "status": "ok", "service": "orarium-studio",
                 "checkout": studio_identity(self.directory),
                 "solver": "cpsat-hybrid" if cpsat.available() else "custom-only",
                 "ortools": cpsat.available(),
+                "mode": settings["mode"],
+                "modeLabel": settings["modeLabel"],
+                "configuredMode": settings["mode"],
+                "modeReady": settings["modeReady"],
+                "profile": settings["profile"],
+                "workers": solver_config.effective_workers(settings),
+                "settings": settings,
             })
+        if path == "/api/settings":
+            return self._json(HTTPStatus.OK, solver_config.public_settings(
+                ortools_available=cpsat.available()))
         if path == "/api/versions":
             return self._json(HTTPStatus.OK, {"versions": list_versions()})
         if path == "/api/backup":
@@ -176,6 +221,22 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 raise TypeError("Request must be a JSON object.")
             if path in DATA_ROUTES:
                 return self._json(*_data_request(path, request))
+            if path == "/api/settings":
+                payload = request.get("settings", request)
+                if not isinstance(payload, dict):
+                    raise TypeError("Settings must be a JSON object.")
+                existing = solver_config.load_settings()
+                try:
+                    candidate = solver_config.normalize_settings({**existing, **payload})
+                except solver_config.SolverConfigurationError as exc:
+                    raise ValueError(str(exc)) from exc
+                if solver_config.mode_requires_cpsat(candidate["mode"]) and not cpsat.available():
+                    raise SolveFailure(
+                        "Enable the Orarium custom engine: OR-Tools CP-SAT is not "
+                        "installed on this computer.", SOLVER_UNAVAILABLE)
+                saved = solver_config.save_settings(candidate)
+                return self._json(HTTPStatus.OK, solver_config.public_settings(
+                    saved, ortools_available=cpsat.available()))
             if path == "/api/publish":
                 return self._json(*_publish(request))
             if path in {"/api/check", "/api/options"}:
@@ -226,14 +287,31 @@ class StudioHandler(SimpleHTTPRequestHandler):
             seconds = float(options.get("timeLimitSec", 30))
             if not 1 <= seconds <= 300:
                 raise ValueError("Time limit must be between 1 and 300 seconds.")
+            settings = solver_config.load_settings()
+            requested_mode = str(options.get("mode") or settings["mode"])
+            if requested_mode not in solver_config.MODES:
+                raise ValueError(f"Unknown scheduling mode: {requested_mode}.")
+            if solver_config.mode_requires_cpsat(requested_mode) and not cpsat.available():
+                raise SolveFailure(
+                    "The selected scheduling mode needs OR-Tools CP-SAT, which is "
+                    "not installed. Enable the Orarium custom engine or install "
+                    "the solver extra.", SOLVER_UNAVAILABLE)
+            controls = solver_config.run_controls(
+                settings, profile=options.get("profile") or settings["profile"],
+                workers=options.get("workers"))
+            seconds = solver_config.effective_time_limit(
+                settings, seconds, controls["profile"])
             problem = Problem.from_dict(request["problem"])
             if path == "/api/regenerate":
                 schedule = Schedule.from_dict(request["schedule"])
                 selected = {(str(item[0]), int(item[1])) for item in request["selected"]}
                 locked = {(str(item[0]), int(item[1])) for item in request.get("locked", [])}
                 avoid = {(str(item[0]), int(item[1])) for item in request.get("avoid", [])}
-            solver_options = SolveOptions(seed=int(options.get("seed", 42)), time_limit_sec=seconds,
-                                          restarts=1, pattern_variants=1, use_sa=True)
+            solver_options = SolveOptions(
+                seed=int(options.get("seed", settings.get("seed", 42))),
+                time_limit_sec=seconds, restarts=1, pattern_variants=1, use_sa=True,
+                mode=requested_mode, worker_count=controls["workers"],
+                profile=controls["profile"], polish=controls["polish"])
             if path == "/api/solve":
                 solver_options.locked = _placements(request.get("locked", []))
                 solver_options.first_valid = options.get("firstValid") is True
@@ -243,7 +321,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         except (KeyError, IndexError, ValueError, TypeError, binascii.Error) as exc:
             return self._json(HTTPStatus.BAD_REQUEST,
                               {"error": f"Invalid request: {exc}", "status": INVALID_INPUT})
-        if not _solve_lock.acquire(blocking=False):
+        solve_token = _acquire_solve_slot(seconds)
+        if solve_token is None:
             return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "A solve is already running."})
         try:
             if path == "/api/regenerate":
@@ -275,4 +354,4 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self._json(HTTPStatus.UNPROCESSABLE_ENTITY,
                               {"error": str(exc), "status": INVALID_INPUT})
         finally:
-            _solve_lock.release()
+            _release_solve_slot(solve_token)

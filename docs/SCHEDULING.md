@@ -68,13 +68,95 @@ The score is `100000 × hard + Σ weight × units`. Lower is better. Studio prio
 
 A section day with at most `short_day_hours` (4) teaching hours should begin by `early_start_slot` (the second period, 9:30). Each open hour before the first class and from that period costs one unit; days of one or two hours cost two units per hour. A section's total early-start penalty is capped just below `s8_extra_day`, so it never justifies an extra teaching day. After the main search, `polish_early_starts` pulls late short days forward when that lowers the score without adding violations. It is a preference: shared teachers and rooms can make late starts unavoidable.
 
+## Scheduling engine modes
+
+Settings → **Scheduling Engine** has two toggles. Their combination selects one
+of three modes; the selection is stored in the browser and on the server
+(`solver-settings.json`), survives restarts, and travels with backups.
+
+| CP-SAT | Custom | Active mode | What runs |
+|---|---|---|---|
+| on | on | `hybrid` | CP-SAT optimizes first, the custom engine polishes with the remaining budget |
+| on | off | `cpsat` | Only CP-SAT (never the custom search) |
+| off | on | `custom` | Only the Orarium custom engine; works without OR-Tools |
+| off | off | — | Invalid: the Studio and `/api/settings` refuse it |
+
+* **Google CP-SAT** (`cpsat.py`) needs the optional `solver` extra (`ortools`).
+  When it is missing, the CP-SAT toggle is disabled in Settings and a
+  CP-SAT-only request fails with `solver_unavailable` — never a silent fallback.
+* **Orarium Custom Engine** (`search.py`) is always available: greedy
+  construction, Tabu, LNS, simulated annealing and Kempe chains, plus the
+  academic GA/SA experiments in [`extra/`](../extra/README.md).
+* Every mode ends with the same independent `verifier.py` check. Hard rules are
+  never relaxed for a mode.
+
+The mode is machine configuration, not timetable data: exported workbooks,
+JSON timetables and printouts are unchanged, while the selection persists in
+the browser and in `solver-settings.json` and is carried by downloaded
+backups.
+
+### What CP-SAT optimizes
+
+`solve_optimized()` builds one model with every mandatory rule (the placement
+domains plus the cross-placement model) and minimizes the engine's own weighted
+soft score, so an `optimal` status means optimal for the same objective the
+custom engine scores:
+
+| Modelled exactly | Terms |
+|---|---|
+| Student gaps and runs | `s1_gap`, `s12_gap_excess`, `s13_fragmentation`, `s20_weekly_gap_excess` |
+| Teaching days | `s8_extra_day`, `s15_min_days`, `s19_early_start` (capped per section) |
+| Teacher wishes | `s3_teacher_pref`, `s3_visiting_pref`, `s17_teacher_idle`, `s18_teacher_visits` |
+| Rooms | `s5_room_switch`, `s11_room_fit`, `s14_room_stability` |
+| Balance | `s2_consecutive`, `s9_fairness` (max–min over parallel sections) |
+| Other | `s4_course_spread`, `s7_last_slot_theory`, `s16_lunch` |
+
+**Reported as not modelled:** `s6_teacher_balance` (an integer mean-deviation
+over a teacher's days). It stays in the custom engine's score, and `hybrid`
+keeps polishing so it can still improve. The Settings capability matrix and
+`report["cpsat"]["unmodelled_terms"]` list it; nothing else is unmodelled.
+
+### Solver status
+
+Every solve report carries `solver_status`, independent of the older
+`status` field:
+
+| `solver_status` | Meaning |
+|---|---|
+| `optimal` | Proven optimal for the modelled objective (CP-SAT `OPTIMAL`) |
+| `feasible` | Complete timetable found and independently verified |
+| `proven_infeasible` | A real proof (pre-flight proof or a complete CP-SAT model below full coverage) |
+| `partial_draft` | Conflict-free but incomplete draft, with `unresolved` evidence |
+| `time_limit` / `unknown` | Budget exhausted; never presented as proof |
+| `invalid_input` | Malformed problem, locks or schedule |
+| `solver_failure` | The solver rejected its own model or returned a candidate the verifier refused |
+
+Optimality is only ever claimed by an actual CP-SAT proof; the custom engine
+never claims it.
+
+### Resource profiles
+
+| | Cloud | Local |
+|---|---|---|
+| CP-SAT workers | 1 (hard cap) | configurable, `0` = up to 8 |
+| Time budget | strict cap (`timeBudgetSec`, default 60 s) | request budget (`quickSec`/`thoroughSec`) |
+| Custom polish after CP-SAT | off | on |
+| Default | opt-in in Settings | default |
+
+The profile travels with each solve request (`options.profile`), so a cloud
+deployment cannot accidentally run a local-sized search. One solve runs at a
+time (a lease with a 45 s grace period), and a disconnect or timeout returns the
+slot to the next request.
+
 ## Generation
 
 `search.solve()`:
 
-1. Copies and validates the problem, builds domains, pins locked placements and runs the pre-flight proofs.
-2. **CP-SAT acceleration (optional).** When the `solver` extra (`ortools`) is installed and `cpsat.applicable` confirms every mandatory rule is modelled, the coordinator first asks the CP-SAT backend to find any feasible assignment. The model reuses the engine's legal placement domains and adds only cross-placement mandatory rules, so there is exactly one source of per-block rules. The hard section gap cap is modelled with section-day occupancy windows, so CP-SAT runs for every supported policy. A CP-SAT candidate is accepted only after the independent verifier agrees. The coordinator then hands the remaining budget to the custom search to improve quality. CP-SAT is skipped only when OR-Tools is absent, when `use_cpsat=False` / `ORARIUM_DISABLE_CPSAT=1` forces a custom-only run, or at department scale when the time limit is under 20 s (its model and first solution would consume the budget; the custom search gets that run instead). From 20 s, CP-SAT may use up to 60% of the budget, but a custom-search reserve is always kept back so a CP-SAT timeout cannot starve the fallback. If the complete maximum-coverage model is solved to optimality below full coverage, the solve reports *proven infeasible* instead of merely exhausting the budget.
-3. For each restart and day-pattern variant (custom search, unchanged):
+1. Copies and validates the problem, builds domains, pins locked placements and runs the pre-flight proofs. The mode chosen in Settings decides which of the next two steps runs.
+2. **CP-SAT (`hybrid` and `cpsat`).** `cpsat.solve_optimized()` builds the complete model (mandatory rules + the modelled soft terms above) and minimizes it within its share of the budget. The candidate is accepted only after the independent verifier agrees; if the model and verifier ever disagree the candidate is rejected (never the check). If CP-SAT proves the model infeasible, the maximum-coverage model runs for the best conflict-free draft, and a proven optimum below full coverage reports *proven infeasible*. `cpsat` mode returns that result directly — it never invokes the custom search; with **First valid** it stops at the first feasible solution instead of optimizing to the budget.
+   - **Hybrid polish:** when CP-SAT proves optimality for the same weighted objective (no unmodelled weight left), polishing is skipped because it cannot improve the incumbent. Otherwise (or with `firstValid`), the custom search gets the remaining budget and the best verified incumbent is kept — a later, worse candidate never replaces a better one. The `cloud` profile sets `polish=False`, so hybrid stops after CP-SAT.
+   - CP-SAT is skipped only when OR-Tools is absent, when `use_cpsat=False` / `ORARIUM_DISABLE_CPSAT=1` forces a custom-only run, or at department scale when the time limit is under 20 s (its model and first solution would consume the budget; the custom search gets that run instead). From 20 s, CP-SAT may use up to 60% of the budget, but a custom-search reserve is always kept back so a CP-SAT timeout cannot starve the fallback.
+3. For each restart and day-pattern variant (custom search, unchanged; `hybrid` only when CP-SAT did not already finish the run):
    - **Greedy construction** places the hardest offerings first (locked, labs, shared, restricted rooms, small domains) with bounded backtracking; offerings that failed move earlier on the next restart.
    - **Tabu search** removes conflicts using relocations, swaps and Kempe chains.
    - **Large neighbourhood search** destroys and rebuilds section-days or offerings.
@@ -94,9 +176,14 @@ Runs use a seed, but the time limit also affects the result, so different machin
 `regeneration.regenerate()` keeps every unselected or locked block exactly fixed.
 
 1. Domains of movable blocks drop anything colliding with protected blocks.
-2. A branch-and-bound search minimises the number of changed blocks (node limit 200,000, half the time budget).
-3. If that is not exhaustive, Tabu search is used and the result is not claimed minimal.
-4. Unnecessary moves are reverted, and the whole timetable is verified.
+2. **CP-SAT repair (`cpsat` and `hybrid`).** `cpsat.solve_repair()` minimizes the number of changed placements first (a lexicographic objective), then the engine's soft score, warm-started from the current timetable. The scope is the caller's scope: protected sessions are pinned, `avoid` blocks must leave their time, and nothing outside the selection may move. An `optimal` result proves the change count minimal for that scope; a `SOLVE` failure or an infeasible scoped model reports `proven_infeasible` with the reason and leaves the timetable untouched. `cpsat` mode never runs the custom search; `hybrid` may improve the CP-SAT repair with Tabu on the remaining budget.
+3. A branch-and-bound search (custom modes) minimises the number of changed blocks (node limit 200,000, half the time budget).
+4. If that is not exhaustive, Tabu search is used and the result is not claimed minimal.
+5. Unnecessary moves are reverted, and the whole timetable is verified.
+
+The report carries `mode`, `solver_status`, `changed`, `minimal_change_proven`
+and, when CP-SAT ran, its `cpsat` statistics (status, objective, bound, changed
+count, modelled/unmodelled terms).
 
 The schedule may lack blocks (new allocations); they must be selected. Blocks listed in `avoid` must leave their current day and start.
 
@@ -153,6 +240,8 @@ that reason with a Fix link and does not start generation until it is resolved.
 | `timeout` | Time ran out |
 | `search_incomplete` | No verified result found; **not** proof of infeasibility |
 | `no_obstacle_found` | Pre-flight found nothing; **not** proof of feasibility |
+| `solver_failure` | The solver rejected its own model or returned a rejected candidate |
+| `solver_unavailable` | The selected mode needs OR-Tools, which is not installed |
 
 A solve can also succeed with `partial_draft`: a conflict-free but incomplete
 result (see Partial scheduling). Its `proven_infeasible` field distinguishes a

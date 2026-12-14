@@ -12,7 +12,7 @@ import itertools
 from collections import defaultdict
 
 from .context import EngineContext
-from .models import Problem
+from .models import Problem, room_satisfies_type
 from .validation import validate_problem
 
 INVALID_INPUT = "invalid_input"
@@ -21,6 +21,8 @@ NOT_DISPROVEN = "no_obstacle_found"
 SEARCH_INCOMPLETE = "search_incomplete"
 TIMEOUT = "timeout"
 PROTECTED_ILLEGAL = "protected_illegal"
+SOLVER_FAILURE = "solver_failure"
+SOLVER_UNAVAILABLE = "solver_unavailable"
 
 
 class SolveFailure(RuntimeError, ValueError):
@@ -334,7 +336,8 @@ def capacity_report(ctx: EngineContext) -> list[dict]:
     for room_type in ("lecture", "lab"):
         demand = sum(b.duration for b in ctx.blocks
                      if b.required_room_type == room_type and b.mode != "online")
-        rooms = [r for r in ctx.rooms.values() if r.type == room_type]
+        rooms = [r for r in ctx.rooms.values()
+                 if room_satisfies_type(r.type, room_type, r.features)]
         supply = sum(1 for r in rooms for d, s in open_periods
                      if s not in ctx.room_busy.get((r.room_id, d), set()))
         rows.append({"resource": f"{room_type} room-hours", "demand": demand, "supply": supply,

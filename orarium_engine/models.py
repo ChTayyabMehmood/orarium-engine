@@ -15,6 +15,20 @@ from typing import Any
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 
 
+def room_satisfies_type(room_type: str, required: str,
+                        features: list[str] | tuple[str, ...] | None = None) -> bool:
+    """Whether a room type can host a course's required room type.
+
+    A lab course always needs a lab. A theory course normally needs a lecture
+    room, but a mixed-use lab marked with the ``theory`` feature can host it
+    too (the official workbook has theory classes in PL1 and SL2). A plain
+    lecture room is never accepted for a lab.
+    """
+    if required == "none" or room_type == required:
+        return True
+    return required == "lecture" and room_type == "lab" and "theory" in (features or ())
+
+
 @dataclass
 class SlotWindow:
     day: str

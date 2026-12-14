@@ -36,10 +36,11 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 | `diagnostics.py` | Pre-flight proofs, failure statuses, `SolveFailure`, capacity report |
 | `patterns.py` | Active-day masks per section (used only when the day limit is hard) |
 | `context.py` | Blocks, legal domains, locking, greedy construction, scoring (full and incremental) |
-| `search.py` | Tabu search, large neighbourhood search, simulated annealing, early-start polish |
-| `regeneration.py` | Scoped regeneration that minimises changed placements |
+| `search.py` | Tabu search, large neighbourhood search, simulated annealing, early-start polish; mode dispatch (`hybrid`, `cpsat`, `custom`) |
+| `regeneration.py` | Scoped regeneration that minimises changed placements (CP-SAT repair, then custom search) |
 | `editing.py` | Plain-language findings, affected classes, newly introduced violations, legal places |
-| `cpsat.py` | Optional OR-Tools CP-SAT feasibility and maximum-coverage backend |
+| `cpsat.py` | Optional OR-Tools CP-SAT backend: feasibility, maximum coverage, the complete weighted optimizer and scoped repair |
+| `solver_config.py` | Engine toggles → mode, resource profiles, worker/budget rules, capability matrix, persisted settings |
 | `verifier.py` | Independent mandatory-rule audit; `verify_partial` separates conflicts from missing blocks |
 | `history.py` | Versions, backup and restore in SQLite |
 | `xlsx.py` | Standard-library `.xlsx` reader and writer |
@@ -53,7 +54,7 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 |---|---|
 | `index.html`, `styles.css`, `app.js` | Shell, styling, routing, undo, autosave |
 | `js/model.mjs` | Dataset defaults, normalisation, teaching blocks, form-level checks |
-| `js/store.mjs` | State, `localStorage`, `commit()` and undo |
+| `js/store.mjs` | State, `localStorage`, `commit()` and undo; solver settings and mode derivation |
 | `js/engine.mjs` | Problem compiler, verification, generation, regeneration, publishing |
 | `js/api.mjs` | Server calls and failure labels |
 | `js/availability.mjs` | Paintable weeks to and from dataset fields |
@@ -78,9 +79,21 @@ A view is `render(root, params, rerender)`. Every render receives a new root ele
 - **No runtime dependencies**, and production code never imports `extra/`.
 - **Local only.** The server refuses non-localhost hosts and cross-origin posts.
 
-## Hybrid solver
+## Scheduling engine modes
 
-`search.solve()` can use CP-SAT (Google OR-Tools, optional `solver` extra) to find a feasible starting timetable quickly, then polish it with the custom Tabu/LNS/SA search. The CP-SAT model reuses the engine's placement domains and adds only cross-placement mandatory rules, including the hard section gap cap; every candidate is re-checked by the independent verifier, and a valid incumbent is never discarded. CP-SAT is skipped when OR-Tools is absent, with `use_cpsat=False` / `ORARIUM_DISABLE_CPSAT=1`, or at department scale below a 20 s limit; a custom-search reserve is kept back on longer runs so a CP-SAT timeout cannot starve the fallback. If the whole week cannot be scheduled, the same CP-SAT model runs in maximum-coverage mode (or the custom incumbent is reduced to a conflict-free subset) to return an incomplete draft with per-block explanations; see [SCHEDULING.md](SCHEDULING.md#partial-scheduling). The benchmark in `extra/research/hybrid_benchmark.py` compares custom-only, CP-SAT-only and hybrid runs on identical datasets, budgets and seeds, and records verifier findings, coverage, CPU/memory, time-to-first and absence-repair cost.
+The operator chooses two toggles in Settings (or `POST /api/settings`): **Google CP-SAT** and the **Orarium custom engine**. `solver_config.py` maps them to `hybrid`, `cpsat` or `custom` (both off is refused) and persists the choice in `solver-settings.json`, so it survives browser clears, server restarts and backups. `search.solve()` dispatches on the mode:
+
+- `cpsat` — only `cpsat.solve_optimized()` (complete model: mandatory rules plus the modelled soft terms), never the custom search. An `optimal` status is a real CP-SAT proof for that objective.
+- `custom` — only the greedy/Tabu/LNS/SA/Kempe pipeline; works with no OR-Tools installed.
+- `hybrid` — CP-SAT optimizes, then the custom engine polishes with the remaining budget, unless CP-SAT already proved optimality for the same weighted objective or the `cloud` profile disables polishing. The best independently verified incumbent is always kept.
+
+`regeneration.regenerate()` uses the same dispatch for repair: `cpsat.solve_repair()` minimises changed placements first (proving minimality when optimal), then the soft score, with protected sessions pinned.
+
+Every mode ends in `verifier.py`, and every report carries `mode`, `solver_status` and (when CP-SAT ran) its objective, bound and modelled/unmodelled terms. `s6_teacher_balance` is the only soft term CP-SAT does not model; it is reported and left to the custom engine.
+
+**Resource profiles** (`cloud`, `local`) are applied per request: cloud caps CP-SAT at one worker, a strict `timeBudgetSec`, and no custom polishing; local allows configurable workers and full hybrid. One solve runs at a time (lease with a 45 s grace period).
+
+`tools/benchmark_solver_modes.py` runs all three modes on identical data, seeds and budgets (small synthetic, Assignment 3, the official Fall 2026 workbook, a strict-policy variant, restricted faculty, capacity stress and a proven-infeasible case, in local and one-worker cloud profiles) and records placed classes, hard violations, gaps, sections above the two-gap target, day distribution, preference misses, time to first solution, total time, peak RSS, CPU, objective/bounds and repair time/moves. Its JSON and Markdown outputs are committed under `tools/benchmark_solver_modes/` as evidence for the recommended default.
 
 ## Extending
 

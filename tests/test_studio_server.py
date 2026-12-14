@@ -179,3 +179,58 @@ def test_first_valid_generation_stops_polishing_and_keeps_locked_placement(serve
     else:
         assert attempt["tabu"]["iterations"] == attempt["lns"]["iterations"] == 0
         assert attempt["sa"] is None
+
+
+@pytest.fixture
+def clean_solve_slot():
+    from orarium_engine import studio_server
+
+    def reset():
+        with studio_server._solve_gate:
+            studio_server._solve_owner = None
+            studio_server._solve_lease_until = 0.0
+
+    reset()
+    yield
+    reset()
+
+
+def test_solve_slot_uses_a_lease_and_ignores_stale_release(clean_solve_slot):
+    from orarium_engine import studio_server
+
+    token = studio_server._acquire_solve_slot(10, now=100.0)
+    assert token is not None
+    assert studio_server._acquire_solve_slot(10, now=105.0) is None
+    expired = 100.0 + 10 + studio_server._SOLVE_LEASE_GRACE_SEC + 0.1
+    replacement = studio_server._acquire_solve_slot(10, now=expired)
+    assert replacement is not None and replacement is not token
+    # A slow old worker finishing late must not clear the new owner.
+    studio_server._release_solve_slot(token)
+    assert studio_server._acquire_solve_slot(10, now=expired + 1) is None
+    studio_server._release_solve_slot(replacement)
+    assert studio_server._acquire_solve_slot(10, now=expired + 1) is not None
+
+
+def test_active_solve_slot_returns_busy_then_recovers(server, clean_solve_slot):
+    from orarium_engine import studio_server
+
+    held = studio_server._acquire_solve_slot(30)
+    request = {"schema": "orarium.solve.request.v1", "problem": make_problem().to_dict(),
+               "options": {"timeLimitSec": 1, "seed": 0}}
+    status, result = post(server, request)
+    assert status == 503 and "already running" in result["error"]
+    studio_server._release_solve_slot(held)
+    status, result = post(server, request)
+    assert status == 200 and result["report"]["verification"]["hard_violations"] == 0
+
+
+def test_expired_solve_lease_does_not_block_the_next_request(server, clean_solve_slot):
+    import time as _time
+
+    from orarium_engine import studio_server
+
+    studio_server._acquire_solve_slot(1, now=_time.monotonic() - 1000.0)
+    request = {"schema": "orarium.solve.request.v1", "problem": make_problem().to_dict(),
+               "options": {"timeLimitSec": 1, "seed": 0}}
+    status, result = post(server, request)
+    assert status == 200 and result["report"]["verification"]["hard_violations"] == 0

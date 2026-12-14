@@ -20,7 +20,8 @@ under development.**
 ```
 orarium_engine/   Python engine: models, validation, diagnostics, patterns,
                   context, search, regeneration, editing, verifier, history,
-                  xlsx, studio_server, cli, cpsat (optional OR-Tools backend).
+                  xlsx, studio_server, cli, cpsat (optional OR-Tools backend),
+                  solver_config (engine modes, profiles, capability matrix).
                   No third-party runtime imports except the optional ortools.
 frontend/         Browser Studio: plain ES modules, no build step, no framework.
 examples/         Studio dataset -> engine problem converter (command line).
@@ -91,9 +92,10 @@ it.
    drop room locks, equipment requirements or explicit attendance.
 9. **CP-SAT is an accelerator, never a second rulebook.** `cpsat.py` builds on
    the same `EngineContext` placement domains and only adds cross-placement
-   mandatory rules. Every candidate still passes the independent verifier. A
-   new mandatory rule is not done until `verifier.py`, `context.py` AND
-   `cpsat.py` (or the CP-SAT applicability gate) cover it.
+   mandatory rules plus the engine's own weighted soft score. Every candidate
+   still passes the independent verifier. A new mandatory rule is not done
+   until `verifier.py`, `context.py` AND `cpsat.py` (or the CP-SAT applicability
+   gate) cover it.
 10. **Partial drafts are never final.** An incomplete draft must have zero
     `conflict_violations` (`verifier.verify_partial`), must list every omitted
     block, must never be publishable or exportable as a complete timetable, and
@@ -135,13 +137,18 @@ remote `audit/independent-review` branch. The main ones:
   requires an optimal maximum-coverage CP-SAT model below full coverage.
 - Teachers are not auto-assigned; one teacher per allocation; no precedence.
 - One solve at a time; phone view is read-only; English only.
-- CP-SAT (optional `solver` extra) is used for feasibility first when every
-  mandatory rule is modelled. The hard gap-cap policy (`hard_gap_cap`) is
-  modelled with section-day occupancy windows, so the applicability gate is
-  open for every supported policy. At department scale CP-SAT starts from a
-  20 s limit and a custom-search reserve is kept back so a CP-SAT timeout
-  cannot starve the fallback. Without the extra the engine is custom-only and
-  unchanged.
+- CP-SAT (optional `solver` extra) is selected by the Settings engine mode
+  (`hybrid`, `cpsat` or `custom`). In `hybrid` it optimizes a complete
+  timetable and the custom engine polishes it; in `cpsat` only CP-SAT runs; in
+  `custom` OR-Tools is never imported. The complete optimizer models every
+  mandatory rule and every soft term except `s6_teacher_balance` (reported as
+  unmodelled). The hard gap-cap policy (`hard_gap_cap`) is modelled with
+  section-day occupancy windows, so the applicability gate is open for every
+  supported policy. At department scale CP-SAT starts from a 20 s floor in
+  hybrid and a custom-search reserve is kept back so a CP-SAT timeout cannot
+  starve the fallback. Without the extra only `custom` runs; a CP-SAT-only
+  request fails with `solver_unavailable`. Repair uses the same mode dispatch
+  (`cpsat.solve_repair` minimizes changed placements first).
 - The Assignment 3 experiments use the custom GA/SA code and the original
   custom solver; CP-SAT results are never presented as assignment evidence.
 

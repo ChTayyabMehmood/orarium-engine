@@ -3,7 +3,7 @@
 import { blockedWindows, labWindows, patternFor, reconcile, sessionKey, simpleHash, slotId, blockId } from './model.mjs';
 import { priorityWeights } from './priorities.mjs';
 import { api, ApiError } from './api.mjs';
-import { state, commit, timetable } from './store.mjs';
+import { state, commit, timetable, solverMode } from './store.mjs';
 
 export function compileEngineProblem(ds) {
   const grid = ds.timeGrid;
@@ -138,16 +138,36 @@ export function currentKey() {
   return simpleHash(JSON.stringify([compileEngineProblem(state.dataset), timetable().sessions.map(toPlacement)]));
 }
 
-/* Name the solver the running Python service will use. Kept separate from the
- * checks so an unavailable service cannot hide the pre-flight explanation. */
-export async function engineMode() {
+/* Name the solver the running Python service will use and the active profile.
+ * Kept separate from the checks so an unavailable service cannot hide the
+ * pre-flight explanation. */
+export async function engineHealth() {
   try {
-    const health = await api('/api/health', undefined, { timeoutMs: 4000 });
-    return health?.ortools ? 'CP-SAT hybrid (OR-Tools installed)'
-      : 'Custom-only (OR-Tools not installed)';
+    return await api('/api/health', undefined, { timeoutMs: 4000 });
   } catch {
-    return 'Solver mode unavailable';
+    return null;
   }
+}
+
+export async function engineMode() {
+  const health = await engineHealth();
+  if (!health) return 'Solver mode unavailable';
+  const mode = health.modeLabel || health.mode || health.solver || 'Custom engine';
+  const profile = health.profile === 'cloud' ? 'Cloud profile' : 'Local profile';
+  const workers = Number(health.workers) > 0 ? ` · ${health.workers} worker${health.workers === 1 ? '' : 's'}` : '';
+  if (health.modeReady === false) return `${mode} — unavailable (OR-Tools not installed)`;
+  return `${mode} · ${profile}${workers}`;
+}
+
+/* Engine controls travel with every solve so a stale browser cannot silently
+ * run a different mode than the one shown in Settings. */
+export function engineControls() {
+  const mode = solverMode(state.settings);
+  return {
+    ...(mode ? { mode } : {}),
+    profile: state.settings.profile || 'local',
+    workers: Number(state.settings.workers) || 0,
+  };
 }
 
 export async function verifyTimetable(dataset, sessions, baseline = null) {
@@ -217,14 +237,14 @@ export async function solve(dataset, { locked = [], seed = state.settings.seed, 
   const problem = compileEngineProblem(dataset);
   const data = await api('/api/solve', {
     schema: 'orarium.solve.request.v1', problem, locked: locked.map(toPlacement),
-    options: { timeLimitSec: seconds, seed: Number(seed), firstValid },
+    options: { timeLimitSec: seconds, seed: Number(seed), firstValid, ...engineControls() },
   }, { timeoutMs: seconds * 1000 + 30000 });
   const partial = Boolean(data.partial || data.report?.partial);
   if (!partial && data.report.verification.hard_violations) throw new ApiError('The result failed verification. Nothing was changed.', 'incomplete_result');
   const sessions = detailed(dataset, data.schedule.placements);
   assertKept(locked, sessions, locked.map(sessionKey));
   return { sessions, partial, unresolved: data.report?.unresolved || [], coverage: data.report?.coverage || null,
-    provenInfeasible: Boolean(data.report?.proven_infeasible) };
+    provenInfeasible: Boolean(data.report?.proven_infeasible), report: data.report };
 }
 
 /* Re-place only `selected` blocks (and place missing ones); everything else stays. */
@@ -235,7 +255,7 @@ export async function regenerate(dataset, sessions, { selected, locked = [], mis
   const data = await api('/api/regenerate', {
     schema: 'orarium.regenerate.request.v1', problem, schedule: scheduleFor(problem, sessions),
     selected: wanted.map(blockKey), locked: locked.filter((s) => s.day != null).map(blockKey), avoid: avoid.map(blockKey),
-    options: { timeLimitSec: seconds, seed: Number(state.settings.seed) },
+    options: { timeLimitSec: seconds, seed: Number(state.settings.seed), ...engineControls() },
   }, { timeoutMs: seconds * 1000 + 30000 });
   if (data.report.verification.hard_violations) throw new ApiError('The result failed verification. Nothing was changed.', 'incomplete_result');
   const updated = detailed(dataset, data.schedule.placements);

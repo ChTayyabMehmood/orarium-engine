@@ -6,6 +6,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import solver_config
+
 BACKUP_SCHEMA = 'orarium.backup.v1'
 AUTO_KEEP = 40
 KINDS = ('manual', 'auto', 'published')
@@ -84,9 +86,11 @@ def get_version(version_id):
 def export_backup():
     with connect() as db:
         rows = db.execute('SELECT name, created, kind, semester, payload FROM versions ORDER BY id').fetchall()
-    return {'schema': BACKUP_SCHEMA, 'versions': [
-        {'name': r[0], 'created': r[1], 'kind': r[2], 'semester': r[3], 'snapshot': json.loads(r[4])}
-        for r in rows]}
+    return {'schema': BACKUP_SCHEMA,
+            'settings': solver_config.load_settings(),
+            'versions': [
+                {'name': r[0], 'created': r[1], 'kind': r[2], 'semester': r[3], 'snapshot': json.loads(r[4])}
+                for r in rows]}
 
 
 def import_backup(backup):
@@ -99,6 +103,12 @@ def import_backup(backup):
     entries = backup.get('versions')
     if not isinstance(entries, list):
         raise TypeError('The backup has no version list.')
+    settings = backup.get('settings')
+    if settings is not None:
+        try:
+            settings = solver_config.normalize_settings(settings)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f'The backup solver settings are invalid: {exc}') from exc
     prepared = []
     for number, entry in enumerate(entries, 1):
         if not isinstance(entry, dict):
@@ -120,4 +130,6 @@ def import_backup(backup):
             db.execute('INSERT INTO versions(name, created, payload, kind, semester) VALUES (?, ?, ?, ?, ?)',
                        (name, created, text, kind, semester))
             added += 1
+    if settings is not None:
+        solver_config.save_settings(settings)
     return {'added': added, 'skipped': len(prepared) - added}

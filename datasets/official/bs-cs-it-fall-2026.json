@@ -1724,6 +1724,7 @@
       "id": "R-B1",
       "name": "B1",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1731,20 +1732,25 @@
       "id": "R-B2",
       "name": "B2",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
     {
       "id": "R-ElectronicsLab",
       "name": "Electronics Lab",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing"
+      ]
     },
     {
       "id": "R-F2",
       "name": "F2",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1752,6 +1758,7 @@
       "id": "R-F3",
       "name": "F3",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1759,6 +1766,7 @@
       "id": "R-F4",
       "name": "F4",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1766,6 +1774,7 @@
       "id": "R-F5",
       "name": "F5",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1773,6 +1782,7 @@
       "id": "R-FT4",
       "name": "FT4",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1780,6 +1790,7 @@
       "id": "R-FT5",
       "name": "FT5",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1787,48 +1798,67 @@
       "id": "R-FT7",
       "name": "FT7",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
     {
       "id": "R-NetworksLab",
       "name": "Networks Lab",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing"
+      ]
     },
     {
       "id": "R-PL1",
       "name": "PL1",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing",
+        "theory"
+      ]
     },
     {
       "id": "R-PL2",
       "name": "PL2",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing"
+      ]
     },
     {
       "id": "R-SL1",
       "name": "SL1",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing"
+      ]
     },
     {
       "id": "R-SL2",
       "name": "SL2",
-      "type": "lecture",
+      "type": "lab",
+      "category": "computing",
       "capacity": 120,
-      "features": []
+      "features": [
+        "computing",
+        "theory"
+      ]
     },
     {
       "id": "R-T4",
       "name": "T4",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     },
@@ -1836,6 +1866,7 @@
       "id": "R-T6",
       "name": "T6",
       "type": "lecture",
+      "category": "standard",
       "capacity": 120,
       "features": []
     }
@@ -1879,7 +1910,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-AIL301-3L",
@@ -1889,7 +1920,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-AIL401-3L",
@@ -1899,7 +1930,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-BES103-3",
@@ -1919,7 +1950,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CEL323-3L",
@@ -1929,7 +1960,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CEL122-3L",
@@ -1939,7 +1970,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CEN223-3",
@@ -2219,7 +2250,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL114-3L",
@@ -2229,7 +2260,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL210-3L",
@@ -2239,7 +2270,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL220-3L",
@@ -2249,7 +2280,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL221-3L",
@@ -2259,7 +2290,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL320-3L",
@@ -2269,7 +2300,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL323-3L",
@@ -2279,7 +2310,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL327-3L",
@@ -2289,7 +2320,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL341-3L",
@@ -2299,7 +2330,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL411-3L",
@@ -2309,7 +2340,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL413-3L",
@@ -2319,7 +2350,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL470-3L",
@@ -2329,7 +2360,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL484-3L",
@@ -2339,7 +2370,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL487-3L",
@@ -2349,7 +2380,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-CSL488-3L",
@@ -2359,7 +2390,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-ENG101-3",
@@ -2459,7 +2490,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-HSS219-2",
@@ -2589,7 +2620,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-ITL312-3L",
@@ -2599,7 +2630,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-ITL327-3L",
@@ -2609,7 +2640,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-ITL422-3L",
@@ -2619,7 +2650,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-MGT242-3",
@@ -2659,7 +2690,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-SEN220-3",
@@ -2679,7 +2710,7 @@
       "creditHours": 1.0,
       "type": "lab",
       "mode": "physical",
-      "requiredRoomType": "lecture"
+      "requiredRoomType": "lab"
     },
     {
       "id": "C-SEN320-2",

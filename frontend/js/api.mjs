@@ -8,6 +8,21 @@ export const STATUS_LABELS = {
   incomplete_result: 'Incomplete or invalid result',
   unreachable: 'Solver service unavailable',
   no_obstacle_found: 'No obstacle found',
+  solver_failure: 'Solver failure',
+  solver_unavailable: 'Scheduling engine unavailable',
+};
+
+/* Machine-readable solver outcome shown next to a result. */
+export const SOLVER_STATUS_LABELS = {
+  optimal: 'Optimal (proven)',
+  feasible: 'Feasible (verified)',
+  proven_infeasible: 'Proven infeasible',
+  time_limit: 'Time limit reached',
+  unknown: 'Unknown (no proof)',
+  partial_draft: 'Conflict-free partial draft',
+  invalid_input: 'Invalid input',
+  solver_failure: 'Solver failure',
+  violations: 'Failed verification',
 };
 
 export class ApiError extends Error {

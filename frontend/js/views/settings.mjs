@@ -1,6 +1,7 @@
 /* Basic department settings. */
 import { slotId } from '../model.mjs';
-import { ds, state, commit, updateSettings } from '../store.mjs';
+import { ds, state, commit, updateSettings, solverMode, solverSettingsFrom, SOLVER_MODES } from '../store.mjs';
+import { api } from '../api.mjs';
 import { PRIORITY_ITEMS, PRIORITY_LEVELS, PRIORITY_PRESETS, priorityValue, activePreset } from '../priorities.mjs';
 import { $, $$, esc, attr, icon, on, options, pageHeader, confirmDialog, toast, formError } from '../ui.mjs';
 
@@ -67,6 +68,27 @@ export function render(root, params, rerender) {
           <div class="field"><label for="s-institution">Department name</label><input id="s-institution" name="institution" value="${attr(data.meta.institution)}" placeholder="e.g. Computer Science" /></div>
           <div class="field"><label for="s-term">Semester / term</label><input id="s-term" name="term" value="${attr(data.meta.term)}" placeholder="e.g. Fall 2026" /></div>
         </div>
+      </section>
+
+      <section class="panel" id="solverSection">
+        <h2>Scheduling Engine</h2>
+        <p class="muted">Choose which engines may run. Every result is checked by the same independent verifier.</p>
+        ${check('cpsatEnabled', 'Enable Google CP-SAT', state.settings.cpsatEnabled !== false, 'Exact constraint optimizer. Needs the optional OR-Tools extra.')}
+        ${check('customEnabled', 'Enable Orarium Custom Engine', state.settings.customEnabled !== false, 'Greedy construction, Tabu, LNS, simulated annealing and Kempe chains. Works without OR-Tools.')}
+        <div class="alert" id="solverSummary" role="status" aria-live="polite">
+          <b>Active mode: <span id="solverModeName">${esc(SOLVER_MODES[solverMode(state.settings) || 'hybrid'].label)}</span></b>
+          <p id="solverModeHelp"></p>
+          <p>OR-Tools CP-SAT: <span id="ortoolsState">Checking…</span></p>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="s-engineProfile">Resource profile</label><select id="s-engineProfile" name="engineProfile">
+            <option value="local" ${state.settings.profile !== 'cloud' ? 'selected' : ''}>Local — full hybrid, configurable</option>
+            <option value="cloud" ${state.settings.profile === 'cloud' ? 'selected' : ''}>Cloud — 1 worker, strict budget</option>
+          </select></div>
+          <div class="field"><label for="s-engineWorkers">CP-SAT workers (0 = automatic)</label><input id="s-engineWorkers" name="engineWorkers" type="number" min="0" max="64" value="${attr(state.settings.workers ?? 0)}" /></div>
+          ${num('timeBudgetSec', 'Time budget cap (seconds)', state.settings.timeBudgetSec ?? 120, 5, 300)}
+        </div>
+        <p class="muted" id="profileHelp"></p>
       </section>
 
       <section class="panel">
@@ -153,6 +175,107 @@ export function render(root, params, rerender) {
     $$('[data-priority]', root).forEach((s) => { s.value = String(values[s.dataset.priority] ?? 1); });
   });
 
+  /* Scheduling engine controls: two toggles, live mode summary, profile rules. */
+  const engine = { ortools: null };
+  const cpsatBox = form.elements.cpsatEnabled;
+  const customBox = form.elements.customEnabled;
+  const profileSelect = form.elements.engineProfile;
+  const workersInput = form.elements.engineWorkers;
+  const summary = $('#solverSummary', root);
+  const modeName = $('#solverModeName', root);
+  const modeHelp = $('#solverModeHelp', root);
+  const ortoolsState = $('#ortoolsState', root);
+  const profileHelp = $('#profileHelp', root);
+  const modeDescriptions = {
+    hybrid: 'CP-SAT finds and optimizes a complete timetable, then the custom engine improves it within the remaining budget. The best verified result is kept.',
+    cpsat: 'Only CP-SAT runs. No custom search or polishing is used; a proven optimal result is reported as optimal.',
+    custom: 'Only the Orarium custom engine runs. This mode works without OR-Tools.',
+  };
+  const syncEngineUi = () => {
+    const mode = solverMode({ cpsatEnabled: cpsatBox.checked, customEnabled: customBox.checked });
+    const profile = profileSelect.value;
+    if (profile === 'cloud') {
+      if (workersInput.dataset.forced !== '1') workersInput.dataset.previous = workersInput.value;
+      workersInput.value = '1';
+      workersInput.disabled = true;
+    } else {
+      workersInput.disabled = false;
+      if (workersInput.dataset.forced === '1') workersInput.value = workersInput.dataset.previous || '0';
+    }
+    workersInput.dataset.forced = profile === 'cloud' ? '1' : '0';
+    if (!mode) {
+      summary.className = 'alert is-bad';
+      modeName.textContent = 'Invalid selection';
+      modeHelp.textContent = 'Enable at least one scheduling engine. Both engines cannot be switched off at the same time.';
+    } else {
+      summary.className = engine.ortools === false ? 'alert is-warn' : 'alert';
+      modeName.textContent = SOLVER_MODES[mode].label;
+      modeHelp.textContent = modeDescriptions[mode];
+    }
+    profileHelp.textContent = profile === 'cloud'
+      ? 'Cloud profile: one CP-SAT worker, a strict time budget, and no speculative custom polishing after CP-SAT.'
+      : 'Local profile: configurable workers and a configurable time budget, with full hybrid optimization.';
+  };
+  [cpsatBox, customBox].forEach((box) => box.addEventListener('change', syncEngineUi));
+  profileSelect.addEventListener('change', syncEngineUi);
+  workersInput.addEventListener('input', syncEngineUi);
+  syncEngineUi();
+
+  api('/api/health', undefined, { timeoutMs: 4000 }).then((health) => {
+    if (!form.isConnected) return;
+    engine.ortools = Boolean(health.ortools);
+    const remote = health.settings;
+    if (engine.ortools) {
+      ortoolsState.textContent = 'Available';
+    } else {
+      ortoolsState.textContent = 'Not installed — CP-SAT is unavailable';
+      cpsatBox.checked = false;
+      cpsatBox.disabled = true;
+      customBox.checked = true;
+      const label = cpsatBox.closest('label');
+      if (label) label.title = 'Install the optional solver extra to enable CP-SAT.';
+    }
+    if (remote && typeof remote.cpsatEnabled === 'boolean') {
+      cpsatBox.checked = Boolean(remote.cpsatEnabled) && engine.ortools;
+      customBox.checked = Boolean(remote.customEnabled) || !engine.ortools;
+      if (remote.profile === 'cloud' || remote.profile === 'local') profileSelect.value = remote.profile;
+      if (remote.workers != null && profileSelect.value !== 'cloud') workersInput.value = String(remote.workers);
+      if (remote.timeBudgetSec != null && form.elements.timeBudgetSec) {
+        form.elements.timeBudgetSec.value = String(remote.timeBudgetSec);
+      }
+    }
+    syncEngineUi();
+  }).catch(() => {
+    if (!form.isConnected) return;
+    ortoolsState.textContent = 'Solver service unavailable';
+    summary.className = 'alert is-warn';
+  });
+
+  const solverSettingsPayload = () => {
+    const payload = {
+      cpsatEnabled: cpsatBox.checked,
+      customEnabled: customBox.checked,
+      profile: profileSelect.value,
+      workers: profileSelect.value === 'cloud' ? 1
+        : Math.max(0, Math.floor(Number(form.elements.engineWorkers.value) || 0)),
+      timeBudgetSec: Number(form.elements.timeBudgetSec.value) || 120,
+      seed: Number(state.settings.seed),
+    };
+    payload.mode = solverMode(payload);
+    return payload;
+  };
+  /* The server keeps the selection too, so a browser clear or restart keeps
+   * the same engine. A rejected selection never reaches localStorage. */
+  const saveSolverSettings = async () => {
+    const payload = solverSettingsPayload();
+    try {
+      const saved = await api('/api/settings', { settings: payload });
+      return { ...payload, ...solverSettingsFrom(saved) };
+    } catch (error) {
+      throw new Error(error.message || 'The scheduling engine settings could not be saved.');
+    }
+  };
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const f = new FormData(form);
@@ -160,6 +283,9 @@ export function render(root, params, rerender) {
       const bad = $$('input[type="number"]', form).find((x) => !x.checkValidity() || x.value === '');
       if (bad) { bad.focus(); throw new Error(`Check the value of “${bad.closest('.field').querySelector('label').textContent}”.`); }
       const value = (name) => Number(f.get(name));
+      const engineModeChosen = solverMode({ cpsatEnabled: cpsatBox.checked, customEnabled: customBox.checked });
+      if (!engineModeChosen) throw new Error('Enable at least one scheduling engine (Google CP-SAT, the Orarium custom engine, or both).');
+      if (engineModeChosen !== 'custom' && engine.ortools === false) throw new Error('Google CP-SAT needs OR-Tools, which is not installed. Enable the Orarium custom engine or install the solver extra.');
       const days = f.getAll('day').map(String);
       if (!days.length) throw new Error('Choose at least one teaching day.');
       const maxDays = Math.min(value('maxDaysPerSection'), days.length);
@@ -171,6 +297,7 @@ export function render(root, params, rerender) {
       if (weekChanged && !await confirmDialog({ title: 'Change the working week?', message: 'Availability for removed days or periods will be removed. You can undo this.', confirmLabel: 'Change week', kind: 'primary' })) return;
       const priorities = Object.fromEntries($$('[data-priority]', form).map((s) => [s.dataset.priority, Number(s.value)]).filter(([, v]) => v !== 1));
       const chosenSlot = (name) => slots.some((slot) => slotId(slot) === value(name)) ? value(name) : slotId(slots.at(-1));
+      const savedSolver = await saveSolverSettings();
       const changed = commit('Change settings', () => {
         const next = ds();
         Object.assign(next.meta, { institution: String(f.get('institution')).trim(), term: String(f.get('term')).trim() });
@@ -197,7 +324,8 @@ export function render(root, params, rerender) {
         });
         applyWeek(next, { days: WEEK.filter((d) => days.includes(d)).concat(days.filter((d) => !WEEK.includes(d))), slots: structuredClone(slots), labWindows, blocked: next.timeGrid.blocked });
       });
-      updateSettings({ quickSec: value('quickSec'), thoroughSec: value('thoroughSec'), seed: value('seed') });
+      updateSettings({ quickSec: value('quickSec'), thoroughSec: value('thoroughSec'),
+                       seed: value('seed'), ...solverSettingsFrom(savedSolver) });
       toast('Settings saved', 'success');
       if (!changed) rerender();
     } catch (error) { formError(error.message); }

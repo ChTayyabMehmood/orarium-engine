@@ -6,7 +6,9 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 
 | Method and path | Request | Success response |
 |---|---|---|
-| `GET /api/health` | — | `{"status": "ok", "service", "checkout", "solver": "cpsat-hybrid" or "custom-only", "ortools": true/false}` |
+| `GET /api/health` | — | `{"status": "ok", "service", "checkout", "solver": "cpsat-hybrid" or "custom-only", "ortools": true/false, "mode", "modeLabel", "modeReady", "profile", "workers", "settings": {...}}` |
+| `GET /api/settings` | — | normalized solver settings plus `modes`, `profiles`, `capabilities` and `warning` |
+| `POST /api/settings` | `{"settings": {"cpsatEnabled", "customEnabled", "profile"?, "workers"?, "timeBudgetSec"?, "seed"?}}` | the saved settings; `400` if both engines are switched off, `422 solver_unavailable` if CP-SAT is required but not installed |
 | `POST /api/preflight` | `{"problem"}` | `{"status", "issues", "capacity", "blocks"}` |
 | `POST /api/solve` | `{"schema": "orarium.solve.request.v1", "problem", "options", "locked"?}` | `{"schedule", "report"}`; `{"schedule", "report", "partial": true}` for an incomplete draft |
 | `POST /api/regenerate` | `{"schema": "orarium.regenerate.request.v1", "problem", "schedule", "selected", "locked"?, "avoid"?, "options"}` | `{"schedule", "report"}` |
@@ -18,19 +20,21 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 | `GET /api/versions` | — | `{"versions": [{"id","name","created","kind","semester"}]}` |
 | `GET /api/versions/{id}` | — | the stored snapshot |
 | `POST /api/versions` | `{"name", "snapshot": {"dataset","schedule"}, "kind"?: "manual" or "auto"}` | `201 {"id"}` |
-| `GET /api/backup` | — | `{"schema": "orarium.backup.v1", "versions": [...]}` |
+| `GET /api/backup` | — | `{"schema": "orarium.backup.v1", "settings": {...}, "versions": [...]}` |
 | `POST /api/backup` | a backup file | `{"added", "skipped"}` |
 | `POST /api/xlsx/read` | `{"content": base64}` | `{"sheets": [{"name","rows"}]}` |
 | `POST /api/xlsx/write` | `{"sheets": [{"name","rows", …layout}]}` | `{"content": base64}` |
 
 Details:
 
-- `options`: `timeLimitSec` (1–300, default 30), `seed` (default 42).
+- `options`: `timeLimitSec` (1–300, default 30; capped by the profile's budget), `seed` (default 42), `mode` (`hybrid`, `cpsat` or `custom`; defaults to the saved setting), `profile` (`local` or `cloud`), `workers` (0 = automatic), `firstValid` (solve only).
+- The engine mode, resource profile and worker count travel with each solve and regenerate request; when omitted, the server's saved `/api/settings` values are used.
 - `locked` for **solve** is a list of placements to keep: `{"offering_id","block_index","day","start_slot","slots","room_id","duration"}`.
 - `selected` and `locked` for **regenerate** are lists of `[offering_id, block_index]`.
 - The schedule sent to **regenerate** may omit blocks; every omitted block must be selected and unlocked.
 - `avoid` lists selected blocks that must leave their current day and start.
-- A regeneration report includes `changed`, `added`, `minimal_change_proven` and `verification`.
+- A regeneration report includes `mode`, `solver_status`, `changed`, `added`, `minimal_change_proven`, `verification`, and `cpsat` statistics when the CP-SAT repair ran.
+- A solve report includes `status`, `solver_status` (`optimal`, `feasible`, `proven_infeasible`, `partial_draft`, `time_limit`, `unknown`, `invalid_input`, `solver_failure`), `mode`, `profile`, `evaluation` and `verification`.
 - **diagnose** recomputes the omissions of a current problem/schedule pair without solving. It is the source the Problems tab uses after reload; each unresolved entry has the teacher, course, sections, duration, usable days, eligible rooms and suggested actions. `proven_infeasible` is true only for a real proof, not a search timeout.
 - **check** accepts an invalid timetable. With `baseline`, `introduced` lists findings that are new or worse in `schedule`. Each finding has a plain-language `message`; `broken` lists `[offering_id, block_index]` that take part.
 - Optional workbook layout keys: `headerRows`, `styles` (cell to `title`, `head`, `time`, `lecture`, `lab`, `free` or `closed`), `widths`, `merges`, `pageBreaks`, `freeze`, `landscape`.
@@ -79,8 +83,11 @@ Malformed version, backup and spreadsheet requests are also reported as errors w
 from orarium_engine import Problem, SolveOptions, solve, verify_summary
 
 problem = Problem.load("problem.json")
-result = solve(problem, SolveOptions(seed=42, time_limit_sec=120, use_sa=True))
+# mode: "hybrid" (default), "cpsat" or "custom"; profile: "local" or "cloud"
+result = solve(problem, SolveOptions(seed=42, time_limit_sec=120, use_sa=True,
+                                     mode="hybrid", profile="local"))
 assert result.report["status"] == "verified_feasible"
+assert result.report["solver_status"] in ("optimal", "feasible")
 assert verify_summary(result.problem, result.schedule)["hard_violations"] == 0
 ```
 

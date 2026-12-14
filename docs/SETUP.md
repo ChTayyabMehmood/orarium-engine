@@ -28,15 +28,15 @@ browser.
 
 Optional groups: `pip install -e ".[test]"` (pytest), `".[browser]"`
 (Playwright for browser tests), `".[solver]"` (Google OR-Tools CP-SAT, which
-the engine uses automatically when installed to find feasibility faster and
-then polish with the custom search), `".[research]"` (NumPy, Matplotlib and
-python-docx for assignment figures and the editable report), or
+enables the Hybrid and CP-SAT-only scheduling modes), `".[research]"` (NumPy,
+Matplotlib and python-docx for assignment figures and the editable report), or
 `".[dev]"` (all of the above plus ruff). The official workbook converter needs
 `".[workbook]"` (openpyxl). The application itself has no third-party runtime
-dependencies; without `.[solver]` it runs exactly as before with the custom
-algorithms only. The launcher prints the active mode, the Generate panel shows
-it, and `GET /api/health` returns `"solver": "cpsat-hybrid"` or
-`"solver": "custom-only"` with an `ortools` boolean.
+dependencies; without `.[solver]` the Orarium custom engine runs alone and every
+mode still produces a verified timetable. The launcher prints the active mode,
+the Generate panel shows it, and `GET /api/health` returns `"solver":
+"cpsat-hybrid"` or `"solver": "custom-only"` with an `ortools` boolean plus the
+selected `mode`, `profile` and `workers`.
 
 | Option | Effect |
 |---|---|
@@ -59,8 +59,15 @@ If this checkout is already running on the selected port, the launcher opens the
 | Section and teacher hours per day, other mandatory rules | **Settings → Mandatory rules** | 7 and 5 |
 | Preferred days, short days, early start, gaps, lunch | **Settings → Student week** | 4 days; days of 4 hours or fewer start by 09:30; lunch off |
 | Priorities | **Settings → Priorities**, or the Generate panel | Balanced |
+| Scheduling engine (CP-SAT, custom, both) and resource profile | **Settings → Scheduling Engine** | Hybrid; Local profile |
 | Quality targets | **Settings → Quality targets** | See the page |
 | Generation time and seed | **Settings → Generation** | Quick 30 s, Thorough 120 s |
+
+The engine selection is stored in the browser and in `solver-settings.json`
+(next to the version database) so it survives restarts, and it is included in
+downloaded backups. The `cloud` profile forces one CP-SAT worker, caps the run
+at `timeBudgetSec` (default 60 s) and skips custom polishing; the `local`
+profile allows configurable workers and the full hybrid.
 
 ### Engine rules
 
@@ -70,11 +77,16 @@ Problems built outside the Studio take `DEFAULT_RULES` from `orarium_engine/mode
 
 | Variable | Effect |
 |---|---|
-| `XDG_DATA_HOME` | Base folder of the version database when the engine/CLI runs directly (default `~/.local/share`) |
+| `XDG_DATA_HOME` | Base folder of the version database and `solver-settings.json` when the engine/CLI runs directly (default `~/.local/share`) |
+| `ORARIUM_DATA_DIR` | Explicit folder for the version database and `solver-settings.json` (overrides `XDG_DATA_HOME`) |
+| `ORARIUM_DISABLE_CPSAT=1` | Never use OR-Tools in this process, whatever mode is selected |
+| `ORARIUM_CPSAT_WORKERS` | Default CP-SAT worker count when a run does not set one |
+| `ORARIUM_CPSAT_MAX_MEMORY_MB` | Cap CP-SAT memory (useful on a cloud host); unset means no cap |
 
 When started through `run_frontend.py`, the version database lives in the
-repository's `.orarium/` folder instead, which is excluded from Git. There are
-no secrets, accounts or configuration files.
+repository's `.orarium/` folder instead, which is excluded from Git. The only
+configuration file the engine writes is `solver-settings.json` (the selected
+engine mode and resource profile); there are no secrets or accounts.
 
 ## Command line
 

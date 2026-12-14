@@ -6,7 +6,7 @@ Most measurements below are on fictional or synthetic data. One official Fall 20
 
 ## Official Fall 2026 workbook
 
-`datasets/official/` contains the real BS(CS&IT) workbook, its converted 23-section dataset and the before/after evidence. The original timetable verified with zero hard violations and 77 student gaps. With visiting teachers' current classes kept in place, the generated week had zero hard violations, 2 student gaps (no section above the 2-gap target) and zero visiting-teacher wish misses in 23.1 s. See [the full study](../datasets/official/README.md).
+`datasets/official/` contains the real BS(CS&IT) workbook, its converted 23-section dataset and the before/after evidence. The original timetable verified with zero hard violations and 77 student gaps. With visiting teachers' current classes kept in place, the generated week had zero hard violations, 7 student gaps (no section above the 2-gap target) and zero visiting-teacher wish misses in 23.9 s. See [the full study](../datasets/official/README.md).
 
 Everything else below was measured on fictional or synthetic data.
 

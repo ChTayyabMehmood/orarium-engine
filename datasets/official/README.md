@@ -39,18 +39,18 @@ to open it in the Studio.
 | Measure | Original workbook | Orarium, visiting classes protected |
 |---|---:|---:|
 | Hard verifier findings | 0 | **0** |
-| Student gaps, all sections | 77 | **2** |
+| Student gaps, all sections | 77 | **7** |
 | Sections above the 2-gap weekly target | 16 / 23 | **0 / 23** |
-| Worst section-week | 6 gaps | **1 gap** |
+| Worst section-week | 6 gaps | **2 gaps** |
 | Visiting-teacher wish misses | 0 | **0** |
-| Soft score | 77,391 | **23,844** |
-| Classes moved | — | 175 |
+| Soft score | 77,391 | **24,862** |
+| Classes moved | — | 172 |
 | Visiting classes locked in place | — | 72 |
-| First feasible / total time | — | 7.4 s / 23.1 s |
+| First feasible / total time | — | 7.6 s / 23.9 s |
 | Algorithm | — | CP-SAT then custom polish |
 
-Without the protection checkbox, the engine reaches **1 gap** but breaks
-**89 visiting-teacher wish units** (soft 157,572). That is the trade-off the
+Without the protection checkbox, the engine reaches **3 gaps** but breaks
+**78 visiting-teacher wish units** (soft 141,477). That is the trade-off the
 new Generate option controls: student compactness can improve, but visiting
 teachers are protected first.
 

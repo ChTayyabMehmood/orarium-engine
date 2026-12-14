@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .context import EngineContext
-from .models import Problem, Schedule
+from .models import Problem, Schedule, room_satisfies_type
 from .validation import validate_problem
 
 
@@ -95,7 +95,7 @@ def verify(problem: Problem, schedule: Schedule, ctx: EngineContext | None = Non
                 if not room.active:
                     violations.append({"type": "ROOM_INACTIVE", "offering": block.offering_id,
                                        "room": room.room_id})
-                if room.type != block.required_room_type:
+                if not room_satisfies_type(room.type, block.required_room_type, room.features):
                     violations.append({"type": "ROOM_TYPE", "offering": block.offering_id,
                                        "room": room.room_id, "expected": block.required_room_type,
                                        "got": room.type})

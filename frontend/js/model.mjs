@@ -436,10 +436,18 @@ export function assignmentCountByCourse(ds) {
   return map;
 }
 
+export function roomFitsRequirement(room, requiredRoomType) {
+  if (!room || requiredRoomType === 'none') return true;
+  if (room.type === requiredRoomType) return true;
+  // A mixed-use lab can host theory; a lab course still requires a lab room.
+  return requiredRoomType === 'lecture' && room.type === 'lab'
+    && (room.features || []).includes('theory');
+}
+
 export function roomCandidatesFor(ds, course, sectionIds, studentCount = null, roomLock = []) {
   if (!course || course.mode === 'online' || course.requiredRoomType === 'none') return [null];
   const strength = studentCount ?? sectionIds.reduce((sum, sid) => sum + (ds.sections.find((s) => s.id === sid)?.strength || 0), 0);
-  return ds.rooms.filter((r) => r.type === course.requiredRoomType
+  return ds.rooms.filter((r) => roomFitsRequirement(r, course.requiredRoomType)
     && Number(r.capacity) >= strength
     && (!(course.roomLock || []).length || course.roomLock.includes(r.id))
     && (!roomLock.length || roomLock.includes(r.id))
@@ -504,7 +512,7 @@ export function validateDataset(ds) {
       const candidates = roomCandidatesFor(ds, course, a.sectionIds, a.studentCount, a.roomLock || []);
       if (!candidates.length) err('No eligible room can host this assignment', `${course.code} · strength ${need}`);
       if (course.requiredRoomType !== 'none' && course.mode !== 'online') {
-        const maxCap = Math.max(0, ...ds.rooms.filter((r) => r.type === course.requiredRoomType).map((r) => Number(r.capacity) || 0));
+        const maxCap = Math.max(0, ...ds.rooms.filter((r) => roomFitsRequirement(r, course.requiredRoomType)).map((r) => Number(r.capacity) || 0));
         if (maxCap < need) warn('Section strength exceeds every eligible room', `${course.code} · ${need} students · largest room ${maxCap}`);
       }
     }
@@ -548,9 +556,11 @@ export function validateDataset(ds) {
     if (load > maxDays * maxDaily) warn('Section load cannot fit inside the day policy', `${s.label} · ${load}h > ${maxDays}×${maxDaily}h`);
   });
   area = 'rooms';
+  const labFeaturesRequired = ds.courses.some((c) => c.type === 'lab'
+    && (c.requiredFeatures || []).length > 0);
   ds.rooms.forEach((r) => {
     if (Number(r.capacity) <= 0) err('Room capacity must be greater than zero', r.name);
-    if (r.type === 'lab' && !r.features.length) warn('Lab has no features; lab courses may not find a match', r.name);
+    if (labFeaturesRequired && r.type === 'lab' && !r.features.length) warn('Lab has no features; lab courses may not find a match', r.name);
     for (const window of r.unavailable || []) {
       if (!ds.timeGrid.days.includes(window.day) || window.slots.some((slot) => !slotIds.includes(slot))) err('Room availability uses an unknown day or slot', r.name);
     }

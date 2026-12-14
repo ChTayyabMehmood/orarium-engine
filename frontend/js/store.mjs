@@ -4,7 +4,44 @@ import { normalizeDataset, normalizeSchedule, reconcile } from './model.mjs';
 export const STORAGE_KEY = 'orarium.studio.v1';
 const UNDO_LIMIT = 30;
 
-export const DEFAULT_SETTINGS = { speed: 'first', quickSec: 30, thoroughSec: 120, seed: 42 };
+export const DEFAULT_SETTINGS = {
+  speed: 'first', quickSec: 30, thoroughSec: 120, seed: 42,
+  cpsatEnabled: true, customEnabled: true, mode: 'hybrid',
+  profile: 'local', workers: 0, timeBudgetSec: 120,
+};
+
+export const SOLVER_MODES = {
+  hybrid: { key: 'hybrid', label: 'Hybrid (CP-SAT + Orarium custom engine)' },
+  cpsat: { key: 'cpsat', label: 'CP-SAT only' },
+  custom: { key: 'custom', label: 'Orarium custom engine only' },
+};
+
+/* ON/ON -> Hybrid, ON/OFF -> CP-SAT only, OFF/ON -> Custom only, OFF/OFF -> invalid. */
+export function solverMode(settings = state.settings) {
+  const cpsat = settings.cpsatEnabled !== false;
+  const custom = settings.customEnabled !== false;
+  if (cpsat && custom) return 'hybrid';
+  if (cpsat) return 'cpsat';
+  if (custom) return 'custom';
+  return null;
+}
+
+/* Merge saved/remote values with defaults while accepting legacy mode-only saves. */
+export function normalizeSettings(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const merged = { ...DEFAULT_SETTINGS, ...source };
+  if (source.cpsatEnabled === undefined && source.customEnabled === undefined
+      && typeof source.mode === 'string' && SOLVER_MODES[source.mode]) {
+    merged.cpsatEnabled = ['hybrid', 'cpsat'].includes(source.mode);
+    merged.customEnabled = ['hybrid', 'custom'].includes(source.mode);
+  }
+  merged.mode = solverMode(merged); // null means an invalid "both off" selection
+  return merged;
+}
+
+export const SOLVER_SETTING_KEYS = ['cpsatEnabled', 'customEnabled', 'mode', 'profile', 'workers', 'timeBudgetSec', 'seed'];
+export const solverSettingsFrom = (value) => Object.fromEntries(
+  SOLVER_SETTING_KEYS.filter((key) => value?.[key] !== undefined).map((key) => [key, value[key]]));
 
 export const state = {
   dataset: null,
@@ -82,7 +119,12 @@ export function undo() {
 }
 
 export function updateSettings(patch) {
-  state.settings = { ...state.settings, ...patch };
+  const next = normalizeSettings({ ...state.settings, ...patch });
+  if (!('cpsatEnabled' in patch) && !('customEnabled' in patch) && patch.mode) {
+    next.cpsatEnabled = ['hybrid', 'cpsat'].includes(patch.mode);
+    next.customEnabled = ['hybrid', 'custom'].includes(patch.mode);
+  }
+  state.settings = next;
   persist();
 }
 
@@ -168,8 +210,17 @@ export async function loadState() {
   }
   state.dataset = normalizeDataset(saved.dataset);
   state.schedule = normalizeSchedule(saved.schedule);
-  const { speed, quickSec, thoroughSec, seed } = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
-  state.settings = { speed, quickSec, thoroughSec, seed };
+  state.settings = normalizeSettings(saved.settings);
+  // The server's saved solver selection survives browser storage clears and
+  // restarts; when it is reachable it is authoritative for the engine mode.
+  try {
+    const remote = await fetch('/api/settings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+    if (remote && typeof remote.cpsatEnabled === 'boolean') {
+      state.settings = normalizeSettings({ ...state.settings, ...solverSettingsFrom(remote) });
+    }
+  } catch {
+    // Offline or browser-only use: keep the locally saved settings.
+  }
   persist();
   return state;
 }

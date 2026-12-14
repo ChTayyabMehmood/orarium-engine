@@ -25,3 +25,5 @@ def test_workbook_hash_and_counts_match_the_committed_manifest():
         assert built[key] == manifest[key], key
     assert len(dataset["assignments"]) == manifest["allocations"]
     assert len(schedule["sessions"]) == manifest["blocks"]
+    assert all(c["requiredRoomType"] == "lab" for c in dataset["courses"]
+               if c["type"] == "lab")

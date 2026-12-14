@@ -96,3 +96,21 @@ def test_verifier_reports_missing_and_duplicate_blocks(solved):
     assert "MISSING_BLOCK" in {v["type"] for v in verify(problem, schedule)}
     schedule.placements.append(copy.deepcopy(schedule.placements[0]))
     assert "DUPLICATE_PLACEMENT" in {v["type"] for v in verify(problem, schedule)}
+
+
+def test_mixed_use_lab_hosts_theory_but_plain_lab_does_not():
+    from orarium_engine.context import EngineContext
+
+    from .factories import make_problem
+
+    problem = make_problem()
+    lab = next(r for r in problem.rooms if r.room_id == "L1")
+    theory_block = next(b for b in EngineContext(problem).block_map.values()
+                        if b.required_room_type == "lecture")
+    lab_block = next(b for b in EngineContext(problem).block_map.values()
+                     if b.required_room_type == "lab")
+    assert "L1" not in EngineContext(problem)._room_candidates(theory_block)
+    lab.features.append("theory")
+    ctx = EngineContext(problem)
+    assert "L1" in ctx._room_candidates(theory_block)
+    assert ctx._room_candidates(lab_block) == ["L1"]

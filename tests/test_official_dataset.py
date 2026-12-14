@@ -48,3 +48,14 @@ def test_official_analysis_shows_the_gap_improvement_and_protected_visiting_teac
     assert optimized["visiting_classes_locked"] > 0
     assert optimized["moved_blocks"] > 0
     assert original["sections_over_target"] > 0
+
+
+def test_lab_courses_keep_lab_requirement_and_mixed_use_rooms_are_explicit():
+    dataset = load("bs-cs-it-fall-2026.json")
+    labs = [c for c in dataset["courses"] if c["type"] == "lab"]
+    assert labs and all(c["requiredRoomType"] == "lab" for c in labs)
+    mixed = [r for r in dataset["rooms"]
+             if r["type"] == "lab" and "theory" in r.get("features", [])]
+    assert {r["name"] for r in mixed} == {"PL1", "SL2"}
+    assert all(r["type"] == "lab" for r in dataset["rooms"]
+               if "lab" in r["name"].lower() or r["name"] in {"PL1", "PL2", "SL1", "SL2"})

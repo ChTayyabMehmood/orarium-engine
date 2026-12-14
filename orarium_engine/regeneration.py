@@ -9,12 +9,15 @@ import random
 import time
 from collections import Counter
 
+from . import cpsat
 from .context import EngineContext
 from .diagnostics import (
     INVALID_INPUT,
     PROTECTED_ILLEGAL,
     PROVEN_INFEASIBLE,
     SEARCH_INCOMPLETE,
+    SOLVER_FAILURE,
+    SOLVER_UNAVAILABLE,
     SolveFailure,
     proofs,
 )
@@ -152,26 +155,93 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
     for key in sorted(missing):
         original[key] = ctx.domains[key][0]
 
-    exact, exhausted = _exact_search(ctx, original, sorted(movable),
-                                     start + 0.5 * options.time_limit_sec, existing)
-    if exhausted and exact is None:
+    # The user-selected mode: CP-SAT only must never call the custom search.
+    mode = options.mode if options.mode in ("hybrid", "cpsat", "custom") else (
+        "hybrid" if options.use_cpsat else "custom")
+    cpsat_result = None
+    cpsat_error = None
+    cpsat_active = (
+        mode in ("hybrid", "cpsat") and cpsat is not None and cpsat.available()
+        and cpsat.applicable(problem))
+    if mode == "cpsat" and not cpsat_active:
         raise SolveFailure(
-            "Every combination of the selected sessions breaks a mandatory rule. "
-            "Expand the scope or unlock sessions.", PROVEN_INFEASIBLE)
+            "CP-SAT only is selected but OR-Tools is not installed. Install the "
+            "optional solver extra or enable the Orarium custom engine.",
+            SOLVER_UNAVAILABLE)
+    if mode == "cpsat":
+        exact, exhausted = None, False
+    else:
+        exact, exhausted = _exact_search(ctx, original, sorted(movable),
+                                         start + 0.5 * options.time_limit_sec, existing)
+        if exhausted and exact is None:
+            raise SolveFailure(
+                "Every combination of the selected sessions breaks a mandatory rule. "
+                "Expand the scope or unlock sessions.", PROVEN_INFEASIBLE)
+
+    if cpsat_active:
+        remaining = deadline - time.perf_counter()
+        if remaining > 0.15:
+            repair_budget = remaining if mode == "cpsat" else max(0.15, remaining * 0.6)
+            try:
+                cpsat_result = cpsat.solve_repair(
+                    ctx, original, movable, existing, repair_budget,
+                    seed=options.seed, worker_count=options.worker_count)
+            except Exception as exc:  # pragma: no cover - defensive
+                cpsat_result, cpsat_error = None, str(exc)
+                if mode == "cpsat":
+                    raise SolveFailure(
+                        f"CP-SAT repair failed: {exc}", SOLVER_FAILURE) from exc
 
     def rank(placements, evaluation):
         return evaluation.hard, sum(placements[k] != original[k] for k in existing), evaluation.soft
 
     rng = random.Random(options.seed)
-    best = dict(exact) if exact is not None else dict(original)
-    for key in movable:
-        if best[key] not in ctx.domains[key]:
-            best[key] = rng.choice(ctx.domains[key])
+    best = dict(exact) if exact is not None else None
+    if (cpsat_result is not None
+            and cpsat_result.status in (cpsat.FEASIBLE, cpsat.OPTIMAL)
+            and cpsat_result.placements is not None):
+        candidate = cpsat_result.placements
+        candidate_eval = ctx.evaluate(candidate)
+        if candidate_eval.hard == 0 and (
+                best is None or rank(candidate, candidate_eval) < rank(best, ctx.evaluate(best))):
+            best = dict(candidate)
+    if best is None:
+        best = dict(original)
+        for key in movable:
+            if best[key] not in ctx.domains[key]:
+                best[key] = rng.choice(ctx.domains[key])
     evaluation = ctx.evaluate(best)
-    stats: dict = {"algorithm": "scoped-exact" if exhausted else "scoped-tabu"}
+    cpsat_stats = None
+    if cpsat_result is not None:
+        cpsat_stats = {
+            "status": cpsat_result.status,
+            "optimal": cpsat_result.status == cpsat.OPTIMAL,
+            "build_sec": round(cpsat_result.build_seconds, 3),
+            "solve_sec": round(cpsat_result.solve_seconds, 3),
+            "objective": cpsat_result.objective,
+            "best_bound": cpsat_result.best_bound,
+            "changed": cpsat_result.changed,
+            "modelled_terms": list(cpsat_result.modelled),
+            "unmodelled_terms": list(cpsat_result.unmodelled),
+        }
+    if cpsat_error:
+        cpsat_stats = {**(cpsat_stats or {}), "error": cpsat_error}
+    stats: dict = {
+        "algorithm": ("cpsat-repair" if mode == "cpsat"
+                      else "scoped-exact" if exhausted else "scoped-tabu"),
+    }
+    if cpsat_stats is not None:
+        stats["cpsat"] = cpsat_stats
     stale = 0
     attempt = 0
-    while time.perf_counter() < deadline and stale < 3:
+    if (mode == "cpsat" and cpsat_result is not None
+            and cpsat_result.status == cpsat.INFEASIBLE
+            and (best is None or evaluation.hard)):
+        raise SolveFailure(
+            "CP-SAT proved that no assignment of the selected sessions satisfies "
+            "the mandatory rules. Expand the scope or unlock sessions.",
+            PROVEN_INFEASIBLE, [{"code": "CPSAT_SCOPE_INFEASIBLE", "solver": "cpsat"}])
+    while mode != "cpsat" and time.perf_counter() < deadline and stale < 3:
         initial = dict(best)
         if attempt and evaluation.hard:
             for key in rng.sample(sorted(movable), max(1, len(movable) // 4)):
@@ -202,7 +272,18 @@ def regenerate(problem: Problem, schedule: Schedule, selected: set[tuple[str, in
     if any(best[key] != original[key] for key in expected - movable):
         raise SolveFailure("Protected sessions changed during regeneration.", SEARCH_INCOMPLETE)
     changed = sum(best[k] != original[k] for k in existing)
-    minimum = None if not exhausted else sum(exact[k] != original[k] for k in existing)
+    minimum = None
+    if cpsat_result is not None and cpsat_result.status == cpsat.OPTIMAL:
+        minimum = cpsat_result.changed
+    if exhausted and exact is not None:
+        exact_changes = sum(exact[k] != original[k] for k in existing)
+        minimum = exact_changes if minimum is None else min(minimum, exact_changes)
     return result, {"verification": verification, "changed": changed, "added": len(missing),
                     "minimal_change_proven": minimum is not None and changed == minimum,
-                    "evaluation": evaluation.to_dict()}
+                    "evaluation": evaluation.to_dict(),
+                    "mode": mode,
+                    "solver_status": (
+                        "optimal" if minimum is not None and changed == minimum
+                        else "feasible" if best is not None else "unknown"),
+                    "locked_preserved": True,
+                    **({"cpsat": cpsat_stats} if cpsat_stats is not None else {})}

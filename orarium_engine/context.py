@@ -9,7 +9,7 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from .models import DEFAULT_RULES, Offering, Placement, Problem
+from .models import DEFAULT_RULES, Offering, Placement, Problem, room_satisfies_type
 
 
 @dataclass(frozen=True)
@@ -289,7 +289,7 @@ class EngineContext:
         for room in self.rooms.values():
             if not room.active:
                 continue
-            if room.type != block.required_room_type:
+            if not room_satisfies_type(room.type, block.required_room_type, room.features):
                 continue
             if room.capacity < block.student_count:
                 continue
@@ -646,7 +646,7 @@ class EngineContext:
                 if room is None or not self._room_ok(place.room_id, place.day, place.slots):
                     hard += 1
                     violations.append({"type": "ROOM_UNAVAILABLE", "offering": block.offering_id})
-                elif room.type != block.required_room_type:
+                elif not room_satisfies_type(room.type, block.required_room_type, room.features):
                     hard += 1
                     violations.append({"type": "ROOM_TYPE", "offering": block.offering_id})
                 elif room.capacity < block.student_count:

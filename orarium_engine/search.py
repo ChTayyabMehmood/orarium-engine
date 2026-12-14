@@ -15,12 +15,15 @@ from .diagnostics import (
     PROTECTED_ILLEGAL,
     PROVEN_INFEASIBLE,
     SEARCH_INCOMPLETE,
+    SOLVER_FAILURE,
+    SOLVER_UNAVAILABLE,
     TIMEOUT,
     SolveFailure,
     proofs,
 )
 from .models import Placement, Problem, Schedule
 from .patterns import assign_patterns
+from .solver_config import CPSAT, CUSTOM, HYBRID, MODES
 
 try:
     from . import cpsat
@@ -47,10 +50,17 @@ class SolveOptions:
     first_valid: bool = False
     # Optional CP-SAT acceleration. When OR-Tools is installed and the problem
     # policy is fully modelled (see cpsat.applicable), the coordinator tries
-    # CP-SAT for feasibility first and polishes its candidate with the custom
-    # search. Set to False (or export ORARIUM_DISABLE_CPSAT=1) for a
-    # custom-only run; the engine always works without OR-Tools.
+    # CP-SAT first and polishes its candidate with the custom search. Set to
+    # False (or export ORARIUM_DISABLE_CPSAT=1) for a custom-only run; the
+    # engine always works without OR-Tools.
     use_cpsat: bool = True
+    # User-selected scheduling mode: "hybrid", "cpsat" or "custom". An empty
+    # string keeps the legacy behaviour controlled by ``use_cpsat``.
+    mode: str = ""
+    # Resource controls (resource profiles set these per run).
+    worker_count: int | None = None
+    profile: str = "local"
+    polish: bool = True
 
 
 @dataclass
@@ -64,6 +74,12 @@ class SolveResult:
 def _rank(evaluation: EvalResult) -> tuple[int, int]:
     """Always prefer fewer hard violations before optimizing preferences."""
     return evaluation.hard, evaluation.soft
+
+
+def _mode_name(options: SolveOptions) -> str:
+    if options.mode in MODES:
+        return options.mode
+    return HYBRID if options.use_cpsat else CUSTOM
 
 
 def _first_valid(ctx: EngineContext, options: SolveOptions, placements: dict, evaluation: EvalResult) -> bool:
@@ -634,6 +650,8 @@ def _draft_result(problem, ctx, placements, options, start, attempts, stats, *, 
                                      "COURSE_HOURS": summary["coverage_violations"] - summary["missing_blocks"]},
                          "violations": []},
         "status": "partial_draft",
+        "solver_status": "proven_infeasible" if proof_infeasible else "partial_draft",
+        "mode": _mode_name(options),
         "partial": True,
         "reason": reason,
         "coverage": {**coverage, "placed_blocks": len(placed), "total_blocks": len(ctx.block_map),
@@ -688,7 +706,7 @@ def _placements_schedule(problem, placements):
 
 
 def _cpsat_stats(result, budget: float) -> dict:
-    return {
+    stats = {
         "status": result.status,
         "budget_sec": round(budget, 2),
         "build_sec": round(result.build_seconds, 2),
@@ -697,7 +715,19 @@ def _cpsat_stats(result, budget: float) -> dict:
                                if result.first_feasible_sec is not None else None),
         "branches": result.branches,
         "conflicts": result.conflicts,
+        "optimal": result.status == cpsat.OPTIMAL,
     }
+    if result.objective is not None:
+        stats["objective"] = result.objective
+    if result.best_bound is not None:
+        stats["best_bound"] = result.best_bound
+    if result.modelled:
+        stats["modelled_terms"] = list(result.modelled)
+    if result.unmodelled:
+        stats["unmodelled_terms"] = list(result.unmodelled)
+    if result.placements is not None and getattr(result, "changed", 0):
+        stats["changed"] = result.changed
+    return stats
 
 
 def _coverage_stats(result) -> dict:
@@ -734,6 +764,129 @@ def _cpsat_budget(options: SolveOptions, remaining: float) -> float:
     return max(2.0, min(0.6 * total, 45.0, remaining - _custom_reserve(total)))
 
 
+def _solve_cpsat_only(problem: Problem, options: SolveOptions, start: float,
+                      deadline: float) -> SolveResult:
+    """CP-SAT only: optimize and return without ever invoking custom search."""
+    if cpsat is None or not cpsat.available():
+        raise SolveFailure(
+            "CP-SAT only is selected but OR-Tools is not installed. Install the "
+            "optional solver extra or enable the Orarium custom engine.",
+            SOLVER_UNAVAILABLE)
+    if not cpsat.applicable(problem):
+        raise SolveFailure(
+            "CP-SAT only is selected but this problem uses a policy the CP-SAT "
+            "model does not cover. Enable Hybrid or the custom engine.",
+            SOLVER_UNAVAILABLE)
+    attempts: list[dict] = []
+    assign_patterns(problem, seed=options.seed, variant=0)
+    if options.locked and problem.rules.get("hard_4day", False):
+        for section in problem.sections:
+            section.active_days = list(problem.time_grid.days)
+    try:
+        ctx = EngineContext(problem, deadline=deadline)
+    except TimeoutError as exc:
+        raise SolveFailure(f"No complete starting schedule: {exc}.", TIMEOUT) from exc
+    illegal = ctx.pin(options.locked)
+    if illegal:
+        raise SolveFailure(
+            "Locked sessions are no longer legal: "
+            + ", ".join(f"{oid} block {index + 1}" for oid, index in illegal[:10])
+            + ". Unlock them or undo the data change.", PROTECTED_ILLEGAL,
+            [{"code": "LOCK_ILLEGAL", "offering": oid, "block": index} for oid, index in illegal])
+    issues = proofs(ctx)
+    if issues:
+        raise SolveFailure(
+            "No complete timetable is possible with this data. "
+            + " ".join(i["message"] for i in issues[:3]), PROVEN_INFEASIBLE, issues[:100])
+
+    from .verifier import verify_summary
+    budget = max(0.5, deadline - time.perf_counter())
+    result = cpsat.solve_optimized(ctx, budget, seed=options.seed,
+                                   worker_count=options.worker_count,
+                                   stop_at_first_solution=options.first_valid)
+    stats = _cpsat_stats(result, budget)
+    attempts.append({"cpsat": dict(stats)})
+    if result.status in (cpsat.FEASIBLE, cpsat.OPTIMAL) and result.placements is not None:
+        evaluation = ctx.evaluate(result.placements)
+        verification = verify_summary(problem, _placements_schedule(problem, result.placements))
+        stats["verifier_findings"] = verification["hard_violations"]
+        if evaluation.hard or verification["hard_violations"]:
+            raise SolveFailure(
+                "CP-SAT returned a placement that failed independent verification.",
+                SOLVER_FAILURE, verification.get("violations", [])[:10])
+        stats["hard"] = 0
+        stats["soft"] = evaluation.soft
+        solver_status = "optimal" if result.status == cpsat.OPTIMAL else "feasible"
+        return _solve_result(
+            problem, ctx, result.placements, options, start, attempts,
+            {"algorithm": "cpsat", "cpsat": stats, "winning_attempt": {"cpsat": stats}},
+            solver_status=solver_status)
+
+    if result.status == cpsat.MODEL_INVALID:
+        raise SolveFailure("CP-SAT rejected the generated model (model_invalid).",
+                           SOLVER_FAILURE, [{"code": "CPSAT_MODEL_INVALID", "solver": "cpsat"}])
+
+    if result.status == cpsat.INFEASIBLE:
+        # With a soft four-day policy, or with locked sessions (which open every
+        # day in the model), the model is complete and infeasibility is a proof.
+        proven = not problem.rules.get("hard_4day", False) or bool(options.locked)
+        remaining = deadline - time.perf_counter()
+        coverage = None
+        cov_stats = None
+        if remaining >= 0.5:
+            coverage = cpsat.solve_max_coverage(
+                ctx, max(0.5, remaining), seed=options.seed + 2,
+                worker_count=options.worker_count)
+            cov_stats = _coverage_stats(coverage)
+            stats["coverage"] = cov_stats
+        if coverage is not None and coverage.placements:
+            proof = proven and coverage.complete_problem_infeasible
+            return _draft_result(
+                problem, ctx, coverage.placements, options, start, attempts,
+                {"algorithm": "cpsat-partial", "cpsat": stats}, coverage=cov_stats,
+                proof_infeasible=proof,
+                reason="proven_infeasible" if proof else "search_incomplete")
+        if proven:
+            raise SolveFailure(
+                "CP-SAT proved that no timetable exists for this data and scope.",
+                PROVEN_INFEASIBLE, [{"code": "CPSAT_INFEASIBLE", "solver": "cpsat"}])
+        raise SolveFailure(
+            "CP-SAT found no complete timetable. This does not prove that none exists.",
+            SEARCH_INCOMPLETE)
+
+    # UNKNOWN (time limit or no solution yet): use any remaining time for the
+    # best conflict-free partial draft, never for the custom engine.
+    remaining = deadline - time.perf_counter()
+    if remaining >= 0.5:
+        coverage = cpsat.solve_max_coverage(
+            ctx, remaining, seed=options.seed + 2, worker_count=options.worker_count)
+        cov_stats = _coverage_stats(coverage)
+        stats["coverage"] = cov_stats
+        if coverage.placements:
+            if coverage.covered_blocks == len(ctx.blocks):
+                evaluation = ctx.evaluate(coverage.placements)
+                verification = verify_summary(
+                    problem, _placements_schedule(problem, coverage.placements))
+                if evaluation.hard == 0 and verification["hard_violations"] == 0:
+                    stats["hard"] = 0
+                    stats["soft"] = evaluation.soft
+                    return _solve_result(
+                        problem, ctx, coverage.placements, options, start, attempts,
+                        {"algorithm": "cpsat", "cpsat": stats,
+                         "winning_attempt": {"cpsat": stats}},
+                        solver_status="feasible")
+            proof = bool(coverage.complete_problem_infeasible)
+            return _draft_result(
+                problem, ctx, coverage.placements, options, start, attempts,
+                {"algorithm": "cpsat-partial", "cpsat": stats}, coverage=cov_stats,
+                proof_infeasible=proof,
+                reason="proven_infeasible" if proof else "search_incomplete")
+    raise SolveFailure(
+        "CP-SAT did not find a complete timetable within the time limit. "
+        "This does not prove that none exists.", TIMEOUT,
+        [{"code": "CPSAT_NO_SOLUTION", "solver": "cpsat", "status": result.status}])
+
+
 def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
     options = options or SolveOptions()
     from .validation import validate_problem
@@ -750,6 +903,9 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
     problem = copy.deepcopy(problem)
     start = time.perf_counter()
     deadline = start + options.time_limit_sec
+    mode = options.mode if options.mode in MODES else (HYBRID if options.use_cpsat else CUSTOM)
+    if mode == CPSAT:
+        return _solve_cpsat_only(problem, options, start, deadline)
     # Reject impossible inputs before spending the search budget.
     try:
         ctx = EngineContext(problem, deadline=deadline)
@@ -777,7 +933,8 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
     partial: tuple[dict, EngineContext, dict, bool] | None = None
 
     use_cpsat = (
-        cpsat is not None
+        mode != CUSTOM
+        and cpsat is not None
         and options.use_cpsat
         and os.environ.get("ORARIUM_DISABLE_CPSAT", "") != "1"
         and cpsat.available()
@@ -813,7 +970,9 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             cpsat_stats = {"status": "skipped", "reason": "empty_domains"}
         else:
             cp_budget = _cpsat_budget(options, deadline - time.perf_counter())
-            cp_result = cpsat.solve_feasibility(cp_ctx, cp_budget, seed=options.seed)
+            cp_result = cpsat.solve_optimized(
+                cp_ctx, cp_budget, seed=options.seed,
+                worker_count=options.worker_count)
             cpsat_stats = _cpsat_stats(cp_result, cp_budget)
         if cp_result is not None and cp_result.status in (cpsat.FEASIBLE, cpsat.OPTIMAL) and cp_result.placements is not None:
             cp_eval = cp_ctx.evaluate(cp_result.placements)
@@ -832,7 +991,8 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             # rule, so CP-SAT infeasibility is a genuine proof.
             cpsat_stats["complete_model"] = "proven_infeasible"
             coverage = cpsat.solve_max_coverage(
-                cp_ctx, max(1.0, deadline - time.perf_counter() - 0.3), seed=options.seed + 2)
+                cp_ctx, max(1.0, deadline - time.perf_counter() - 0.3),
+                seed=options.seed + 2, worker_count=options.worker_count)
             cpsat_stats["coverage"] = _coverage_stats(coverage)
             if coverage.placements:
                 partial = (coverage.placements, cp_ctx, cpsat_stats["coverage"], True)
@@ -848,7 +1008,9 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             remaining = deadline - time.perf_counter()
             coverage_budget = remaining - _custom_reserve(options.time_limit_sec)
             if coverage_budget >= 1.0:
-                coverage = cpsat.solve_max_coverage(cp_ctx, coverage_budget, seed=options.seed + 2)
+                coverage = cpsat.solve_max_coverage(
+                    cp_ctx, coverage_budget, seed=options.seed + 2,
+                    worker_count=options.worker_count)
                 cpsat_stats["coverage"] = _coverage_stats(coverage)
                 if coverage.placements:
                     if coverage.covered_blocks == len(cp_ctx.blocks):
@@ -860,27 +1022,55 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
             cp_eval = cp_ctx.evaluate(complete_candidate)
             attempts.append({"cpsat": cpsat_stats})
             cpsat_recorded = True
-            if options.first_valid:
-                return _solve_result(
-                    problem, cp_ctx, complete_candidate, options, start,
-                    attempts, {"cpsat": cpsat_stats, "winning_attempt": {"cpsat": cpsat_stats}})
-            polished, polished_eval, polish_stats = _polish_feasible(
-                cp_ctx, complete_candidate, cp_eval, options, deadline)
-            cpsat_stats["polish"] = dict(polish_stats)
-            # The CP-SAT candidate is verified. Keep it if polishing somehow
-            # ended in a state the verifier rejects (evaluator disagreement):
-            # a verified incumbent is never lost.
-            polished_verified = verify_summary(
-                problem, _placements_schedule(problem, polished))["hard_violations"]
-            if polished_verified:
-                cpsat_stats["polish_rejected_verifier_findings"] = polished_verified
-                polished, polished_eval = complete_candidate, cp_eval
-            best = (polished, polished_eval, cp_ctx, {
-                "algorithm": "cpsat-then-polish",
-                "cpsat": cpsat_stats,
-                "winning_attempt": {"cpsat": cpsat_stats, "sa": polish_stats.get("sa")},
-            })
-            best_patterns = {s.section_id: list(s.active_days) for s in problem.sections}
+            unmodelled_weight = sum(
+                cp_ctx.weights.get(name, 0)
+                for name in (cp_result.unmodelled if cp_result is not None else ()))
+            optimal_same = (
+                cp_result is not None and cp_result.status == cpsat.OPTIMAL
+                and unmodelled_weight == 0)
+            if optimal_same and not options.first_valid:
+                # Optimality is proven for the same weighted objective, so
+                # polishing cannot improve it. Return the verified incumbent.
+                cpsat_stats["hard"] = 0
+                cpsat_stats["soft"] = cp_eval.soft
+                best = (complete_candidate, cp_eval, cp_ctx, {
+                    "algorithm": "cpsat-optimal",
+                    "cpsat": cpsat_stats,
+                    "winning_attempt": {"cpsat": cpsat_stats},
+                })
+                best_patterns = {s.section_id: list(s.active_days) for s in problem.sections}
+            elif options.first_valid or not options.polish:
+                cpsat_stats["hard"] = 0
+                cpsat_stats["soft"] = cp_eval.soft
+                best = (complete_candidate, cp_eval, cp_ctx, {
+                    "algorithm": "cpsat",
+                    "solver_status": ("optimal" if cp_result is not None
+                                      and cp_result.status == cpsat.OPTIMAL else "feasible"),
+                    "cpsat": cpsat_stats,
+                    "winning_attempt": {"cpsat": cpsat_stats},
+                })
+                best_patterns = {s.section_id: list(s.active_days) for s in problem.sections}
+            else:
+                polished, polished_eval, polish_stats = _polish_feasible(
+                    cp_ctx, complete_candidate, cp_eval, options, deadline)
+                cpsat_stats["polish"] = dict(polish_stats)
+                # The CP-SAT candidate is verified. Keep it if polishing somehow
+                # ended in a state the verifier rejects (evaluator disagreement)
+                # or scored worse: a verified incumbent is never lost.
+                polished_verified = verify_summary(
+                    problem, _placements_schedule(problem, polished))["hard_violations"]
+                if polished_verified or _rank(polished_eval) > _rank(cp_eval):
+                    if polished_verified:
+                        cpsat_stats["polish_rejected_verifier_findings"] = polished_verified
+                    polished, polished_eval = complete_candidate, cp_eval
+                cpsat_stats["hard"] = 0
+                cpsat_stats["soft"] = polished_eval.soft
+                best = (polished, polished_eval, cp_ctx, {
+                    "algorithm": "cpsat-then-polish",
+                    "cpsat": cpsat_stats,
+                    "winning_attempt": {"cpsat": cpsat_stats, "sa": polish_stats.get("sa")},
+                })
+                best_patterns = {s.section_id: list(s.active_days) for s in problem.sections}
         if use_cpsat and cpsat_stats is not None and not cpsat_recorded:
             attempts.append({"cpsat": cpsat_stats})
             cpsat_recorded = True
@@ -1037,13 +1227,16 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                                  coverage={"status": "heuristic", "optimal": False,
                                            "complete_problem_infeasible": False},
                                  reason="search_incomplete")
-        return _solve_result(problem, ctx, placements, options, start, attempts, stats)
+        return _solve_result(problem, ctx, placements, options, start, attempts, stats,
+                             solver_status=stats.get("solver_status"))
     placements = polish_early_starts(
         ctx, placements, time.perf_counter() + min(3.0, 0.1 * options.time_limit_sec))
-    return _solve_result(problem, ctx, placements, options, start, attempts, stats)
+    return _solve_result(problem, ctx, placements, options, start, attempts, stats,
+                         solver_status=stats.get("solver_status"))
 
 
-def _solve_result(problem, ctx, placements, options, start, attempts, stats):
+def _solve_result(problem, ctx, placements, options, start, attempts, stats,
+                  solver_status: str | None = None):
     # Incremental scores omit detailed metrics; rebuild them for the final result.
     evaluation = ctx.evaluate(placements)
     schedule = _schedule(ctx, placements, options, {
@@ -1054,13 +1247,21 @@ def _solve_result(problem, ctx, placements, options, start, attempts, stats):
     schedule.metrics = evaluation.to_dict()
     from .verifier import verify_summary
     verification = verify_summary(problem, schedule)
+    verified = verification["hard_violations"] == 0
+    if solver_status is None:
+        if stats.get("algorithm") == "cpsat-optimal":
+            solver_status = "optimal"
+        solver_status = solver_status or ("feasible" if verified else "violations")
     report = {
         "elapsed_sec": round(time.perf_counter() - start, 3),
         "attempts": attempts,
         "precheck": ctx.precheck(),
         "evaluation": evaluation.to_dict(),
         "verification": verification,
-        "status": "verified_feasible" if verification["hard_violations"] == 0 else "violations",
+        "status": "verified_feasible" if verified else "violations",
+        "solver_status": solver_status,
+        "mode": _mode_name(options),
+        "profile": options.profile,
         "patterns": {s.section_id: list(s.active_days) for s in problem.sections},
     }
     return SolveResult(schedule=schedule, evaluation=evaluation, problem=problem, report=report)

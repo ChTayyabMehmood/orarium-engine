@@ -8,7 +8,7 @@
 | Deployment | One local coordinator; no accounts or concurrent editing; one solve at a time |
 | Teaching | Teachers are not assigned automatically: allocations are input. One teacher per allocation; no course precedence |
 | Pre-flight | Checks necessary conditions only; some impossible data is reported just as incomplete search |
-| Optimality | Results are feasible and improved, not proven optimal; large instances often use a fifth day |
+| Optimality | The custom engine and hybrid results are feasible and improved, not proven optimal. Only `cpsat` mode (and the CP-SAT step of `hybrid`) can prove optimality, and only for the modelled objective; the report says `optimal` only then. Large instances often use a fifth day |
 | Early starts | A preference; shared teachers and rooms can force late short days |
 | Reproducibility | Results depend on seed, time limit and machine speed |
 | Find another time | Only classes sharing the teacher or a section may shift to make room |
@@ -21,7 +21,8 @@
 | Language | English only |
 | Duplication | The Studio-to-engine mapping is implemented in JavaScript and, for the command line, in Python |
 | Server | The library returns schedules with violations marked in the report; callers must check |
-| CP-SAT | Optional (`solver` extra) and used for feasibility only; it optimises no soft objective. It models every mandatory rule, including the hard section gap cap. At department scale it starts from 20 s, and a custom-search reserve is kept so a CP-SAT timeout cannot starve the fallback. A *proven infeasible* report requires an optimal maximum-coverage model below full coverage. Without OR-Tools the engine is custom-only. |
+| CP-SAT | Optional (`solver` extra). The complete optimizer models every mandatory rule plus every soft term except `s6_teacher_balance` (integer teacher-day balance, reported as unmodelled and left to the custom engine). It is selected only in `hybrid`/`cpsat` modes. At department scale the model build can take several seconds and a first solution 10–20 s; a custom-search reserve is kept so a CP-SAT timeout cannot starve the fallback, and the 20 s floor still applies in hybrid. A *proven infeasible* report requires a pre-flight proof or an optimal maximum-coverage model below full coverage. Without OR-Tools only `custom` mode runs, and a CP-SAT-only request returns `solver_unavailable` |
+| Engine modes | The two Settings toggles select Hybrid, CP-SAT-only or Custom-only; both off is refused. The mode is stored in the browser and in `solver-settings.json`, and travels in backups |
 | Partial drafts | When the whole week cannot be scheduled, the engine returns a conflict-free incomplete draft with per-block explanations. Its coverage is only proven optimal when the report says so; otherwise it is the best found within the budget, and the week may still be completable with more time or data changes. |
 
 ## Independent audit

@@ -7,6 +7,7 @@ pytest -q                                # production and archived tests
 node frontend/tests/engine.test.mjs      # browser-side logic
 node frontend/tests/persistence.test.mjs # autosave on page exit
 node frontend/tests/quick-json.test.mjs  # partial JSON import and API errors
+node frontend/tests/solver-settings.test.mjs  # engine toggles, modes and controls
 ```
 
 Browser workflows need Playwright plus an installed Chrome or Chromium
@@ -20,10 +21,16 @@ run genuinely includes the browser suite.
 verifier parity, locks, availability, infeasibility proofs, timeout semantics
 and the custom-only fallback). It is skipped when the `solver` extra is not
 installed; the custom-only engine is covered by the rest of the suite.
+`tests/test_solver_modes.py` covers mode selection and persistence, custom-only
+without OR-Tools, CP-SAT-only, hybrid incumbent preservation, cross-mode hard
+constraint agreement, `solver_status`, CP-SAT repair and backup restore of the
+settings; `tests/test_solver_settings_api.py` covers the `/api/settings`
+endpoint, the invalid "both off" selection and the cloud budget cap.
 
 | File | Covers |
 |---|---|
 | `tests/test_engine.py`, `test_university_rules.py` | Solving and departmental rules |
+| `tests/test_solver_modes.py`, `test_solver_settings_api.py` | Engine modes, `/api/settings`, profiles, CP-SAT-only, custom-only, repair |
 | `tests/test_verifier_rules.py` | The verifier rejects deliberate rule breaches |
 | `tests/test_incremental.py`, `test_parity.py` | Incremental and full scoring agree |
 | `tests/test_editing.py` | Early starts, explanations, legal places, missing and "another time" regeneration, publish refusal, workbook layout, shared weights |
