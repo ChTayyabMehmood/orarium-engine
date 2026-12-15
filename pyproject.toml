@@ -47,6 +47,9 @@ orarium-engine = "orarium_engine.cli:main"
 [tool.vercel]
 entrypoint = "app:app"
 
+[tool.vercel.fastapi.static]
+cdn = true
+
 [tool.setuptools.packages.find]
 include = ["orarium_engine*"]
 exclude = ["tests*", "extra*"]
