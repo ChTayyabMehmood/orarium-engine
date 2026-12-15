@@ -93,12 +93,9 @@ def _json(payload, status: int = 200, headers: dict | None = None) -> JSONRespon
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Create the tables once per instance. A missing database must not take the
-    # process down: health and auth report it, and protected calls fail closed.
-    try:
-        store.get_store()
-    except Exception:  # noqa: BLE001 - reported by the endpoints
-        traceback.print_exc()
+    # Storage is initialized lazily by API/auth handlers. Static Studio assets
+    # should not wait for a Neon connection during a cold start, and a missing
+    # database must not take the process down before health/auth can report it.
     yield
 
 
@@ -142,9 +139,21 @@ async def unhandled(_request: Request, exc: Exception):
 # --------------------------------------------------------------------------
 @app.get("/api/auth/status")
 async def auth_status(request: Request):
+    cookie = request.cookies.get(auth.SESSION_COOKIE)
+    # The initial Studio request has no cookie. Avoid opening Neon just to
+    # answer the unauthenticated state; login and cookie-bearing checks still
+    # use the database-backed session store below.
+    if not cookie:
+        return {
+            "required": auth.auth_required(),
+            "configured": auth.auth_configured(),
+            "authenticated": False,
+            "csrf": None,
+            "deployment": "cloud",
+        }
     try:
         service = auth.AuthService()
-        session = service.session_from_cookie(request.cookies.get(auth.SESSION_COOKIE))
+        session = service.session_from_cookie(cookie)
     except Exception as exc:  # noqa: BLE001 - storage outage fails closed
         code, payload = error_response(exc)
         return _json(payload, code)

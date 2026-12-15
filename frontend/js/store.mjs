@@ -231,6 +231,14 @@ async function latestSavedVersion() {
   }
 }
 
+async function latestSettings() {
+  try {
+    return await api('/api/settings', undefined, { timeoutMs: 10000 });
+  } catch {
+    return null;
+  }
+}
+
 export async function demoWork() {
   const read = (path) => fetch(path, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${path}: HTTP ${r.status}`))));
   const [dataset, schedule] = await Promise.all([read('data/seed.json'), read('data/seed-schedule.json').catch(() => null)]);
@@ -241,7 +249,10 @@ export async function loadState() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { saved = null; }
   const localSaved = saved;
-  const workspace = await latestWorkspace();
+  const [workspace, remoteSettings] = await Promise.all([
+    latestWorkspace(),
+    latestSettings(),
+  ]);
   state.workspaceAvailable = workspace.available;
   const remote = workspace.value;
   state.workspaceRevision = workspace.available ? Number(remote?.revision || 0) : null;
@@ -257,8 +268,15 @@ export async function loadState() {
     saved = { ...remoteSnapshot, savedAt: remote?.updated || remoteSnapshot.dataset.meta?.updatedAt };
     state.source = 'recovered';
   } else if (!saved?.dataset) {
-    saved = await latestSavedVersion();
-    state.source = 'recovered';
+    // There is no dependency between the saved-version lookup and the seed
+    // files. Fetch both while the database request is in flight rather than
+    // making a new coordinator wait through each cold Neon request in turn.
+    const [savedVersion, demo] = await Promise.all([
+      latestSavedVersion(),
+      demoWork(),
+    ]);
+    saved = savedVersion || demo;
+    state.source = savedVersion ? 'recovered' : 'seed';
   }
   if (!saved?.dataset) {
     saved = await demoWork();
@@ -270,13 +288,8 @@ export async function loadState() {
   state.localSavedAt = saved.savedAt || state.dataset.meta?.updatedAt || null;
   // The server's saved solver selection survives browser storage clears and
   // restarts; when it is reachable it is authoritative for the engine mode.
-  try {
-    const remote = await fetch('/api/settings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
-    if (remote && typeof remote.cpsatEnabled === 'boolean') {
-      state.settings = normalizeSettings({ ...state.settings, ...solverSettingsFrom(remote) });
-    }
-  } catch {
-    // Offline or browser-only use: keep the locally saved settings.
+  if (remoteSettings && typeof remoteSettings.cpsatEnabled === 'boolean') {
+    state.settings = normalizeSettings({ ...state.settings, ...solverSettingsFrom(remoteSettings) });
   }
   persist();
   // A browser copy that was edited while the server was unavailable may be
