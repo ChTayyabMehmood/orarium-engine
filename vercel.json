@@ -4,7 +4,7 @@
   "functions": {
     "app.py": {
       "maxDuration": 300,
-      "excludeFiles": "{extra/**,tests/**,docs/**,datasets/**,tools/**,examples/**,University_Final_Timetable/**,univeristy_real_datasets.json,*.md,*.log,.orarium/**,.venv/**,venv/**,.git/**,.github/**,.pytest_cache/**,.ruff_cache/**,**/__pycache__/**,**/*.pyc,**/*.pyo,**/*.egg-info/**,engine_output/**}"
+      "excludeFiles": "{extra/**,tests/**,docs/**,datasets/**,tools/**,examples/**,University_Final_Timetable/**,univeristy_real_datasets.json,*.xlsx,*.md,*.log,.orarium/**,**/__pycache__/**,**/*.pyc,engine_output/**}"
     }
   },
   "headers": [
