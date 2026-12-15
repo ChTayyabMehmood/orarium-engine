@@ -8,6 +8,11 @@ version = "0.1.0"
 description = "Single-department university timetable generator with independent verification"
 readme = "README.md"
 requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.117.1,<1",
+    "psycopg[binary]>=3.2,<4",
+    "ortools>=9.8,<10",
+]
 license = { text = "MIT" }
 authors = [{ name = "Tayyab Mehmood" }]
 keywords = ["timetabling", "scheduling", "university", "department", "tabu-search", "verification"]
