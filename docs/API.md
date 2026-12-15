@@ -2,11 +2,14 @@
 
 ## HTTP (local server)
 
-Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` requires `Content-Type: application/json` and, if an `Origin` is sent, the same origin. Bodies are limited to 8 MB (64 MB for backup restore). There is no authentication.
+Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` requires `Content-Type: application/json` and, if an `Origin` is sent, the same origin. Bodies are limited to 8 MB (64 MB for local backup restore). There is no authentication locally. The hosted adapter requires the coordinator session and CSRF header for writes, and limits ordinary request bodies to 4 MB.
 
 | Method and path | Request | Success response |
 |---|---|---|
-| `GET /api/health` | — | `{"status": "ok", "service", "checkout", "solver": "cpsat-hybrid" or "custom-only", "ortools": true/false, "mode", "modeLabel", "modeReady", "profile", "workers", "settings": {...}}` |
+| `GET /api/health` | — | `{"status": "ok", "service", "deployment", "storage", "checkout", "solver", "ortools", "mode", "modeLabel", "modeReady", "profile", "workers", "settings"}` |
+| `GET /api/auth/status` | — | `{"required", "configured", "authenticated", "csrf", "deployment"}` (cloud) |
+| `POST /api/auth/login` | `{"password"}` | `{"ok", "csrf", "expires"}` and an HttpOnly session cookie |
+| `POST /api/auth/logout` | `{}` + CSRF header | `{"ok"}` and an expired cookie |
 | `GET /api/settings` | — | normalized solver settings plus `modes`, `profiles`, `capabilities` and `warning` |
 | `POST /api/settings` | `{"settings": {"cpsatEnabled", "customEnabled", "profile"?, "workers"?, "timeBudgetSec"?, "seed"?}}` | the saved settings; `400` if both engines are switched off, `422 solver_unavailable` if CP-SAT is required but not installed |
 | `POST /api/preflight` | `{"problem"}` | `{"status", "issues", "capacity", "blocks"}` |
@@ -20,6 +23,8 @@ Base address `http://127.0.0.1:8000`. Requests must come from localhost; `POST` 
 | `GET /api/versions` | — | `{"versions": [{"id","name","created","kind","semester"}]}` |
 | `GET /api/versions/{id}` | — | the stored snapshot |
 | `POST /api/versions` | `{"name", "snapshot": {"dataset","schedule"}, "kind"?: "manual" or "auto"}` | `201 {"id"}` |
+| `GET /api/workspace` | — | `{"revision", "updated", "snapshot"}`; an empty workspace has revision `0` and a null snapshot |
+| `POST /api/workspace` | `{"expectedRevision", "snapshot": {"dataset","schedule"}, "historyName"?: string}` | the new revision; stale revisions return `409 workspace_conflict` |
 | `GET /api/backup` | — | `{"schema": "orarium.backup.v1", "settings": {...}, "versions": [...]}` |
 | `POST /api/backup` | a backup file | `{"added", "skipped"}` |
 | `POST /api/xlsx/read` | `{"content": base64}` | `{"sheets": [{"name","rows"}]}` |
@@ -34,7 +39,9 @@ Details:
 - The schedule sent to **regenerate** may omit blocks; every omitted block must be selected and unlocked.
 - `avoid` lists selected blocks that must leave their current day and start.
 - A regeneration report includes `mode`, `solver_status`, `changed`, `added`, `minimal_change_proven`, `verification`, and `cpsat` statistics when the CP-SAT repair ran.
-- A solve report includes `status`, `solver_status` (`optimal`, `feasible`, `proven_infeasible`, `partial_draft`, `time_limit`, `unknown`, `invalid_input`, `solver_failure`), `mode`, `profile`, `evaluation` and `verification`.
+- A solve report includes `status`, `solver_status` (`optimal`, `feasible`, `proven_infeasible`, `partial_draft`, `time_limit`, `unknown`, `invalid_input`, `solver_failure`), `mode`, `profile`, `evaluation` and `verification`. Solve and regenerate responses also carry a `generation` token.
+- Cloud deployments return `401` without a coordinator session, `403` on a state-changing request without the `X-Orarium-CSRF` header, `429` when the login or expensive-request limit is hit, and `503` when production credentials are missing or the database is unavailable.
+- Cloud request bodies are limited to 4 MB (Vercel's ordinary limit is 4.5 MB). Backup restore is supported while the JSON file fits that limit; backup download drops automatic snapshots first and adds `truncated: true` when it does.
 - **diagnose** recomputes the omissions of a current problem/schedule pair without solving. It is the source the Problems tab uses after reload; each unresolved entry has the teacher, course, sections, duration, usable days, eligible rooms and suggested actions. `proven_infeasible` is true only for a real proof, not a search timeout.
 - **check** accepts an invalid timetable. With `baseline`, `introduced` lists findings that are new or worse in `schedule`. Each finding has a plain-language `message`; `broken` lists `[offering_id, block_index]` that take part.
 - Optional workbook layout keys: `headerRows`, `styles` (cell to `title`, `head`, `time`, `lecture`, `lab`, `free` or `closed`), `widths`, `merges`, `pageBreaks`, `freeze`, `landscape`.

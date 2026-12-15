@@ -1,0 +1,42 @@
+# Files Vercel does not need to upload. The function bundle is further
+# restricted by excludeFiles in vercel.json; this list keeps private data and
+# development artefacts out of the deployment entirely.
+.git/
+.github/
+.venv/
+venv/
+env/
+.orarium/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.egg-info/
+*.log
+engine_output/
+.idea/
+.vscode/
+.DS_Store
+
+# Private university data and academic material.
+datasets/
+University_Final_Timetable/
+univeristy_real_datasets.json
+extra/
+ORARIUM_AUDIT.md
+*.xlsx
+
+# Development and evidence that the running app does not read.
+tests/
+tools/
+docs/
+examples/
+DESIGN.md
+PRODUCT_PLAN.md
+IMPLEMENTATION_CHECKLIST.md
+# Local secrets (Vercel environment variables hold production values).
+.env
+.env.*
+!.env.example

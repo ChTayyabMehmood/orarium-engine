@@ -13,12 +13,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: pip install -e ".[test,browser,solver,workbook]" "ruff==0.17.6"
+      - run: pip install -e ".[test,browser,solver,workbook,cloud]" "ruff==0.17.6"
       - run: python -m playwright install --with-deps chromium
-      - run: ruff check orarium_engine tests examples run_frontend.py extra tools
+      - run: ruff check orarium_engine tests examples run_frontend.py extra tools app.py
       - run: pytest -q
         env:
           ORARIUM_REQUIRE_BROWSER: "1"
       - run: node frontend/tests/engine.test.mjs
       - run: node frontend/tests/persistence.test.mjs
       - run: node frontend/tests/quick-json.test.mjs
+      - run: node frontend/tests/solver-settings.test.mjs
+      - run: node frontend/tests/cloud-session.test.mjs
+      - run: node frontend/tests/workspace-sync.test.mjs

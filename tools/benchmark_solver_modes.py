@@ -209,8 +209,10 @@ class PeakRSS:
 def solve_options(mode: str, profile: str, seed: int, seconds: float,
                   first_valid: bool = False) -> SolveOptions:
     controls = solver_config.run_controls({"profile": profile}, profile=profile)
-    budget = solver_config.effective_time_limit({"profile": profile, "timeBudgetSec": 60},
-                                                seconds, profile)
+    # The benchmark budget *is* the requested budget; the profile's saved cap
+    # must not silently shorten a 120 s measurement to 60 s.
+    budget = solver_config.effective_time_limit(
+        {"profile": profile, "timeBudgetSec": max(1, int(seconds))}, seconds, profile)
     return SolveOptions(seed=seed, time_limit_sec=budget, restarts=1, pattern_variants=1,
                         use_sa=True, mode=mode, worker_count=controls["workers"],
                         profile=profile, polish=controls["polish"], first_valid=first_valid)

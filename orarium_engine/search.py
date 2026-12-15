@@ -758,7 +758,9 @@ def _cpsat_budget(options: SolveOptions, remaining: float) -> float:
     Measured on the 27-section Studio workload, CP-SAT needs 10-17 s to find a
     complete week, while the maximum-coverage model is slower to reach full
     coverage. The feasibility model therefore gets the larger share, but the
-    custom reserve is never handed to CP-SAT.
+    custom reserve is never handed to CP-SAT. Cloud benchmarks at a 30 s budget
+    showed the split can leave the custom engine short on very large instances;
+    hybrid therefore skips the probe there (see the ``use_cpsat`` gate).
     """
     total = options.time_limit_sec
     return max(2.0, min(0.6 * total, 45.0, remaining - _custom_reserve(total)))
@@ -940,10 +942,16 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
         and cpsat.available()
         and cpsat.applicable(problem)
         and options.time_limit_sec >= 2.0
-        # At department scale CP-SAT's model and first solution take longer
-        # than a very short budget, while the custom search can still construct
-        # a week. Keep the hybrid from being worse than custom-only there.
+        # Short budgets at department scale: CP-SAT's model and first solution
+        # consume the time the custom engine needs to construct a complete week.
         and not (options.time_limit_sec < 20.0 and len(ctx.block_map) > 50)
+        # Measured cloud runs: CP-SAT-only timed out on 247-258 block instances
+        # at 30 s and 60 s, while the same budget let the custom engine finish.
+        # Hybrid therefore skips the CP-SAT probe below 120 s on large data and
+        # spends the whole budget on the engine that can complete it. An
+        # explicit `cpsat` mode is never gated.
+        and not (mode == HYBRID and len(ctx.block_map) > 150
+                 and options.time_limit_sec < 120.0)
     )
     if use_cpsat and time.perf_counter() < deadline:
         # A consistent day pattern must be set before building CP-SAT domains.
@@ -1002,22 +1010,13 @@ def solve(problem: Problem, options: SolveOptions | None = None) -> SolveResult:
                     PROVEN_INFEASIBLE,
                     [{"code": "CPSAT_INFEASIBLE", "solver": "cpsat"}])
         elif cp_result is not None and cp_result.status == cpsat.UNKNOWN:
-            # No complete timetable was found in time. Use any time beyond the
-            # custom reserve for the best partial draft; the custom search then
-            # gets its reserved slice instead of starting with nothing left.
-            remaining = deadline - time.perf_counter()
-            coverage_budget = remaining - _custom_reserve(options.time_limit_sec)
-            if coverage_budget >= 1.0:
-                coverage = cpsat.solve_max_coverage(
-                    cp_ctx, coverage_budget, seed=options.seed + 2,
-                    worker_count=options.worker_count)
-                cpsat_stats["coverage"] = _coverage_stats(coverage)
-                if coverage.placements:
-                    if coverage.covered_blocks == len(cp_ctx.blocks):
-                        complete_candidate = coverage.placements
-                    else:
-                        partial = (coverage.placements, cp_ctx, cpsat_stats["coverage"],
-                                   coverage.complete_problem_infeasible)
+            # No complete candidate. Do not spend the remaining time on the
+            # coverage model: the custom engine needs that budget to finish a
+            # complete week (a 120 s cloud run that gave coverage 57 s returned
+            # a partial draft, while the same custom budget alone completed).
+            # If the custom search also fails, the final fallback builds a
+            # conflict-free subset instead.
+            cpsat_stats["coverage_skipped"] = "custom_engine_first"
         if complete_candidate is not None:
             cp_eval = cp_ctx.evaluate(complete_candidate)
             attempts.append({"cpsat": cpsat_stats})

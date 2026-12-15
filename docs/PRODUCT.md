@@ -33,4 +33,4 @@ Items 1, 2 and 4 are open: real data has not been supplied.
 
 ## Not goals
 
-A general-purpose scheduler for any institution, a multi-tenant or cloud service, a benchmark competitor, a research platform, a mobile application, or a guarantee of the best possible timetable.
+A general-purpose scheduler for any institution, a multi-tenant service, a benchmark competitor, a research platform, a mobile application, or a guarantee of the best possible timetable. A single-coordinator hosted deployment for demonstration is supported; multi-tenant administration is not.

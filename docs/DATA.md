@@ -4,15 +4,23 @@
 
 | Data | Location | Notes |
 |---|---|---|
-| Working dataset, timetable, generation settings | Browser `localStorage`, key `orarium.studio.v1` | Per browser and address |
+| Working dataset, timetable, generation settings | Browser `localStorage`, key `orarium.studio.v1`; hosted workspace is revisioned in the database | Local copy is per browser; the hosted working dataset is shared across the coordinator's devices |
 | Saved and automatic versions | SQLite, `~/.local/share/orarium/history.sqlite3` (or under `$XDG_DATA_HOME`) | Shared by all browsers on the computer |
+| Cloud versions, settings, sessions and leases | PostgreSQL (Neon) when `ORARIUM_DATABASE_URL` is set | Shared by every Vercel instance; see [DEPLOYMENT_VERCEL.md](DEPLOYMENT_VERCEL.md) |
 | Backup files | Wherever the operator saves them | JSON, schema `orarium.backup.v1` |
 
-If `localStorage` is empty, the Studio recovers the latest saved version.
+The Studio prefers the newest hosted workspace when it is available and keeps a
+browser copy for offline/local recovery. Hosted writes use an expected revision;
+a stale browser receives a conflict instead of overwriting newer work. If
+`localStorage` is empty, the Studio recovers the latest hosted workspace or
+saved version.
 
 ## Database
 
-One table:
+Local deployments use SQLite tables for versions, settings, sessions, leases,
+rate limits and the current workspace. The cloud deployment stores the same
+records in PostgreSQL; `orarium_engine/migrations/001_init.sql` is the reviewed
+DDL and the app applies it idempotently.
 
 ```sql
 CREATE TABLE versions (
@@ -25,7 +33,7 @@ CREATE TABLE versions (
 );
 ```
 
-Automatic versions are de-duplicated and only the newest 40 are kept. Manual and published versions are never pruned. Restoring a backup only adds entries and validates the whole file first.
+Automatic versions are de-duplicated and only the newest 40 are kept. Manual and published versions are never pruned. Restoring a backup only adds entries and validates the whole file first. The hosted adapter accepts backup restores up to its 4 MB request limit; larger files must be split or restored through the database/CLI.
 
 ## Studio dataset (`orarium.dataset.v1`)
 

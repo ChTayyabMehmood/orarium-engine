@@ -20,3 +20,9 @@ env/
 
 # Private local timetable history and workbook data.
 .orarium/
+
+# Hosted deployment secrets and Vercel CLI metadata.
+.env
+.env.*
+!.env.example
+.vercel/

@@ -5,7 +5,11 @@
 | Area | Limitation |
 |---|---|
 | Acceptance | One real official Fall 2026 workbook was converted and improved in a before/after study; no signed departmental acceptance yet |
-| Deployment | One local coordinator; no accounts or concurrent editing; one solve at a time |
+| Deployment | One local coordinator; no accounts or concurrent editing; one solve at a time. The cloud adapter is implemented and tested locally, but no public Vercel deployment has been performed |
+| Cloud measurement | Vercel resource figures are simulated with the cloud profile (one CP-SAT worker, 240 s cap); peak RSS and bundle size must be confirmed in a real deployment |
+| Cloud bundle | The function includes OR-Tools, NumPy and pandas (~230 MB estimated). The 500 MB standard limit is comfortable today; a future dependency could require Large Functions |
+| Cloud backups | Vercel's 4.5 MB request limit bounds backup *restore* in the cloud to files that fit the 4 MB application limit; export drops automatic snapshots first and marks the result `truncated`. Large histories need the CLI against Neon |
+| Cloud filesystem | The serverless filesystem is ephemeral; only SQLite local runs use files. Vercel always uses PostgreSQL |
 | Teaching | Teachers are not assigned automatically: allocations are input. One teacher per allocation; no course precedence |
 | Pre-flight | Checks necessary conditions only; some impossible data is reported just as incomplete search |
 | Optimality | The custom engine and hybrid results are feasible and improved, not proven optimal. Only `cpsat` mode (and the CP-SAT step of `hybrid`) can prove optimality, and only for the modelled objective; the report says `optimal` only then. Large instances often use a fifth day |

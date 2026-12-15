@@ -26,12 +26,18 @@ export const SOLVER_STATUS_LABELS = {
 };
 
 export class ApiError extends Error {
-  constructor(message, status, issues = []) {
+  constructor(message, status, issues = [], details = {}) {
     super(message);
     this.status = status;
     this.issues = issues;
+    this.details = details;
   }
 }
+
+/* The coordinator session's CSRF token, fetched after sign-in. */
+let csrfToken = '';
+export const setCsrf = (value) => { csrfToken = value || ''; };
+export const csrf = () => csrfToken;
 
 export async function api(path, body, { timeoutMs = 60000, token = '', method } = {}) {
   const controller = new AbortController();
@@ -41,20 +47,29 @@ export async function api(path, body, { timeoutMs = 60000, token = '', method } 
     try {
       res = await fetch(path, {
         method: method || (body === undefined ? 'GET' : 'POST'),
-        headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: {
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(csrfToken ? { 'X-Orarium-CSRF': csrfToken } : {}),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
         cache: 'no-store',
+        credentials: 'same-origin',
       });
     } catch (error) {
       if (controller.signal.aborted) throw new ApiError('The solver did not answer within the time limit.', 'timeout');
-      throw new ApiError(`Could not reach the local solver service (${error.message}). Start it with python3 run_frontend.py.`, 'unreachable');
+      throw new ApiError(`Could not reach the Orarium service (${error.message}). If you are running locally, start it with python3 run_frontend.py; otherwise check your connection and reload.`, 'unreachable');
     }
     const data = await res.json().catch(() => null);
+    if (res.status === 401 || res.status === 403) {
+      globalThis.dispatchEvent?.(new CustomEvent('orarium:unauthorised'));
+      throw new ApiError(data?.error || 'Your session has ended. Sign in again.', 'unauthorised', data?.issues || []);
+    }
     if (!data && (res.status === 404 || res.status === 501)) {
       throw new ApiError(`The server at this address does not provide ${path}. Start or restart the current app with python3 run_frontend.py, then open its displayed URL.`, 'unreachable');
     }
-    if (!res.ok || !data) throw new ApiError(data?.error || `HTTP ${res.status} ${res.statusText}`, data?.status || 'unreachable', data?.issues || []);
+    if (!res.ok || !data) throw new ApiError(data?.error || `HTTP ${res.status} ${res.statusText}`, data?.status || 'unreachable', data?.issues || [], data || {});
     return data;
   } finally {
     clearTimeout(timer);

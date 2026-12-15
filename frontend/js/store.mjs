@@ -1,5 +1,6 @@
 /* Working data, saved in the browser, with undo. */
 import { normalizeDataset, normalizeSchedule, reconcile } from './model.mjs';
+import { api } from './api.mjs';
 
 export const STORAGE_KEY = 'orarium.studio.v1';
 const UNDO_LIMIT = 30;
@@ -49,6 +50,11 @@ export const state = {
   settings: { ...DEFAULT_SETTINGS },
   check: null,
   source: 'seed',
+  workspaceAvailable: false,
+  workspaceRevision: null,
+  workspaceUpdatedAt: null,
+  workspaceConflict: null,
+  localSavedAt: null,
 };
 
 export const ds = () => state.dataset;
@@ -66,7 +72,9 @@ function flushPersist() {
   if (!state.dataset) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      dataset: state.dataset, schedule: state.schedule, settings: state.settings, savedAt: new Date().toISOString(),
+      dataset: state.dataset, schedule: state.schedule, settings: state.settings,
+      savedAt: state.localSavedAt || state.dataset.meta?.updatedAt || new Date().toISOString(),
+      source: state.source,
     }));
   } catch (error) {
     console.error('Could not save in this browser', error);
@@ -102,6 +110,8 @@ export function commit(label, mutate) {
   history.push({ label, before });
   if (history.length > UNDO_LIMIT) history.shift();
   state.dataset.meta.updatedAt = new Date().toISOString();
+  state.source = 'local';
+  state.localSavedAt = state.dataset.meta.updatedAt;
   persist();
   changed();
   return true;
@@ -126,6 +136,28 @@ export function updateSettings(patch) {
   }
   state.settings = next;
   persist();
+}
+
+export function workspaceSnapshot() {
+  return structuredClone({ dataset: state.dataset, schedule: state.schedule });
+}
+
+/* Persist the current working copy to the revisioned server workspace. A
+ * successful response advances the compare-and-swap revision; a conflict is
+ * deliberately not retried because retrying would turn a stale browser into a
+ * lost-update writer. */
+export async function saveWorkspace(historyName = null) {
+  if (!state.workspaceAvailable || state.workspaceRevision === null) return null;
+  const body = {
+    expectedRevision: state.workspaceRevision,
+    snapshot: workspaceSnapshot(),
+    ...(historyName ? { historyName } : {}),
+  };
+  const result = await api('/api/workspace', body, { timeoutMs: 30000 });
+  state.workspaceRevision = Number(result.revision);
+  state.workspaceUpdatedAt = result.updated || null;
+  state.workspaceConflict = null;
+  return result;
 }
 
 export function replaceWork(dataset, schedule = null, label = 'Replace data') {
@@ -178,12 +210,21 @@ export function removeEntities(kind, ids) {
 }
 
 /* The newest server-side snapshot, used when this browser has no saved work. */
+async function latestWorkspace() {
+  try {
+    const value = await api('/api/workspace', undefined, { timeoutMs: 10000 });
+    return { available: true, value };
+  } catch {
+    return { available: false, value: null };
+  }
+}
+
 async function latestSavedVersion() {
   try {
-    const listing = await fetch('/api/versions', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+    const listing = await api('/api/versions', undefined, { timeoutMs: 10000 });
     const newest = listing?.versions?.[0];
     if (!newest) return null;
-    const value = await fetch(`/api/versions/${newest.id}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+    const value = await api(`/api/versions/${newest.id}`, undefined, { timeoutMs: 10000 });
     return value?.dataset ? value : null;
   } catch {
     return null;
@@ -199,8 +240,23 @@ export async function demoWork() {
 export async function loadState() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { saved = null; }
+  const localSaved = saved;
+  const workspace = await latestWorkspace();
+  state.workspaceAvailable = workspace.available;
+  const remote = workspace.value;
+  state.workspaceRevision = workspace.available ? Number(remote?.revision || 0) : null;
+  state.workspaceUpdatedAt = remote?.updated || null;
+  const remoteSnapshot = remote?.snapshot;
+  const localIsSeed = localSaved?.source === 'seed';
+  const localTime = Date.parse(localSaved?.savedAt || localSaved?.dataset?.meta?.updatedAt || '') || 0;
+  const remoteTime = Date.parse(remote?.updated || remoteSnapshot?.dataset?.meta?.updatedAt || '') || 0;
+  const remoteWins = remoteSnapshot?.dataset
+    && (!localSaved?.dataset || localIsSeed || remoteTime >= localTime);
   state.source = 'local';
-  if (!saved?.dataset) {
+  if (remoteWins) {
+    saved = { ...remoteSnapshot, savedAt: remote?.updated || remoteSnapshot.dataset.meta?.updatedAt };
+    state.source = 'recovered';
+  } else if (!saved?.dataset) {
     saved = await latestSavedVersion();
     state.source = 'recovered';
   }
@@ -211,6 +267,7 @@ export async function loadState() {
   state.dataset = normalizeDataset(saved.dataset);
   state.schedule = normalizeSchedule(saved.schedule);
   state.settings = normalizeSettings(saved.settings);
+  state.localSavedAt = saved.savedAt || state.dataset.meta?.updatedAt || null;
   // The server's saved solver selection survives browser storage clears and
   // restarts; when it is reachable it is authoritative for the engine mode.
   try {
@@ -222,5 +279,19 @@ export async function loadState() {
     // Offline or browser-only use: keep the locally saved settings.
   }
   persist();
+  // A browser copy that was edited while the server was unavailable may be
+  // newer than the server workspace. Send it with the revision read above;
+  // another device winning the race produces a visible conflict instead of a
+  // silent overwrite.
+  if (workspace.available && remoteSnapshot?.dataset && !remoteWins && remoteTime < localTime) {
+    try {
+      await saveWorkspace(`Auto · ${state.dataset.meta.term || state.dataset.meta.name || 'Timetable'}`);
+    } catch (error) {
+      if (error.status === 'workspace_conflict') {
+        state.workspaceConflict = error.details;
+        globalThis.dispatchEvent?.(new CustomEvent('orarium:workspace-conflict', { detail: error.details }));
+      }
+    }
+  }
   return state;
 }

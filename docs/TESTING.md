@@ -8,6 +8,8 @@ node frontend/tests/engine.test.mjs      # browser-side logic
 node frontend/tests/persistence.test.mjs # autosave on page exit
 node frontend/tests/quick-json.test.mjs  # partial JSON import and API errors
 node frontend/tests/solver-settings.test.mjs  # engine toggles, modes and controls
+node frontend/tests/cloud-session.test.mjs    # CSRF header and 401 reload event
+node frontend/tests/workspace-sync.test.mjs   # revisioned hosted saves and stale-write rejection
 ```
 
 Browser workflows need Playwright plus an installed Chrome or Chromium
@@ -16,6 +18,13 @@ skipped. Node-dependent Python tests are skipped without Node. A full run takes
 a few minutes. Solver tests are time-bounded, so a very slow machine can make
 them fail. CI installs Chromium and sets `ORARIUM_REQUIRE_BROWSER=1` so a green
 run genuinely includes the browser suite.
+
+The cloud adapter is tested with `pip install -e ".[cloud]"`. PostgreSQL cases
+skip unless a disposable database is supplied:
+
+```bash
+ORARIUM_TEST_DATABASE_URL='postgresql://user:pw@host/test' pytest tests/test_store.py -q
+```
 
 `tests/test_cpsat.py` covers the optional CP-SAT backend (model correctness,
 verifier parity, locks, availability, infeasibility proofs, timeout semantics
@@ -26,11 +35,18 @@ without OR-Tools, CP-SAT-only, hybrid incumbent preservation, cross-mode hard
 constraint agreement, `solver_status`, CP-SAT repair and backup restore of the
 settings; `tests/test_solver_settings_api.py` covers the `/api/settings`
 endpoint, the invalid "both off" selection and the cloud budget cap.
+`tests/test_store.py`, `tests/test_auth.py` and `tests/test_cloud_api.py` cover
+the Vercel adapter: SQLite/PostgreSQL storage, database leases (expiry and
+token-checked release), coordinator authentication and CSRF, fail-closed
+production, request-size limits, API compatibility and private-file
+protection, revisioned workspace persistence and backup restore within the
+request limit. PostgreSQL cases skip unless `ORARIUM_TEST_DATABASE_URL` is set.
 
 | File | Covers |
 |---|---|
 | `tests/test_engine.py`, `test_university_rules.py` | Solving and departmental rules |
 | `tests/test_solver_modes.py`, `test_solver_settings_api.py` | Engine modes, `/api/settings`, profiles, CP-SAT-only, custom-only, repair |
+| `tests/test_cloud_api.py`, `test_store.py`, `test_auth.py` | FastAPI/Vercel compatibility, SQLite and PostgreSQL storage, leases, authentication, CSRF, private-file protection |
 | `tests/test_verifier_rules.py` | The verifier rejects deliberate rule breaches |
 | `tests/test_incremental.py`, `test_parity.py` | Incremental and full scoring agree |
 | `tests/test_editing.py` | Early starts, explanations, legal places, missing and "another time" regeneration, publish refusal, workbook layout, shared weights |

@@ -31,7 +31,7 @@ PROFILES = (CLOUD, LOCAL)
 # Cloud is deliberately conservative: one search worker, a short wall-clock
 # budget and no speculative polishing. Local keeps the full hybrid workflow.
 PROFILE_DEFAULTS = {
-    CLOUD: {"workers": 1, "timeBudgetSec": 60, "polish": False},
+    CLOUD: {"workers": 1, "timeBudgetSec": 240, "polish": False},
     LOCAL: {"workers": 0, "timeBudgetSec": 120, "polish": True},
 }
 
@@ -112,7 +112,7 @@ def normalize_settings(raw: dict[str, Any] | None = None) -> dict[str, Any]:
     custom_enabled = _as_bool(source.get("customEnabled"), True)
     mode = mode_for(cpsat_enabled, custom_enabled)
 
-    profile = str(source.get("profile", LOCAL)).lower()
+    profile = str((raw or {}).get("profile") or _default_profile() or LOCAL).lower()
     if profile not in PROFILES:
         profile = LOCAL
 
@@ -147,6 +147,16 @@ def settings_path() -> Path:
 
 
 def load_settings() -> dict[str, Any]:
+    from . import store
+
+    if store.is_postgres():
+        try:
+            raw = store.get_store().get_setting("solver")
+            return normalize_settings(raw) if raw else normalize_settings()
+        except store.StorageError:
+            # Fail closed would hide the Settings UI; the API reports the
+            # storage error separately. Returning defaults keeps health usable.
+            return normalize_settings()
     path = settings_path()
     try:
         return normalize_settings(json.loads(path.read_text(encoding="utf-8")))
@@ -155,7 +165,12 @@ def load_settings() -> dict[str, Any]:
 
 
 def save_settings(raw: dict[str, Any]) -> dict[str, Any]:
+    from . import store
+
     settings = normalize_settings(raw)
+    if store.is_postgres():
+        store.get_store().set_setting(settings, "solver")
+        return settings
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -188,6 +203,30 @@ def effective_time_limit(settings: dict[str, Any], requested: float, profile: st
         budget = configured if settings.get("profile") == CLOUD else default
         return max(1.0, min(float(requested), float(budget)))
     return float(requested)
+
+
+def platform_seconds() -> float:
+    """The hard function ceiling (Vercel Hobby: 300 s with Fluid compute)."""
+    return float(_as_int(os.environ.get("ORARIUM_MAX_FUNCTION_SECONDS"), 300, 30, 900))
+
+
+def _default_profile() -> str:
+    """The profile used when a save does not name one.
+
+    Production defaults to the conservative cloud profile unless the operator
+    explicitly chooses otherwise; local development keeps the local profile.
+    """
+    configured = os.environ.get("ORARIUM_DEFAULT_PROFILE", "").strip().lower()
+    if configured in PROFILES:
+        return configured
+    environment = os.environ.get("ORARIUM_ENVIRONMENT", "").strip().lower()
+    return CLOUD if environment in {"production", "prod"} else ""
+
+
+def function_limit_active() -> bool:
+    """Whether the platform's function ceiling must shape this request."""
+    return bool(os.environ.get("ORARIUM_MAX_FUNCTION_SECONDS", "").strip()
+                or os.environ.get("ORARIUM_ENVIRONMENT", "").strip().lower() in {"production", "prod"})
 
 
 def run_controls(settings: dict[str, Any], *, profile: str | None = None,
@@ -259,7 +298,7 @@ SOFT_OBJECTIVES = [
     ("room_fit", "Well-sized rooms", "modelled", "modelled"),
     ("room_stability", "Room stability and movement penalties", "modelled", "modelled"),
     ("course_spread", "Spread a split course across the week", "modelled", "modelled"),
-    ("teacher_balance", "Balanced teacher days and long runs", "modelled", "modelled"),
+    ("teacher_balance", "Balanced teacher days (not modelled by CP-SAT)", "custom-only", "modelled"),
     ("teacher_idle", "Fewer idle periods for teachers", "modelled", "modelled"),
     ("teacher_visits", "Fewer campus visits for teachers", "modelled", "modelled"),
     ("fairness", "Fairness between parallel sections", "modelled", "modelled"),
@@ -283,6 +322,8 @@ def constraint_coverage() -> dict[str, Any]:
         "notes": [
             ("CP-SAT proves optimality only for the weighted objective it was given; "
              "the independent verifier remains the final authority."),
+            ("s6_teacher_balance (even teacher days) is not modelled by CP-SAT; the "
+             "custom engine scores it and hybrid polishing can still improve it."),
             "The custom engine is heuristic and never claims mathematical optimality.",
         ],
     }

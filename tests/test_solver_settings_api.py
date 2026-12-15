@@ -2,8 +2,7 @@
 
 import pytest
 
-from orarium_engine import cpsat
-from orarium_engine.studio_server import solver_config
+from orarium_engine import cpsat, solver_config
 
 from .test_parity import make_problem
 from .test_studio_server import post
@@ -65,8 +64,8 @@ def test_settings_save_custom_only_and_restart_persistence(server):
 
 
 def test_settings_reject_cp_sat_only_when_or_tools_is_missing(server, monkeypatch):
-    import orarium_engine.studio_server as server_module
-    monkeypatch.setattr(server_module.cpsat, "available", lambda: False)
+    import orarium_engine.cpsat as cpsat_module
+    monkeypatch.setattr(cpsat_module, "available", lambda: False)
     status, result = post(server, {"settings": {"cpsatEnabled": True, "customEnabled": False}},
                           path="/api/settings")
     assert status == 422
@@ -83,8 +82,8 @@ def test_solve_request_rejects_an_unknown_mode(server):
 
 
 def test_solve_request_reports_solver_unavailable_without_or_tools(server, monkeypatch):
-    import orarium_engine.studio_server as server_module
-    monkeypatch.setattr(server_module.cpsat, "available", lambda: False)
+    import orarium_engine.cpsat as cpsat_module
+    monkeypatch.setattr(cpsat_module, "available", lambda: False)
     problem = make_problem()
     status, result = post(server, {"schema": "orarium.solve.request.v1",
                                    "problem": problem.to_dict(),
@@ -109,7 +108,7 @@ def test_cloud_profile_caps_the_requested_budget(server, monkeypatch):
                                     "options": {"timeLimitSec": 300, "seed": 0,
                                                 "profile": "cloud"}})
     assert status == 400
-    assert seen and seen[0][0] == 300.0 and seen[0][1] == "cloud" and seen[0][2] == 60.0
+    assert seen and seen[0][0] == 300.0 and seen[0][1] == "cloud" and seen[0][2] == 240.0
 
 
 @no_cpsat

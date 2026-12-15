@@ -1,0 +1,5 @@
+# Runtime dependencies for the Vercel Python function.
+# The local install stays lighter: OR-Tools is the optional ".[solver]" extra.
+fastapi>=0.117.1,<1
+psycopg[binary]>=3.2,<4
+ortools>=9.8,<10

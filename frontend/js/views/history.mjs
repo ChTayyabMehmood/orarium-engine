@@ -1,6 +1,6 @@
 /* Saved versions: automatic copies, publishing history, compare and restore. */
 import { normalizeDataset, reconcile, simpleHash } from '../model.mjs';
-import { state, ds, timetable, commit } from '../store.mjs';
+import { state, ds, timetable, commit, saveWorkspace } from '../store.mjs';
 import { api } from '../api.mjs';
 import { compareSnapshots, QUALITY_LABELS } from '../quality.mjs';
 import { $, esc, attr, icon, on, options, plural, pageHeader, emptyState, openModal, closeOverlay, confirmDialog, downloadFile, toast, formError } from '../ui.mjs';
@@ -19,13 +19,24 @@ export const safetyCopy = (reason) => saveVersion(`Before ${reason} · ${default
 export function createAutosave(delayMs = 2500) {
   let timer = null, last = '', warned = false;
   const run = async () => {
+    if (state.workspaceConflict) return;
     const value = snapshot();
     const mark = simpleHash(JSON.stringify([{ ...value.dataset, meta: { ...value.dataset.meta, updatedAt: '' } }, value.schedule]));
     if (mark === last) return;
     try {
-      await saveVersion(`Auto · ${defaultName()}`, 'auto', value);
+      if (state.workspaceAvailable) {
+        await saveWorkspace(`Auto · ${defaultName()}`);
+      } else {
+        await saveVersion(`Auto · ${defaultName()}`, 'auto', value);
+      }
       last = mark; warned = false;
     } catch (error) {
+      if (error.status === 'workspace_conflict') {
+        state.workspaceConflict = error.details;
+        globalThis.dispatchEvent?.(new CustomEvent('orarium:workspace-conflict', { detail: error.details }));
+        warned = true;
+        return;
+      }
       if (!warned) toast('Automatic backup is unavailable', 'error', error.message);
       warned = true;
     }
@@ -88,7 +99,7 @@ export function render(root, params, rerender) {
   const list = options(versions, null, (v) => v.id, (v) => `${v.name} · ${v.created}`);
   const semesters = [...new Set(versions.map((v) => v.semester || 'No semester'))];
   const kind = { manual: ['saved', 'info'], auto: ['automatic', 'muted'], published: ['published', 'good'] };
-  root.innerHTML = `${pageHeader({ title: 'History', body: 'Versions are stored on this computer. Download a backup after every published timetable.',
+  root.innerHTML = `${pageHeader({ title: 'History', body: 'Versions are stored in the connected Orarium database. Download a backup after every published timetable.',
     actions: `<button class="btn btn-ghost" type="button" data-new-semester>${icon('calendar-plus')} New semester</button>
       <button class="btn btn-ghost" type="button" data-backup>${icon('download-simple')} Download backup</button>
       <button class="btn btn-ghost" type="button" data-pick-backup>${icon('upload-simple')} Restore backup</button><input type="file" accept=".json,application/json" data-upload hidden />` })}

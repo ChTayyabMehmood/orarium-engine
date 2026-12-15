@@ -66,7 +66,7 @@ If this checkout is already running on the selected port, the launcher opens the
 The engine selection is stored in the browser and in `solver-settings.json`
 (next to the version database) so it survives restarts, and it is included in
 downloaded backups. The `cloud` profile forces one CP-SAT worker, caps the run
-at `timeBudgetSec` (default 60 s) and skips custom polishing; the `local`
+at `timeBudgetSec` (default 240 s) and skips custom polishing; the `local`
 profile allows configurable workers and the full hybrid.
 
 ### Engine rules
@@ -79,14 +79,23 @@ Problems built outside the Studio take `DEFAULT_RULES` from `orarium_engine/mode
 |---|---|
 | `XDG_DATA_HOME` | Base folder of the version database and `solver-settings.json` when the engine/CLI runs directly (default `~/.local/share`) |
 | `ORARIUM_DATA_DIR` | Explicit folder for the version database and `solver-settings.json` (overrides `XDG_DATA_HOME`) |
+| `ORARIUM_DATABASE_URL` | Use PostgreSQL (Neon) instead of SQLite. Required on Vercel. |
+| `ORARIUM_REQUIRE_POSTGRES` | `1` refuses SQLite on a hosted deployment (Vercel sets `VERCEL=1`, same effect) |
+| `ORARIUM_ENVIRONMENT` | `production` makes coordinator authentication mandatory and fails closed |
+| `ORARIUM_COORDINATOR_PASSWORD_HASH` | scrypt hash from `python -m orarium_engine.auth_hash` |
+| `ORARIUM_SESSION_SECRET` | Signs the session cookie (32+ random bytes) |
+| `ORARIUM_MAX_FUNCTION_SECONDS` | Hard function ceiling for the cloud budget margin (default 300) |
+| `ORARIUM_DEFAULT_PROFILE` | Profile used until the coordinator saves one: `cloud` on Vercel, `local` otherwise |
 | `ORARIUM_DISABLE_CPSAT=1` | Never use OR-Tools in this process, whatever mode is selected |
 | `ORARIUM_CPSAT_WORKERS` | Default CP-SAT worker count when a run does not set one |
 | `ORARIUM_CPSAT_MAX_MEMORY_MB` | Cap CP-SAT memory (useful on a cloud host); unset means no cap |
 
 When started through `run_frontend.py`, the version database lives in the
 repository's `.orarium/` folder instead, which is excluded from Git. The only
-configuration file the engine writes is `solver-settings.json` (the selected
-engine mode and resource profile); there are no secrets or accounts.
+configuration file the local engine writes is `solver-settings.json` (the
+selected engine mode and resource profile); there are no secrets or accounts.
+The hosted deployment stores versions, settings, sessions and leases in
+PostgreSQL and is documented in [DEPLOYMENT_VERCEL.md](DEPLOYMENT_VERCEL.md).
 
 ## Command line
 

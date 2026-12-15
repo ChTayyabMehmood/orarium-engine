@@ -75,6 +75,18 @@ def test_cloud_profile_caps_the_time_budget_and_workers():
     assert local["polish"] is True
 
 
+def test_production_defaults_to_the_cloud_profile_and_activates_the_margin(monkeypatch):
+    monkeypatch.setenv("ORARIUM_ENVIRONMENT", "production")
+    monkeypatch.delenv("ORARIUM_DEFAULT_PROFILE", raising=False)
+    assert solver_config.normalize_settings({})["profile"] == solver_config.CLOUD
+    assert solver_config.function_limit_active() is True
+    assert solver_config.platform_seconds() == 300.0
+    monkeypatch.delenv("ORARIUM_ENVIRONMENT")
+    monkeypatch.delenv("ORARIUM_MAX_FUNCTION_SECONDS", raising=False)
+    assert solver_config.normalize_settings({})["profile"] == solver_config.LOCAL
+    assert solver_config.function_limit_active() is False
+
+
 def test_custom_only_never_calls_cpsat_even_when_installed(monkeypatch):
     problem = make_problem()
     calls = []

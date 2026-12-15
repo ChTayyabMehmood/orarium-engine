@@ -13,7 +13,9 @@ under development.**
 - The engine's only judge of timetable rules is `orarium_engine/verifier.py`.
   A timetable is published only after that independent check passes.
 - Preferences are soft and scored; mandatory rules are hard and configurable.
-- Not a multi-user service, not a cloud deployment, not a general scheduler.
+- Not a multi-user or multi-tenant service, and not a general scheduler. A
+  single-coordinator Vercel deployment is supported through `cloud.py`; local
+  operation remains the default.
 
 ## Repository structure
 
@@ -21,8 +23,11 @@ under development.**
 orarium_engine/   Python engine: models, validation, diagnostics, patterns,
                   context, search, regeneration, editing, verifier, history,
                   xlsx, studio_server, cli, cpsat (optional OR-Tools backend),
-                  solver_config (engine modes, profiles, capability matrix).
-                  No third-party runtime imports except the optional ortools.
+                  solver_config (engine modes, profiles, capability matrix),
+                  api_core (shared request logic), cloud (FastAPI/Vercel),
+                  store (SQLite/PostgreSQL), auth (coordinator sessions).
+                  No third-party runtime imports except the optional ortools,
+                  fastapi and psycopg in the cloud adapter.
 frontend/         Browser Studio: plain ES modules, no build step, no framework.
 examples/         Studio dataset -> engine problem converter (command line).
 tests/            Python and browser tests; tests/fixtures/ holds synthetic data.
@@ -41,6 +46,8 @@ pyproject.toml    Package, optional test/browser/research/dev/solver deps.
 | `docs/ARCHITECTURE.md` | Components, module map, invariants, how to extend |
 | `docs/SCHEDULING.md` | Constraints, weights, algorithms, failure statuses |
 | `docs/SETUP.md` | Installation for Linux and Windows, configuration, CLI |
+| `docs/DEPLOYMENT_VERCEL.md` | FastAPI/Vercel adapter, Neon, authentication, environment variables, deployment checklist |
+| `docs/CLOUD_BENCHMARK.md` | Cloud-profile mode benchmarks (generated from JSON evidence) |
 | `docs/DATA.md` | Dataset schema, storage, spreadsheets, sample data |
 | `docs/API.md` | HTTP endpoints, Python and command-line entry points |
 | `docs/TESTING.md` | Test suites and CI |
@@ -60,6 +67,7 @@ pytest -q
 node frontend/tests/engine.test.mjs
 node frontend/tests/persistence.test.mjs
 node frontend/tests/quick-json.test.mjs
+node frontend/tests/workspace-sync.test.mjs
 python3 run_frontend.py                            # Studio at http://127.0.0.1:8000/frontend/
 ```
 
@@ -86,8 +94,11 @@ it.
    drop teaching assignments.
 6. **No runtime dependencies.** Production code imports only the standard
    library, and never imports `extra/`.
-7. **Local only.** `studio_server.py` refuses non-localhost hosts and
-   cross-origin posts. No authentication; never expose it.
+7. **Local only by default.** `studio_server.py` refuses non-localhost hosts and
+   cross-origin posts. The Vercel adapter (`cloud.py`) is the only public path:
+   it requires a coordinator session, CSRF token and PostgreSQL workspace, and
+   fails closed in production when credentials are missing. Never expose the
+   local server.
 8. **Preserve data.** Partial imports and workbook updates must not silently
    drop room locks, equipment requirements or explicit attendance.
 9. **CP-SAT is an accelerator, never a second rulebook.** `cpsat.py` builds on
@@ -106,8 +117,9 @@ it.
 ## Conventions
 
 - Plain Python 3.10+ with type hints; plain ES modules on the frontend.
-- The browser owns the working dataset; the engine is the only rule checker.
-  Do not add timetable rule checks to `frontend/js/*`.
+- The browser owns the local editing copy; hosted mode also persists the current
+  workspace in PostgreSQL with revision checks. The engine is the only rule
+  checker. Do not add timetable rule checks to `frontend/js/*`.
 - Tests must not touch the operator's real history: `tests/conftest.py`
   redirects `XDG_DATA_HOME`. Keep it that way.
 - Solver tests are time-bounded; use the small `tests/factories.py` problem

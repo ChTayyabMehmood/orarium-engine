@@ -4,7 +4,7 @@
 
 A weekly timetable generator for one university department. A coordinator enters courses, sections, teachers, rooms and rules in a browser Studio; a Python engine builds the week; an independent verifier re-checks every mandatory rule before the result is accepted.
 
-It runs on one trusted local computer. It is not a multi-user service, and it has not yet been accepted on real department data.
+It runs on one trusted local computer by default. An authenticated single-coordinator Vercel deployment (FastAPI + Neon PostgreSQL) is also implemented; see [DEPLOYMENT_VERCEL.md](docs/DEPLOYMENT_VERCEL.md). It is not a multi-user service, and it has not yet been accepted on real department data.
 
 ## Scheduling engine modes
 
@@ -38,6 +38,20 @@ python3 run_frontend.py
 ```
 
 The Studio opens at <http://127.0.0.1:8000/frontend/> with a fictional sample department and its timetable. To use your own data, follow the [user guide](docs/USER_GUIDE.md).
+
+## Hosted deployment
+
+The same Studio and engine can run as one authenticated Vercel project with
+Neon PostgreSQL, while the local launcher keeps using SQLite. `app.py` exposes
+the FastAPI adapter (`orarium_engine.cloud`) and shares all request logic with
+the local server; set `ORARIUM_DATABASE_URL`, a coordinator password hash and a
+session secret to enable the cloud shape. See
+[DEPLOYMENT_VERCEL.md](docs/DEPLOYMENT_VERCEL.md) for the exact environment
+variables and the Neon/Vercel steps.
+
+> A public deployment has not been created from this repository yet; the
+> deployment adapter, storage, authentication and tests are complete and pass
+> locally.
 
 ## Student gaps and visiting teachers
 
@@ -80,13 +94,16 @@ Monday–Friday, nine hourly periods from 8:30 AM to 5:30 PM. Sections prefer fo
 ## Folder structure
 
 ```
-orarium_engine/   Python engine, verifier, local server, CLI (no third-party dependencies)
+app.py            Vercel FastAPI entrypoint (imports orarium_engine.cloud)
+orarium_engine/   Python engine, verifier, local server, FastAPI adapter, storage
 frontend/         Browser Studio: plain ES modules, no build step
 examples/         Studio dataset → engine problem converter
 tests/            Python and browser tests; tests/fixtures/ holds synthetic data
 docs/             Developer and operator documentation
 extra/            Archived research, benchmarks, legacy adapters and documents
 run_frontend.py   Starts the Studio and the local solver
+vercel.json       Function duration, bundle excludes and security headers
+requirements.txt  Runtime dependencies for the Vercel function
 ```
 
 ## Documentation
@@ -95,6 +112,7 @@ run_frontend.py   Starts the Studio and the local solver
 |---|---|
 | [User guide](docs/USER_GUIDE.md) | Operating the Studio from data entry to export |
 | [Setup and deployment](docs/SETUP.md) | Installation, configuration, command line, backups |
+| [Vercel deployment](docs/DEPLOYMENT_VERCEL.md) | FastAPI adapter, Neon, Vercel, environment variables, security |
 | [Architecture](docs/ARCHITECTURE.md) | Components, module map, how to extend the system |
 | [Scheduling](docs/SCHEDULING.md) | Constraints, algorithms, verification, failure reasons |
 | [Data and storage](docs/DATA.md) | Dataset format and database |
@@ -110,11 +128,13 @@ run_frontend.py   Starts the Studio and the local solver
 
 ```bash
 pip install -e ".[dev]"
-ruff check orarium_engine tests examples run_frontend.py extra
+ruff check orarium_engine tests examples run_frontend.py extra tools app.py
 pytest -q
 node frontend/tests/engine.test.mjs
 node frontend/tests/persistence.test.mjs
 node frontend/tests/quick-json.test.mjs
+node frontend/tests/solver-settings.test.mjs
+node frontend/tests/cloud-session.test.mjs
 ```
 
 `.[research]` adds NumPy, Matplotlib and python-docx for the assignment figures

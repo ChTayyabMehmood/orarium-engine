@@ -1,0 +1,29 @@
+{
+  "app_code_mb": 0.9,
+  "estimated_bundle_mb": 210.7,
+  "frontend_mb": 0.7,
+  "large_functions_limit_mb": 5120,
+  "note": "Estimated from this machine's Linux installs. Confirm the exact number in the Vercel build log; Vercel also adds the Python runtime and its own bootstrap.",
+  "packages": {
+    "absl": 0.9,
+    "annotated_types": 0.0,
+    "anyio": 1.8,
+    "fastapi": 1.5,
+    "google.protobuf": 1.8,
+    "immutabledict": 0.0,
+    "numpy": 38.9,
+    "ortools": 78.7,
+    "pandas": 73.3,
+    "psycopg": 1.8,
+    "psycopg_binary": 1.1,
+    "pydantic": 3.6,
+    "pydantic_core": 5.2,
+    "starlette": 0.6,
+    "typing_extensions": 0.0
+  },
+  "project_mb": 1.3,
+  "runtime_mb": 209.4,
+  "schema": "orarium.cloud_bundle.v1",
+  "standard_limit_mb": 500,
+  "within_standard_limit": true
+}

@@ -11,6 +11,7 @@ import * as timetable from './js/views/timetable.mjs';
 import * as history_ from './js/views/history.mjs';
 import * as settings from './js/views/settings.mjs';
 import { openDatasetMenu } from './js/views/import.mjs';
+import { ensureAuthenticated } from './js/auth.mjs';
 
 const PAGES = {
   home: { title: 'Home', view: home },
@@ -113,6 +114,7 @@ async function verify() {
 }
 
 async function boot() {
+  if (!(await ensureAuthenticated())) return;
   try {
     await loadState();
   } catch (error) {
@@ -123,6 +125,15 @@ async function boot() {
   onChange(() => { render(); verify(); autosave(); });
   window.addEventListener('hashchange', () => { closeOverlay(); closeNav(); render(); });
   window.addEventListener('orarium:storage-failed', () => toast('Your work could not be saved in this browser', 'error', 'Download a backup on the History page.'));
+  window.addEventListener('orarium:workspace-conflict', () => toast(
+    'This work changed on another device', 'error',
+    'Your edits were kept here but not uploaded. Reload to review the newer server copy.',
+    { label: 'Reload', run: () => window.location.reload() },
+  ));
+  if (state.workspaceConflict) {
+    window.dispatchEvent(new CustomEvent('orarium:workspace-conflict', { detail: state.workspaceConflict }));
+  }
+  window.addEventListener('orarium:unauthorised', () => window.location.reload());
   window.addEventListener('afterprint', () => $('#printRoot')?.remove());
   const stepBack = () => { const label = undo(); if (label) toast(`Undone: ${label}`, 'info'); };
   $('#undoButton').addEventListener('click', stepBack);

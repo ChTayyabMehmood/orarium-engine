@@ -11,12 +11,12 @@
  │                          │◀───────────┼   ├─ regeneration (change a part)   │
  │ localStorage             │            │   ├─ editing      (explain, move)   │
  └──────────────────────────┘            │   ├─ verifier     (accept/reject)   │
-                                         │   ├─ history      (SQLite versions) │
+                                         │   ├─ history      (SQLite/Neon workspace + versions)
                                          │   └─ xlsx         (spreadsheets)    │
                                          └─────────────────────────────────────┘
 ```
 
-The browser owns the working dataset. **The engine is the only judge of timetable rules**: the browser has no scheduler and no rule checker of its own, only simple form checks. The server is stateless for scheduling; each request carries the full problem. Only saved versions persist on the server side.
+The browser owns the editing copy. **The engine is the only judge of timetable rules**: the browser has no scheduler and no rule checker of its own, only simple form checks. The server is stateless for scheduling; each request carries the full problem. Local browser recovery and, in hosted mode, the revisioned workspace persist the current copy; version history remains separate.
 
 ## Data flow
 
@@ -42,9 +42,13 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 | `cpsat.py` | Optional OR-Tools CP-SAT backend: feasibility, maximum coverage, the complete weighted optimizer and scoped repair |
 | `solver_config.py` | Engine toggles → mode, resource profiles, worker/budget rules, capability matrix, persisted settings |
 | `verifier.py` | Independent mandatory-rule audit; `verify_partial` separates conflicts from missing blocks |
-| `history.py` | Versions, backup and restore in SQLite |
+| `history.py` | Versions, backup and restore through the selected SQLite/PostgreSQL store |
 | `xlsx.py` | Standard-library `.xlsx` reader and writer |
 | `studio_server.py` | Local HTTP API and static files |
+| `api_core.py` | Transport-independent request logic shared by the local server and FastAPI |
+| `cloud.py` | Authenticated FastAPI adapter used by Vercel (auth, CSRF, size limits, security headers) |
+| `store.py` | SQLite/PostgreSQL storage: workspace, versions, settings, sessions, leases, rate limits |
+| `auth.py` | scrypt coordinator password, sessions, CSRF and fail-closed policy |
 | `cli.py` | Command-line interface |
 | `synthetic.py`, `baseline.py`, `metrics.py` | Older JSON importer, existing-timetable baseline, CLI reports |
 
@@ -54,7 +58,7 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 |---|---|
 | `index.html`, `styles.css`, `app.js` | Shell, styling, routing, undo, autosave |
 | `js/model.mjs` | Dataset defaults, normalisation, teaching blocks, form-level checks |
-| `js/store.mjs` | State, `localStorage`, `commit()` and undo; solver settings and mode derivation |
+| `js/store.mjs` | State, browser recovery, revisioned hosted workspace sync, `localStorage`, `commit()` and undo |
 | `js/engine.mjs` | Problem compiler, verification, generation, regeneration, publishing |
 | `js/api.mjs` | Server calls and failure labels |
 | `js/availability.mjs` | Paintable weeks to and from dataset fields |
@@ -69,6 +73,19 @@ The browser owns the working dataset. **The engine is the only judge of timetabl
 
 A view is `render(root, params, rerender)`. Every render receives a new root element, so listeners never accumulate. State that must survive a render lives in the view module.
 
+## Deployment shape
+
+Production is a single Vercel project: `app.py` exports the FastAPI `app` from
+`orarium_engine.cloud`, which delegates every request to `orarium_engine.api_core`
+(the same logic the local `studio_server` uses). The Studio is mounted from
+`frontend/` only; private datasets, backups and source are excluded from the
+bundle with `vercel.json` `excludeFiles` and `.vercelignore`.
+
+Persistence is selected by environment: `ORARIUM_DATABASE_URL` enables
+PostgreSQL (Neon), otherwise SQLite and the JSON settings file are used exactly
+as before. Sessions, leases and rate limits are database-backed so they work
+across serverless instances. See [DEPLOYMENT_VERCEL.md](DEPLOYMENT_VERCEL.md).
+
 ## Design rules to keep
 
 - **The verifier is independent.** It never reads the solver's score. A new mandatory rule is not done until `verifier.py` checks it.
@@ -77,7 +94,7 @@ A view is `render(root, params, rerender)`. Every render receives a new root ele
 - **Invalid work can be corrected but not published.** A manual change may not introduce a new violation; export and publish require none.
 - **Never lose allocations.** Imports and restores reject input that would drop teaching assignments.
 - **No runtime dependencies**, and production code never imports `extra/`.
-- **Local only.** The server refuses non-localhost hosts and cross-origin posts.
+- **Local by default.** The local server refuses non-localhost hosts and cross-origin posts; hosted access goes only through the authenticated cloud adapter.
 
 ## Scheduling engine modes
 
@@ -91,7 +108,7 @@ The operator chooses two toggles in Settings (or `POST /api/settings`): **Google
 
 Every mode ends in `verifier.py`, and every report carries `mode`, `solver_status` and (when CP-SAT ran) its objective, bound and modelled/unmodelled terms. `s6_teacher_balance` is the only soft term CP-SAT does not model; it is reported and left to the custom engine.
 
-**Resource profiles** (`cloud`, `local`) are applied per request: cloud caps CP-SAT at one worker, a strict `timeBudgetSec`, and no custom polishing; local allows configurable workers and full hybrid. One solve runs at a time (lease with a 45 s grace period).
+**Resource profiles** (`cloud`, `local`) are applied per request: cloud caps CP-SAT at one worker, a strict `timeBudgetSec` (default 240 s), a platform margin under `ORARIUM_MAX_FUNCTION_SECONDS` (Vercel Hobby: 300 s) and no custom polishing; local allows configurable workers and full hybrid. One solve runs at a time: locally an in-process lease, on Vercel an atomic database lease with an expiry so a dead instance cannot block the next request and a late worker cannot free a newer one.
 
 `tools/benchmark_solver_modes.py` runs all three modes on identical data, seeds and budgets (small synthetic, Assignment 3, the official Fall 2026 workbook, a strict-policy variant, restricted faculty, capacity stress and a proven-infeasible case, in local and one-worker cloud profiles) and records placed classes, hard violations, gaps, sections above the two-gap target, day distribution, preference misses, time to first solution, total time, peak RSS, CPU, objective/bounds and repair time/moves. Its JSON and Markdown outputs are committed under `tools/benchmark_solver_modes/` as evidence for the recommended default.
 

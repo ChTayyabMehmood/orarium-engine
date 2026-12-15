@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#view" onclick="document.getElementById('view').focus(); return false;">Skip to content</a>
+  <a class="skip-link" href="#view">Skip to content</a>
   <div class="app" id="app">
     <aside class="rail" id="rail" aria-label="Primary navigation">
       <div class="brand">
@@ -58,13 +58,7 @@
   <div class="overlay" id="overlay" aria-hidden="true"><div class="overlay-panel" id="overlayPanel"></div></div>
   <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-  <script>
-    /* ES modules are blocked on file://, so this classic script must warn. */
-    if (location.protocol === 'file:') {
-      document.getElementById('view').innerHTML = '<div class="alert is-warn"><b>The studio needs its local server.</b>'
-        + '<p>In the project folder run <code>python3 run_frontend.py</code>, then open <code>http://127.0.0.1:8000/frontend/</code>.</p></div>';
-    }
-  </script>
+  <script src="boot-warning.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
